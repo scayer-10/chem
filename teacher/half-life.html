@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Half-Life Animation</title>
+<style>
+  :root{
+    --bg:#0f1530; --panel:#182148; --panel2:#1f2a5a; --ink:#f4f6ff; --muted:#a9b3e6;
+    --hot:#ff7a1a; --hot2:#ffd23f; --stable:#8a93b8; --accent:#3ee0c5; --pink:#ff4f9a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;overflow:hidden}
+  #app{display:grid;grid-template-rows:auto 1fr auto;height:100vh;padding:1.2vh 1.2vw;gap:1.2vh}
+  header{display:flex;align-items:center;gap:1vw;flex-wrap:wrap}
+  h1{margin:0;font-size:clamp(18px,3.2vh,34px);letter-spacing:.5px}
+  h1 .tag{background:var(--hot);color:#1b0d00;border-radius:999px;padding:.1em .6em;font-size:.6em;vertical-align:middle;margin-left:.4em}
+  .counts{margin-left:auto;display:flex;gap:.8vw}
+  .count{background:var(--panel);border-radius:14px;padding:.4vh 1vw;text-align:center;min-width:9vw;border:2px solid transparent}
+  .count b{display:block;font-size:clamp(20px,4.4vh,48px);line-height:1.05;font-variant-numeric:tabular-nums}
+  .count span{font-size:clamp(10px,1.6vh,16px);color:var(--muted)}
+  .count.hot{border-color:var(--hot)} .count.hot b{color:var(--hot2)}
+  .count.cold b{color:#cfd5f2}
+  .count.time b{color:var(--accent)}
+  main{display:grid;grid-template-columns:1fr 1fr;gap:1.2vw;min-height:0}
+  .card{background:var(--panel);border-radius:18px;position:relative;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+  .card h2{margin:0;padding:.8vh 1vw .2vh;font-size:clamp(12px,2vh,20px);color:var(--muted);font-weight:600;letter-spacing:.5px}
+  .canvasWrap{position:relative;flex:1;min-height:0}
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #right{display:grid;grid-template-rows:1.35fr 1fr;gap:1.2vh;min-height:0}
+  /* freeze banner */
+  #banner{position:absolute;left:50%;bottom:1.2vh;transform:translate(-50%,20px);opacity:0;pointer-events:none;
+    background:rgba(15,21,48,.94);border:3px solid var(--accent);border-radius:18px;padding:1vh 1.5vw;text-align:center;
+    transition:opacity .25s, transform .25s;width:min(94%,600px);box-shadow:0 10px 40px rgba(0,0,0,.55)}
+  #banner.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+  #banner .b1{font-size:clamp(13px,2.1vh,20px);color:var(--accent);font-weight:700;letter-spacing:.5px}
+  #banner .b2{font-size:clamp(18px,4.2vh,44px);font-weight:800;margin:.3vh 0;line-height:1.1}
+  #banner .b2 .n{color:var(--hot2)}
+  #banner .b3{font-size:clamp(12px,2vh,20px);color:var(--muted)}
+  #banner button{margin-top:.8vh}
+  #banner.done{border-color:var(--hot2)}
+  #bX{position:absolute;top:.4vh;right:.4vw;margin:0 !important;padding:.2vh .6vw;font-size:clamp(11px,1.7vh,16px);background:transparent;color:var(--muted)}
+  /* table */
+  #tableCard{overflow:auto}
+  table{border-collapse:collapse;width:100%;font-size:clamp(11px,1.8vh,18px);font-variant-numeric:tabular-nums}
+  th,td{padding:.35vh .6vw;text-align:center;border-bottom:1px solid #2c3870}
+  th{color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--panel)}
+  tr.new td{animation:flash 1.2s}
+  @keyframes flash{0%{background:rgba(62,224,197,.45)}100%{background:transparent}}
+  td.pie svg{width:clamp(16px,3vh,30px);height:clamp(16px,3vh,30px);vertical-align:middle}
+  /* controls */
+  footer{display:flex;align-items:center;gap:.8vw;flex-wrap:wrap;background:var(--panel);border-radius:16px;padding:.8vh 1vw}
+  button{font:inherit;font-weight:700;border:none;border-radius:12px;padding:.8vh 1.2vw;cursor:pointer;
+    font-size:clamp(12px,2vh,20px);background:var(--panel2);color:var(--ink)}
+  button:hover{filter:brightness(1.2)}
+  button.go{background:var(--accent);color:#06221d;min-width:9.5em}
+  button.go.paused{background:var(--hot2);color:#2a1d00}
+  label.ctl{display:flex;align-items:center;gap:.4vw;font-size:clamp(11px,1.8vh,17px);color:var(--muted)}
+  select,input[type=range]{font:inherit;font-size:clamp(11px,1.8vh,17px)}
+  select{background:var(--panel2);color:var(--ink);border:1px solid #33407a;border-radius:8px;padding:.3vh .4vw}
+  input[type=range]{accent-color:var(--accent);width:8vw;min-width:70px}
+  input[type=checkbox]{accent-color:var(--accent);width:1.1em;height:1.1em}
+  .sep{width:1px;height:3vh;background:#33407a}
+  .right{margin-left:auto;display:flex;gap:.6vw}
+  .hint{font-size:clamp(10px,1.5vh,14px);color:var(--muted)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Half-Life <span class="tag">☢ Radioactive Decay</span></h1>
+    <div class="counts">
+      <div class="count hot"><b id="cHot">100</b><span id="lHot">radioactive atoms</span></div>
+      <div class="count cold"><b id="cCold">0</b><span id="lCold">stable atoms</span></div>
+      <div class="count time"><b id="cTime">0</b><span id="lTime">half-lives elapsed</span></div>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2 id="sampleTitle">THE SAMPLE (zoomed in)</h2>
+      <div class="canvasWrap"><canvas id="sample"></canvas>
+        <div id="banner">
+          <button id="bX" title="Hide this box (time stays frozen)">✕</button>
+          <div class="b1" id="bTop">⏸ TIME FROZEN</div>
+          <div class="b2" id="bMid"></div>
+          <div class="b3" id="bLow"></div>
+          <button class="go" id="bBtn">▶ Resume time</button>
+        </div>
+      </div>
+    </section>
+    <section id="right">
+      <div class="card">
+        <h2>RADIOACTIVE ATOMS REMAINING vs. TIME</h2>
+        <div class="canvasWrap"><canvas id="graph"></canvas></div>
+      </div>
+      <div class="card" id="tableCard">
+        <table>
+          <thead><tr><th>Half-lives</th><th id="thTime">Elapsed Time</th><th>Remaining Radioactive</th><th>% of start</th><th>Sample</th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <button class="go" id="play">▶ Start time</button>
+    <button id="reset" title="Reset (R)">↺ Reset</button>
+    <div class="sep"></div>
+    <label class="ctl">Atoms
+      <select id="nAtoms"><option>64</option><option selected>100</option><option>400</option><option>1000</option></select></label>
+    <label class="ctl">Isotope
+      <select id="iso">
+        <option value="hl">Any isotope (half-lives)</option>
+        <option value="c14">Carbon-14 (5,730 yr)</option>
+        <option value="i131">Iodine-131 (8 days)</option>
+      </select></label>
+    <label class="ctl">Look
+      <select id="look"><option value="atoms">Atoms</option><option value="dragons">Dragons &amp; Bricks</option></select></label>
+    <label class="ctl">Speed <input type="range" id="speed" min="1" max="5" step="1" value="3"></label>
+    <label class="ctl"><input type="checkbox" id="freeze" checked> Freeze at each half-life</label>
+    <label class="ctl"><input type="checkbox" id="ideal"> Show "exactly half" curve</label>
+    <div class="right">
+      <span class="hint">Space = pause/resume · R = reset</span>
+      <button id="fs" title="Full screen">⛶</button>
+    </div>
+  </footer>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const sampleCv = $('sample'), graphCv = $('graph');
+  const sctx = sampleCv.getContext('2d'), gctx = graphCv.getContext('2d');
+
+  const ISO = {
+    hl:   {name:'', hl:1, unit:'', fmt:k => ''},
+    c14:  {name:'Carbon-14', hl:5730, unit:'years'},
+    i131: {name:'Iodine-131', hl:8, unit:'days'}
+  };
+  const SPEED_SEC = [0, 7, 5, 3.5, 2.3, 1.4]; // real seconds per half-life
+
+  let atoms = [], N = 100, t = 0, running = false, frozen = false, done = false;
+  let history = [];      // [t, remaining] for graph trace
+  let marks = [];        // freeze points {k, n}
+  let nextFreeze = 1, lastTs = null, sparks = [];
+
+  // ---------- helpers ----------
+  const iso = () => ISO[$('iso').value];
+  const hot = () => atoms.reduce((s,a)=>s+(a.hot?1:0),0);
+  const fmtNum = x => Math.round(x).toLocaleString('en-US');
+  function timeText(k){ // k half-lives
+    const I = iso();
+    if (!I.unit) return k===1 ? '1 half-life' : `${+k.toFixed(2)} half-lives`;
+    return `${fmtNum(k*I.hl)} ${I.unit}`;
+  }
+  function plural(n, one, many){ return n===1 ? one : many; }
+
+  function fitCanvas(cv){
+    const r = cv.getBoundingClientRect(), d = window.devicePixelRatio||1;
+    cv.width = Math.max(1, r.width*d); cv.height = Math.max(1, r.height*d);
+    cv.getContext('2d').setTransform(d,0,0,d,0,0);
+    return r;
+  }
+
+  // ---------- setup ----------
+  function layoutAtoms(){
+    const r = sampleCv.getBoundingClientRect();
+    const W = r.width, H = r.height;
+    const cols = Math.ceil(Math.sqrt(N*W/H)), rows = Math.ceil(N/cols);
+    const cw = W/cols, ch = H/rows;
+    const rad = Math.min(cw,ch)*0.36;
+    atoms.forEach((a,i)=>{
+      const c = i%cols, rw = Math.floor(i/cols);
+      a.x = cw*(c+.5); a.y = ch*(rw+.5); a.r = rad;
+    });
+  }
+  function reset(){
+    N = +$('nAtoms').value;
+    atoms = Array.from({length:N}, () => ({hot:true, decayAt:-1, phase:Math.random()*6.28}));
+    t = 0; running = false; frozen = false; done = false; nextFreeze = 1;
+    history = [[0,N]]; marks = [{k:0,n:N}]; sparks = [];
+    $('tbody').innerHTML = '';
+    addRow(0, N);
+    hideBanner(); setPlayBtn();
+    layoutAtoms(); updateCounts();
+  }
+
+  // ---------- table ----------
+  function pieSVG(frac){
+    const a = frac*2*Math.PI, R = 10, cx = 12, cy = 12;
+    let slice = '';
+    if (frac >= .999) slice = `<circle cx="12" cy="12" r="${R}" fill="#ff7a1a"/>`;
+    else if (frac > .001){
+      const x = cx + R*Math.sin(a), y = cy - R*Math.cos(a);
+      slice = `<path d="M12 12 L12 2 A${R} ${R} 0 ${a>Math.PI?1:0} 1 ${x.toFixed(2)} ${y.toFixed(2)} Z" fill="#ff7a1a"/>`;
+    }
+    return `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="${R}" fill="#8a93b8"/>${slice}<circle cx="12" cy="12" r="${R}" fill="none" stroke="#fff" stroke-width="1.2"/></svg>`;
+  }
+  function addRow(k, n){
+    const tr = document.createElement('tr');
+    tr.className = 'new';
+    tr.innerHTML = `<td>${k}</td><td>${k===0?'0':timeText(k)}</td><td><b>${n}</b> of ${N}</td><td>${(100*n/N).toFixed(1)}%</td><td class="pie">${pieSVG(n/N)}</td>`;
+    $('tbody').appendChild(tr);
+    tr.scrollIntoView({block:'nearest'});
+  }
+
+  // ---------- counts ----------
+  function updateCounts(){
+    const h = hot();
+    $('cHot').textContent = h; $('cCold').textContent = N-h;
+    const dragons = $('look').value === 'dragons';
+    $('lHot').textContent = dragons ? '🐉 dragons (radioactive)' : 'radioactive atoms';
+    $('lCold').textContent = dragons ? '🧱 bricks (stable)' : 'stable atoms';
+    const I = iso();
+    if (!I.unit){ $('cTime').textContent = t.toFixed(1); $('lTime').textContent = 'half-lives elapsed'; }
+    else { $('cTime').textContent = fmtNum(t*I.hl); $('lTime').textContent = `${I.unit} elapsed (${t.toFixed(1)} half-lives)`; }
+    $('thTime').textContent = I.unit ? `Elapsed Time (${I.unit})` : 'Elapsed Time';
+    $('sampleTitle').textContent = I.name ? `A SAMPLE OF ${I.name.toUpperCase()} (zoomed in)` : 'THE SAMPLE (zoomed in)';
+  }
+
+  // ---------- play / pause / freeze ----------
+  function setPlayBtn(){
+    const b = $('play');
+    if (done){ b.textContent = '↺ Run again'; b.classList.remove('paused'); return; }
+    if (running){ b.textContent = '⏸ Freeze time'; b.classList.add('paused'); }
+    else { b.textContent = t===0 ? '▶ Start time' : '▶ Resume time'; b.classList.remove('paused'); }
+  }
+  function toggle(){
+    if (done){ reset(); running = true; setPlayBtn(); return; }
+    if (running){ running = false; manualPauseBanner(); }
+    else { running = true; frozen = false; hideBanner(); }
+    setPlayBtn();
+  }
+  function manualPauseBanner(){
+    const h = hot();
+    showBanner('⏸ TIME FROZEN',
+      `<span class="n">${h}</span> radioactive ${plural(h,'atom','atoms')} left`,
+      `Elapsed: ${t===0?'0':timeText(+t.toFixed(2))}`, '▶ Resume time');
+  }
+  function showBanner(top, mid, low, btn, isDone){
+    $('bTop').innerHTML = top; $('bMid').innerHTML = mid; $('bLow').innerHTML = low;
+    $('bBtn').textContent = btn; $('banner').classList.toggle('done', !!isDone);
+    $('banner').classList.add('show');
+  }
+  function hideBanner(){ $('banner').classList.remove('show'); }
+
+  function halfLifeFreeze(k){
+    const h = hot(), prev = marks[marks.length-1].n;
+    marks.push({k, n:h}); addRow(k, h);
+    if (h === 0) return finish();
+    if (!$('freeze').checked) return;
+    running = false; frozen = true; setPlayBtn();
+    const exact = prev/2;
+    const low = k===1
+      ? `We started with ${prev}. Half of ${prev} is ${+exact.toFixed(1)}, so this is <b>about half</b>.`
+      : `At the last freeze there were ${prev}. Half of ${prev} is ${+exact.toFixed(1)}, so <b>about half</b> are left again.`;
+    showBanner(`⏸ TIME FROZEN · ${k} ${plural(k,'HALF-LIFE','HALF-LIVES')}${iso().unit?' ('+timeText(k)+')':''}`,
+      `<span class="n">${h}</span> of ${N} still radioactive`, low, '▶ Resume time');
+  }
+  function finish(){
+    done = true; running = false; frozen = false; setPlayBtn();
+    showBanner('✅ ALL STABLE', `Every atom has decayed!`,
+      `It took about ${Math.ceil(t)} half-lives${iso().unit?' ('+timeText(Math.ceil(t))+')':''} for all ${N} radioactive atoms to become stable.`,
+      '↺ Run again', true);
+  }
+
+  // ---------- simulation ----------
+  function step(dtReal){
+    if (!running) return;
+    let dt = dtReal / SPEED_SEC[+$('speed').value]; // half-lives this frame
+    let hitFreeze = false;
+    if (t + dt >= nextFreeze){ dt = nextFreeze - t; hitFreeze = true; }
+    if (dt > 0){
+      const p = 1 - Math.pow(2, -dt);
+      const now = performance.now();
+      for (const a of atoms){
+        if (a.hot && Math.random() < p){
+          a.hot = false; a.decayAt = now;
+          // radiation "fire" burst
+          const ang = Math.random()*6.283;
+          sparks.push({x:a.x, y:a.y, vx:Math.cos(ang), vy:Math.sin(ang), born:now, r:a.r});
+        }
+      }
+      t += dt;
+      history.push([t, hot()]);
+    }
+    if (hitFreeze){ const k = nextFreeze; nextFreeze++; halfLifeFreeze(k); }
+  }
+
+  // ---------- drawing: sample ----------
+  function drawSample(now){
+    const r = sampleCv.getBoundingClientRect();
+    sctx.clearRect(0,0,r.width,r.height);
+    const dragons = $('look').value === 'dragons';
+    const dim = frozen || (!running && t>0 && !done);
+    for (const a of atoms){
+      const age = a.decayAt < 0 ? 1e9 : now - a.decayAt;
+      if (dragons) drawDragonBrick(a, age, now, dim);
+      else drawAtom(a, age, now, dim);
+    }
+    // sparks = radiation leaving
+    sparks = sparks.filter(s => now - s.born < 650);
+    for (const s of sparks){
+      const f = (now - s.born)/650, d = s.r*(1 + f*3.5);
+      sctx.globalAlpha = 1-f;
+      sctx.strokeStyle = '#ffd23f'; sctx.lineWidth = Math.max(1.5, s.r*.18);
+      sctx.beginPath(); sctx.arc(s.x, s.y, s.r*(1+f*1.6), 0, 6.283); sctx.stroke();
+      sctx.fillStyle = '#ff4f9a';
+      sctx.beginPath(); sctx.arc(s.x + s.vx*d, s.y + s.vy*d, Math.max(2, s.r*.2), 0, 6.283); sctx.fill();
+      sctx.globalAlpha = 1;
+    }
+  }
+  function drawAtom(a, age, now, dim){
+    const {x,y,r} = a;
+    if (a.hot){
+      const jig = running ? Math.sin(now/90 + a.phase)*r*.06 : 0;   // unstable: jittery
+      const glow = .55 + .25*Math.sin(now/260 + a.phase);
+      const g = sctx.createRadialGradient(x+jig,y,r*.2,x+jig,y,r*1.55);
+      g.addColorStop(0,`rgba(255,180,40,${glow})`); g.addColorStop(1,'rgba(255,120,20,0)');
+      sctx.fillStyle = g; sctx.beginPath(); sctx.arc(x+jig,y,r*1.55,0,6.283); sctx.fill();
+      const b = sctx.createRadialGradient(x+jig-r*.3,y-r*.35,r*.1,x+jig,y,r);
+      b.addColorStop(0,'#fff3a8'); b.addColorStop(.45,'#ffb02e'); b.addColorStop(1,'#e2520c');
+      sctx.fillStyle = b; sctx.beginPath(); sctx.arc(x+jig,y,r,0,6.283); sctx.fill();
+      if (r > 9){
+        sctx.fillStyle = '#3a1300'; sctx.font = `700 ${r*1.05}px sans-serif`;
+        sctx.textAlign='center'; sctx.textBaseline='middle'; sctx.fillText('☢', x+jig, y+r*.05);
+      }
+    } else {
+      const f = Math.min(1, age/500);
+      const pop = age < 500 ? 1 + .35*Math.sin(f*Math.PI) : 1;
+      const rr = r*.86*pop;
+      if (age < 500){ sctx.fillStyle = `rgba(255,255,255,${.8*(1-f)})`; sctx.beginPath(); sctx.arc(x,y,rr*1.3,0,6.283); sctx.fill(); }
+      const b = sctx.createRadialGradient(x-rr*.3,y-rr*.35,rr*.1,x,y,rr);
+      b.addColorStop(0,'#e6e9f7'); b.addColorStop(1,'#6b7398');
+      sctx.globalAlpha = dim ? .35 : .9;
+      sctx.fillStyle = b; sctx.beginPath(); sctx.arc(x,y,rr,0,6.283); sctx.fill();
+      sctx.globalAlpha = 1;
+    }
+  }
+  function drawDragonBrick(a, age, now, dim){
+    const {x,y,r} = a;
+    sctx.textAlign='center'; sctx.textBaseline='middle';
+    if (a.hot){
+      const jig = running ? Math.sin(now/90 + a.phase)*r*.08 : 0;
+      const g = sctx.createRadialGradient(x,y,r*.2,x,y,r*1.5);
+      g.addColorStop(0,'rgba(255,140,30,.45)'); g.addColorStop(1,'rgba(255,120,20,0)');
+      sctx.fillStyle = g; sctx.beginPath(); sctx.arc(x,y,r*1.5,0,6.283); sctx.fill();
+      sctx.font = `${r*1.8}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+      sctx.fillText('🐉', x+jig, y);
+    } else {
+      const f = Math.min(1, age/500);
+      if (age < 500){
+        sctx.globalAlpha = 1-f; sctx.font = `${r*1.8*(1+f)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+        sctx.fillText('🔥', x, y - r*f); sctx.globalAlpha = 1;
+      }
+      sctx.globalAlpha = dim ? .35 : (age < 500 ? f : 1);
+      sctx.font = `${r*1.5}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+      sctx.fillText('🧱', x, y);
+      sctx.globalAlpha = 1;
+    }
+  }
+
+  // ---------- drawing: graph ----------
+  function drawGraph(){
+    const r = graphCv.getBoundingClientRect(), W = r.width, H = r.height;
+    gctx.clearRect(0,0,W,H);
+    const fs = Math.max(10, Math.min(16, H*.06));
+    const L = fs*4.2, R = fs*2.6, T = fs*1.2, B = fs*3.6;
+    const pw = W-L-R, ph = H-T-B;
+    const xMax = Math.max(8, Math.ceil(t) + (done?0:1));
+    const X = k => L + pw*k/xMax, Y = n => T + ph*(1 - n/N);
+    const I = iso();
+
+    // grid
+    gctx.font = `${fs}px "Trebuchet MS",sans-serif`; gctx.fillStyle = '#a9b3e6';
+    gctx.strokeStyle = '#2c3870'; gctx.lineWidth = 1;
+    gctx.textAlign = 'right'; gctx.textBaseline = 'middle';
+    for (let i=0;i<=4;i++){
+      const n = N*i/4; gctx.beginPath(); gctx.moveTo(L,Y(n)); gctx.lineTo(L+pw,Y(n)); gctx.stroke();
+      gctx.fillText(fmtNum(n), L-fs*.4, Y(n));
+    }
+    gctx.textAlign = 'center'; gctx.textBaseline = 'top';
+    const stepK = xMax > 14 ? 2 : 1;
+    for (let k=0;k<=xMax;k+=stepK){
+      gctx.beginPath(); gctx.moveTo(X(k),T); gctx.lineTo(X(k),T+ph); gctx.stroke();
+      const lab = I.unit ? (k===0?'0':fmtNum(k*I.hl)) : String(k);
+      gctx.fillText(lab, X(k), T+ph+fs*.35);
+    }
+    // axes
+    gctx.strokeStyle = '#f4f6ff'; gctx.lineWidth = 2;
+    gctx.beginPath(); gctx.moveTo(L,T); gctx.lineTo(L,T+ph); gctx.lineTo(L+pw,T+ph); gctx.stroke();
+    gctx.fillStyle = '#f4f6ff'; gctx.font = `600 ${fs}px "Trebuchet MS",sans-serif`;
+    gctx.fillText(I.unit ? `Elapsed Time (${I.unit})` : 'Elapsed Time (half-lives)', L+pw/2, T+ph+fs*1.7);
+    gctx.save(); gctx.translate(fs*.9, T+ph/2); gctx.rotate(-Math.PI/2);
+    gctx.textBaseline='middle'; gctx.fillText('Radioactive atoms', 0, 0); gctx.restore();
+
+    // ideal curve
+    if ($('ideal').checked){
+      gctx.setLineDash([6,6]); gctx.strokeStyle = 'rgba(62,224,197,.8)'; gctx.lineWidth = 2;
+      gctx.beginPath();
+      for (let i=0;i<=200;i++){ const k = xMax*i/200; const n = N*Math.pow(.5,k); i?gctx.lineTo(X(k),Y(n)):gctx.moveTo(X(k),Y(n)); }
+      gctx.stroke(); gctx.setLineDash([]);
+    }
+    // freeze guide lines
+    gctx.setLineDash([3,5]); gctx.strokeStyle = 'rgba(255,210,63,.55)'; gctx.lineWidth = 1.5;
+    for (const m of marks){ if (m.k===0) continue;
+      gctx.beginPath(); gctx.moveTo(L, Y(m.n)); gctx.lineTo(X(m.k), Y(m.n)); gctx.lineTo(X(m.k), T+ph); gctx.stroke(); }
+    gctx.setLineDash([]);
+    // live trace
+    gctx.strokeStyle = '#ff7a1a'; gctx.lineWidth = 3.5; gctx.lineJoin = 'round';
+    gctx.beginPath();
+    history.forEach(([k,n],i) => i ? gctx.lineTo(X(k),Y(n)) : gctx.moveTo(X(k),Y(n)));
+    gctx.stroke();
+    // marks
+    for (const m of marks){
+      gctx.fillStyle = '#ffd23f'; gctx.strokeStyle = '#0f1530'; gctx.lineWidth = 2;
+      gctx.beginPath(); gctx.arc(X(m.k), Y(m.n), fs*.45, 0, 6.283); gctx.fill(); gctx.stroke();
+      if (m.k>0){ gctx.fillStyle = '#ffd23f'; gctx.font = `700 ${fs}px "Trebuchet MS",sans-serif`;
+        gctx.textAlign='left'; gctx.textBaseline='bottom'; gctx.fillText(m.n, X(m.k)+fs*.45, Y(m.n)-fs*.2); }
+    }
+    // "now" dot
+    const last = history[history.length-1];
+    gctx.fillStyle = '#ff7a1a';
+    gctx.beginPath(); gctx.arc(X(last[0]), Y(last[1]), fs*.35, 0, 6.283); gctx.fill();
+  }
+
+  // ---------- loop ----------
+  function frame(ts){
+    if (lastTs === null) lastTs = ts;
+    const dtReal = Math.min(.05, (ts - lastTs)/1000); lastTs = ts;
+    step(dtReal);
+    drawSample(performance.now());
+    drawGraph();
+    updateCounts();
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- wiring ----------
+  function resizeAll(){ fitCanvas(sampleCv); fitCanvas(graphCv); layoutAtoms(); }
+  window.addEventListener('resize', resizeAll);
+  $('play').onclick = toggle;
+  $('bBtn').onclick = toggle;
+  $('bX').onclick = hideBanner;
+  $('reset').onclick = reset;
+  $('nAtoms').onchange = reset;
+  $('iso').onchange = () => { const rows = marks.slice(); $('tbody').innerHTML=''; rows.forEach(m=>{ if (Number.isInteger(m.k)) addRow(m.k,m.n); }); };
+  $('fs').onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); };
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') { if (e.code!=='Space') return; e.target.blur(); }
+    if (e.code === 'Space'){ e.preventDefault(); toggle(); }
+    else if (e.key === 'r' || e.key === 'R') reset();
+  });
+
+  fitCanvas(sampleCv); fitCanvas(graphCv);
+  reset();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

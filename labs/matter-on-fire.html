@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matter on Fire · Lab Walkthrough</title>
+<style>
+:root{--ink:#1d2a44;--paper:#fffdf7;--grid:#dfe8f3;--bg:#efeadc;--hi:#ffc533;--ok:#1f9d55;--no:#d64545;--blue:#2f6fde;--mauve:#8e5f6b;--mono:ui-monospace,"SF Mono",Menlo,Consolas,"Courier New",monospace}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--ink);font-size:18px;line-height:1.45;
+ background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:26px 26px}
+.serif{font-family:Georgia,"Times New Roman",serif}
+header{position:sticky;top:0;z-index:20;background:var(--ink);color:#fff;display:flex;align-items:center;gap:14px;padding:10px 18px;box-shadow:0 3px 0 #0003}
+.tag{background:var(--hi);color:var(--ink);font-weight:900;letter-spacing:.12em;font-size:13px;padding:4px 9px;border-radius:4px;transform:rotate(-2deg)}
+header h1{font-size:20px;margin:0;font-weight:800;flex:1}
+header h1 small{font-weight:400;opacity:.75;font-size:14px;margin-left:8px}
+.who{font-size:15px;background:#ffffff1a;border-radius:20px;padding:4px 12px}
+.pts{font-family:var(--mono);font-weight:800;background:#fff;color:var(--ink);border-radius:6px;padding:4px 10px}
+.wrap{display:flex;gap:20px;max-width:1180px;margin:22px auto;padding:0 16px;align-items:flex-start}
+nav.rail{flex:0 0 230px;position:sticky;top:80px;background:var(--paper);border:2px solid var(--ink);border-radius:10px;padding:12px}
+.seg{margin-bottom:12px}
+.seg b{display:flex;align-items:center;gap:8px;font-size:15px}
+.seg .lt{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--hi);font-weight:900;font-size:14px}
+.seg .sc{margin-left:auto;font-family:var(--mono);font-size:13px}
+.dots{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 0 34px}
+.dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink);background:#fff;cursor:pointer;padding:0}
+.dot.done{background:var(--ok);border-color:var(--ok)}
+.dot.cur{outline:3px solid var(--hi);outline-offset:1px}
+.dot:disabled{cursor:default;opacity:.5}
+main{flex:1;min-width:0}
+.card{background:var(--paper);border:2px solid var(--ink);border-radius:10px;padding:22px 26px 22px 46px;position:relative;box-shadow:6px 6px 0 #1d2a4422;
+ background-image:linear-gradient(90deg,transparent 30px,#f2a1a1 30px,#f2a1a1 32px,transparent 32px)}
+.stepno{position:absolute;top:-14px;left:40px;background:var(--hi);border:2px solid var(--ink);font-weight:900;font-size:13px;letter-spacing:.1em;padding:2px 10px;border-radius:4px}
+.card h2{margin:6px 0 6px;font-size:25px}
+.goal{font-weight:700;color:#41506e;margin:0 0 12px}
+ol.dir{margin:8px 0 14px;padding-left:24px}ol.dir li{margin:3px 0}
+.q{border-top:2px dashed #c9d3e3;margin-top:16px;padding-top:14px}
+.q .prompt{font-weight:800;margin-bottom:8px}
+.q .pv{float:right;font-family:var(--mono);font-size:13px;background:#eef2f9;border-radius:4px;padding:1px 7px;margin-left:8px}
+.opts{display:flex;flex-direction:column;gap:8px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:2px solid var(--ink);background:#fff;color:var(--ink);padding:8px 14px}
+button:disabled{cursor:default}
+.opts button{text-align:left;font-size:17px}
+.opts button:hover:not(:disabled){background:#fff6d8}
+button.ok,.opts button.ok{background:#dff5e8;border-color:var(--ok)}
+button.bad,.opts button.bad{background:#fde3e3;border-color:var(--no);text-decoration:line-through;opacity:.8}
+button.pri{background:var(--ink);color:#fff;font-weight:800}
+button.pri:disabled{background:#9aa5b8;border-color:#9aa5b8}
+button.next{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:800;font-size:19px;padding:10px 22px}
+button.next:disabled{background:#b9c3d6;border-color:#b9c3d6}
+.fb{margin-top:8px;padding:8px 12px;border-radius:8px;background:#eef2f9;font-size:16px}
+.fb.g{background:#dff5e8;border-left:5px solid var(--ok)}
+.fb.r{background:#fde3e3;border-left:5px solid var(--no)}
+.fb:empty{display:none}
+.navrow{display:flex;justify-content:space-between;margin-top:22px;gap:10px;align-items:center}
+.note{background:#fff3a8;border:2px solid #d9b400;border-radius:4px;padding:12px 14px;margin-top:18px;box-shadow:3px 3px 0 #0001;transform:rotate(-.4deg)}
+.note .nh{font-weight:900;letter-spacing:.08em;font-size:14px}
+.note .nt{margin:6px 0 8px}
+.note label{display:flex;gap:10px;align-items:center;font-weight:800;cursor:pointer}
+.note input{width:22px;height:22px}
+.note.done{background:#e3f6e9;border-color:var(--ok)}
+table.data{border-collapse:collapse;font-size:16px;margin:6px 0}
+table.data td,table.data th{border:2px solid var(--ink);padding:5px 9px}
+table.data th{background:#e8edf6;text-align:left}
+table.data td.row{font-weight:900;text-align:center;width:36px;background:#f6f1e1}
+input.num{font-family:var(--mono);font-size:17px;width:110px;padding:5px 7px;border:2px solid var(--ink);border-radius:6px}
+input.num.ok{border-color:var(--ok);background:#dff5e8}input.num.bad{border-color:var(--no);background:#fde3e3}
+select{font:inherit;font-size:16px;padding:4px 6px;border:2px solid var(--ink);border-radius:6px;background:#fff}
+select.ok{border-color:var(--ok);background:#dff5e8}select.bad{border-color:var(--no);background:#fde3e3}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chip{border:2px solid var(--ink);border-radius:20px;padding:3px 12px 3px 6px;font-size:15px;font-weight:700;background:#fff;display:flex;align-items:center;gap:6px}
+.chip i{width:16px;height:16px;border-radius:50%;border:2px solid var(--ink);display:inline-block;background:#fff}
+.chip.on{background:#dff5e8;border-color:var(--ok)}.chip.on i{background:var(--ok);border-color:var(--ok)}
+.scene{background:#f7fbff;border:2px solid var(--ink);border-radius:8px;width:100%;max-width:640px;display:block}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.count{display:flex;gap:16px;font-family:var(--mono);font-size:15px;margin:6px 0;flex-wrap:wrap}
+.count span{background:#fff;border:2px solid var(--ink);border-radius:6px;padding:3px 9px}
+.ord{display:flex;gap:16px;flex-wrap:wrap}
+.ord .pool,.ord .seq{flex:1 1 280px;display:flex;flex-direction:column;gap:6px}
+.ord .pool button{text-align:left;font-size:16px}
+.ord .seq div{border:2px solid var(--ok);background:#dff5e8;border-radius:8px;padding:6px 10px;font-size:16px}
+.shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.sort td{padding:5px 8px;border-bottom:1px solid #d5dbe6}
+.seg2 button{padding:4px 10px;font-size:15px;border-radius:0}.seg2 button:first-child{border-radius:8px 0 0 8px}.seg2 button:last-child{border-radius:0 8px 8px 0;margin-left:-2px}
+.seg2 button.sel{background:var(--ink);color:#fff}
+.sort tr.bad td{background:#fde3e3}.sort tr.ok td{background:#e9f8ef}
+.eq{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-family:Georgia,serif;font-size:22px;margin:8px 0}
+.eq .cf{display:inline-flex;align-items:center;border:2px solid var(--ink);border-radius:8px;overflow:hidden;background:#fff}
+.eq .cf button{border:0;border-radius:0;padding:2px 9px;font-weight:900;background:#e8edf6}
+.eq .cf span{min-width:30px;text-align:center;font-family:var(--mono);font-weight:900;font-size:20px}
+.tally{border-collapse:collapse;font-family:var(--mono);font-size:16px}
+.tally td,.tally th{border:2px solid var(--ink);padding:3px 12px;text-align:center}
+.tally td.g{background:#dff5e8}.tally td.r{background:#fde3e3}
+.pics{display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-height:50px;background:#fff;border:2px dashed #c9d3e3;border-radius:8px;padding:6px;margin:6px 0}
+.pics .side{display:flex;flex-wrap:wrap;gap:2px;align-items:center;max-width:46%}
+.pics .arrow{font-size:26px;font-weight:900;margin:0 8px}
+.hero{text-align:center}
+.code{font-family:var(--mono);font-size:30px;font-weight:900;letter-spacing:.08em;background:#fff;border:3px dashed var(--ink);display:inline-block;padding:8px 18px;margin:10px 0;border-radius:8px}
+.bars{max-width:560px;margin:10px auto;text-align:left}
+.bar{display:flex;align-items:center;gap:10px;margin:6px 0;font-weight:700}
+.bar .tr{flex:1;height:18px;background:#e8edf6;border:2px solid var(--ink);border-radius:9px;overflow:hidden}
+.bar .fl{height:100%;background:var(--blue)}
+.bar .lb{width:170px}.bar .n{font-family:var(--mono);width:70px;text-align:right}
+.lists{display:flex;gap:14px;flex-wrap:wrap;text-align:left;margin:14px 0}
+.lists>div{flex:1 1 260px;border:2px solid var(--ink);border-radius:8px;padding:10px 14px;background:#fff}
+.lists h3{margin:0 0 6px;font-size:17px}
+.lists ul{margin:0;padding-left:20px;font-size:16px}
+.modal{position:fixed;inset:0;background:#0008;display:grid;place-items:center;z-index:50}
+.modal .box{background:#fff;border:4px solid var(--no);border-radius:12px;padding:20px 26px;max-width:560px;text-align:center}
+.modal.ok .box{border-color:var(--ok)}
+.bigcheck{display:flex;gap:10px;align-items:flex-start;text-align:left;font-weight:800;margin:12px 0;font-size:17px}
+.bigcheck.locked{opacity:.45}
+.bigcheck input{width:24px;height:24px;flex:0 0 24px}
+.colors{display:flex;gap:8px;flex-wrap:wrap}
+.colors button{min-width:90px;font-weight:800}
+.colors button.sel{outline:4px solid var(--hi)}
+input.name{font-size:20px;padding:8px 10px;border:2px solid var(--ink);border-radius:8px;width:260px}
+@media(max-width:860px){.wrap{flex-direction:column}nav.rail{position:static;width:100%;flex:none;display:flex;gap:10px;flex-wrap:wrap}.seg{flex:1 1 180px}}
+</style>
+<script>/* results-sender v1: posts finished results to the teacher's Google Sheet */
+window.RESULTS_URL="https://script.google.com/macros/s/AKfycbyvyOTgWfO91uQ8r-bourjI2yM43f0k4dr7nqTDfHRY4UsWgYm0-nm44l6TVJQNbOg2NA/exec";window.RESULTS_ACTIVITY="2-2 Matter on Fire Lab";
+window.SendResults=function(d){var U=window.RESULTS_URL;if(!U||U.indexOf('https://')!==0||location.hash==='#test')return;
+ var k='sent:'+d.activity+':'+d.code;try{if(localStorage.getItem(k))return;}catch(e){}
+ var note=function(t){var n=document.createElement('div');n.textContent=t;n.style.cssText='position:fixed;left:16px;bottom:16px;z-index:99999;background:#14213d;color:#fff;font:700 16px system-ui,sans-serif;padding:10px 16px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.3)';document.body.appendChild(n);setTimeout(function(){n.remove();},6000);};
+ try{fetch(U,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)})
+  .then(function(){try{localStorage.setItem(k,'1');}catch(e){}note('📨 Your results were sent to your teacher.');})
+  .catch(function(){note('⚠️ Results could not be sent. Your Completion Code still counts!');});}catch(e){}};
+</script>
+</head>
+<body>
+<header><span class="tag">LAB WALKTHROUGH</span><h1>Matter on Fire <small>Unit 2-2 Intro Lab · v1</small></h1><span class="who" id="who" hidden></span><span class="pts" id="pts" hidden></span></header>
+<div class="wrap"><nav class="rail" id="rail" hidden></nav><main id="main"></main></div>
+<script>
+(()=>{'use strict';
+const KEY='lab22-mof-v1', MAXSEG={A:16,B:18,C:32};
+const SEGS={A:'Part A · Run It Back',B:'Part B · Your Data',C:'Part C · Make Sense of It'};
+const TAGS={
+ PROC:'Knowing what you did in the lab and why',
+ DATA:'Measured vs. calculated data (finding mass by subtracting)',
+ ANAL:'Reading data and spotting what went wrong',
+ CONS:'Law of Conservation of Matter',
+ QUANT:'Counting particles vs. measuring mass',
+ EQN:'Balanced equations with states',
+ OPEN:'Open systems: the gases we don\'t notice'};
+const QS={a1:['A','PROC'],a2:['A','PROC'],a3:['A','DATA'],a4:['A','DATA'],a5:['A','PROC'],a6:['A','PROC'],a7:['A','PROC'],a8:['A','DATA'],
+ b1:['B','DATA'],b2:['B','DATA'],b3:['B','DATA'],b4:['B','DATA'],b5:['B','DATA'],b6:['B','DATA'],b7:['B','ANAL'],b8:['B','ANAL'],b9:['B','ANAL'],
+ c1:['C','CONS'],c2:['C','CONS'],c3:['C','CONS'],c4:['C','CONS'],c5:['C','CONS'],c6:['C','QUANT'],c7:['C','QUANT'],c8:['C','QUANT'],
+ c9:['C','EQN'],c10:['C','EQN'],c11:['C','EQN'],c12:['C','EQN'],c13:['C','OPEN'],c14:['C','OPEN'],c15:['C','OPEN'],c16:['C','OPEN']};
+const MAX=Object.keys(QS).length*2;
+const TEST=location.hash==='#test';
+let S={name:'',color:'',step:0,res:{},box:{},chips:{},data:null,sample:false};
+const $=(s,r=document)=>r.querySelector(s);
+const h=(tag,attrs={},html='')=>{const e=document.createElement(tag);for(const k in attrs)e.setAttribute(k,attrs[k]);e.innerHTML=html;return e;};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...S,t:Date.now()}));}catch(e){}};
+const load=()=>{try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&Date.now()-o.t<14*864e5)return o;}catch(e){}return null;};
+const score=seg=>Object.entries(S.res).filter(([k,v])=>v.done&&(!seg||QS[k][0]===seg)).reduce((a,[k,v])=>a+v.pts,0);
+const sub=s=>s.replace(/(\d+)/g,'<sub>$1</sub>');
+const F=s=>`<span class="serif">${s.replace(/([A-Z][a-z]?)(\d+)/g,(m,a,b)=>a+'<sub>'+b+'</sub>')}</span>`;
+function record(id,tries){if(S.res[id]&&S.res[id].done)return S.res[id].pts;const pts=tries<=1?2:tries===2?1:0;S.res[id]={done:true,pts,tries};save();hud();return pts;}
+const isDone=id=>!!(S.res[id]&&S.res[id].done);
+
+/* ---------- atoms (her color key: C black, H white, O red, Fe brown/mauve) ---------- */
+const COL={C:['#222','#fff'],H:['#fff','#222'],O:['#e53935','#fff'],Fe:['#8e5f6b','#fff']};
+const atom=(x,y,r,el,a=1)=>`<g opacity="${a}"><circle cx="${x}" cy="${y}" r="${r}" fill="${COL[el][0]}" stroke="#222" stroke-width="1.5"/>${r>=8?`<text x="${x}" y="${y+r*0.38}" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="${r*1.05}" fill="${COL[el][1]}">${el}</text>`:''}</g>`;
+const SHAPE={
+ O2:[['O',-8,0,9],['O',8,0,9]],
+ CO2:[['O',-16,0,9],['C',0,0,9],['O',16,0,9]],
+ H2O:[['O',0,0,9],['H',-11,8,6],['H',11,8,6]],
+ Fe:[['Fe',0,0,11]],
+ Fe2O3:[['Fe',-10,5,10],['Fe',10,5,10],['O',-19,-10,7],['O',0,-14,7],['O',19,-10,7]]};
+const mol=(t,x,y,a=1,s=1)=>SHAPE[t].map(([e,dx,dy,r])=>atom(x+dx*s,y+dy*s,r*s,e,a)).join('');
+function cellulose(x,y,a=1){ // rectangle = solid, holding 6 C, 10 H, 5 O
+ let s=`<g opacity="${a}"><rect x="${x-62}" y="${y-22}" width="124" height="44" rx="4" fill="#f5ecd6" stroke="#8b6d3f" stroke-width="2"/>`;
+ const els='CCCCCCHHHHHHHHHHOOOOO'.split('');els.forEach((e,i)=>{const c=i%11,r=Math.floor(i/11);s+=atom(x-52+c*10.4,y-9+r*18,e==='H'?4.5:6,e);});
+ return s+'</g>';}
+const molSVG=(t,w=64,hh=44)=>`<svg width="${w}" height="${hh}" viewBox="${-w/2} ${-hh/2} ${w} ${hh}">${t==='CELL'?cellulose(0,0).replace(/<g opacity="1">/,'<g opacity="1" transform="scale(.48)">'):mol(t,0,0,1,.9)}</svg>`;
+
+/* ---------- header + rail ---------- */
+function hud(){
+ $('#who').hidden=$('#pts').hidden=!S.name;$('#who').textContent=`${S.name} · ${S.color}`;$('#pts').textContent=`${score()} / ${MAX} pts`;
+ const rail=$('#rail');rail.hidden=!S.name;if(!S.name)return;rail.innerHTML='';
+ ['A','B','C'].forEach(sg=>{const d=h('div',{class:'seg'},`<b><span class="lt">${sg}</span>${SEGS[sg].split('· ')[1]}<span class="sc">${score(sg)}/${MAXSEG[sg]}</span></b>`);
+  const dots=h('div',{class:'dots'});STEPS.forEach((st,i)=>{if(st.seg!==sg)return;const b=h('button',{class:'dot'+(i<S.step||stepDone(i)?' done':'')+(i===S.step?' cur':''),title:st.title,'aria-label':st.title});
+   b.disabled=i>S.maxStep;b.onclick=()=>go(i);dots.appendChild(b);});
+  d.appendChild(dots);rail.appendChild(d);});}
+const stepDone=i=>(STEPS[i].ids||[]).every(isDone)&&(STEPS[i].boxes||[]).every(b=>S.box[b]);
+
+/* ---------- step shell ---------- */
+let gate=null;
+function go(i){S.step=i;S.maxStep=Math.max(S.maxStep||0,i);save();render();window.scrollTo({top:0,behavior:'smooth'});}
+function render(){
+ hud();const st=STEPS[S.step],m=$('#main');m.innerHTML='';
+ const c=h('div',{class:'card'},`<span class="stepno">STEP ${st.seg}${STEPS.filter((s,j)=>s.seg===st.seg&&j<=S.step).length}</span><h2>${st.title}</h2>${st.goal?`<p class="goal">🎯 ${st.goal}</p>`:''}`);
+ m.appendChild(c);
+ const need=new Set();const nav=h('div',{class:'navrow'});
+ const back=h('button',{},'◀ Back');back.disabled=S.step===0;back.onclick=()=>go(S.step-1);
+ const last=S.step===STEPS.length-1;
+ const nx=h('button',{class:'next'},last?'🏁 Finish & see my results':'Next ▶');
+ nx.onclick=()=>last?finish():go(S.step+1);
+ gate={need(k){need.add(k);upd();},ok(k){need.delete(k);upd();}};
+ function upd(){nx.disabled=need.size>0&&!TEST;nx.title=need.size?'Finish everything on this page first':'';}
+ st.render(c,gate);
+ (st.boxes||[]).forEach(b=>c.appendChild(note(b)));
+ nav.append(back,nx);c.appendChild(nav);upd();
+ if(TEST){const t=h('button',{'data-testdone':'1',style:'margin-top:8px'},'(test) unlock');t.onclick=()=>{need.clear();upd();};c.appendChild(t);}
+}
+
+/* ---------- Lab Sheet box prompts ---------- */
+const BOX={
+ 1:['BOX 1 · Measured vs. calculated','Write: <b>“Mass of JUST the particles = (dish + particles) − empty dish.”</b> Then write: <b>“Change in mass = AFTER − BEFORE. A + sign means the mass increased. A − sign means it decreased.”</b>'],
+ 2:['ROW F and ROW L','Check rows <b>C, E, F, I, K and L</b> in your Lab Sheet data tables. Fix any number that does not match what you just checked here. Make sure F and L have a + or − sign.'],
+ 3:['BOX 2 · Reaction 1 particle story','Write 1–2 sentences: <b>Why did the mass of the cellulose sample on the scale go DOWN?</b> Use the words <i>atoms</i>, <i>gases</i> and <i>escaped</i>.'],
+ 4:['BOX 3 · Reaction 2 particle story','Write 1–2 sentences: <b>Why did the mass of the iron sample on the scale go UP?</b> Use the words <i>oxygen atoms</i>, <i>air</i> and <i>solid</i>.'],
+ 5:['BOX 4 · Law of Conservation of Matter','Write the law in your own words: <b>“Atoms are not created or destroyed in a reaction. They only rearrange.”</b> Then add: <b>“Our data only SEEMED to break this law because …”</b> and finish the sentence.'],
+ 6:['BOX 5 · Balanced equations','Copy BOTH balanced equations, with coefficients (write the 1s) and states.'],
+ 8:['EVIDENCE BOXES','Look at your two <b>Macroscopic evidence</b> boxes. Each one needs <b>at least 2 observations</b>. Add any you are missing now.'],
+ 7:['BOX 6 · Seeing the full picture','Write: <b>“We easily measure SOLIDS. We miss GASES.”</b> Then write: <b>“In an open system, O₂ came IN from the air. CO₂ and H₂O went OUT into the air.”</b>']};
+function note(b){const [t,txt]=BOX[b];const n=h('div',{class:'note'+(S.box[b]?' done':'')},`<div class="nh">✏️ ON YOUR LAB SHEET · ${t}</div><div class="nt">${txt}</div><label><input type="checkbox" ${S.box[b]?'checked':''}> I wrote this on my Lab Sheet.</label>`);
+ const k='box'+b;if(!S.box[b])gate.need(k);
+ $('input',n).onchange=e=>{S.box[b]=e.target.checked;n.classList.toggle('done',e.target.checked);e.target.checked?gate.ok(k):gate.need(k);save();hud();};return n;}
+
+/* ---------- scored question types ---------- */
+function qwrap(c,id,prompt){const q=h('div',{class:'q'},`<div class="prompt"><span class="pv">${isDone(id)?S.res[id].pts+'/2':'2 pts'}</span>${prompt}</div>`);c.appendChild(q);if(!isDone(id))gate.need(id);return q;}
+function finishQ(q,id,tries){const p=record(id,tries);$('.pv',q).textContent=p+'/2';gate.ok(id);}
+// multiple choice: opts = [[text, correct?, feedback]]
+function mc(c,id,prompt,opts,why){
+ const q=qwrap(c,id,prompt),o=h('div',{class:'opts'}),fb=h('div',{class:'fb'});q.append(o,fb);let tries=0;
+ shuffle(opts).forEach(([t,ok,f])=>{const b=h('button',ok?{'data-ok':'1'}:{},t);o.appendChild(b);
+  if(isDone(id)){b.disabled=true;if(ok)b.classList.add('ok');return;}
+  b.onclick=()=>{tries++;if(ok){b.classList.add('ok');o.querySelectorAll('button').forEach(x=>x.disabled=true);fb.className='fb g';fb.innerHTML='✅ '+(why||'Correct!');finishQ(q,id,tries);}
+   else{b.classList.add('bad');b.disabled=true;fb.className='fb r';fb.innerHTML='❌ '+(f||'Not quite. Think about it and try again.');}};});
+ if(isDone(id)&&why){fb.className='fb g';fb.innerHTML='✅ '+why;}}
+// dropdown fill-ins: parts = array of strings and [answer, options]
+function cloze(c,id,prompt,parts,why){
+ const q=qwrap(c,id,prompt),d=h('div',{style:'font-size:18px;line-height:2.1'}),fb=h('div',{class:'fb'}),btn=h('button',{class:'pri'},'Check');let tries=0;
+ parts.forEach(p=>{if(typeof p==='string')d.insertAdjacentHTML('beforeend',p);else{const s=h('select',{'data-ans':p[0]},'<option value="">choose…</option>'+p[1].map(x=>`<option>${x}</option>`).join(''));d.appendChild(s);}});
+ q.append(d,btn,fb);const sels=[...d.querySelectorAll('select')];
+ if(isDone(id)){sels.forEach(s=>{s.value=s.dataset.ans;s.disabled=true;s.className='ok';});btn.remove();if(why){fb.className='fb g';fb.innerHTML='✅ '+why;}return;}
+ btn.onclick=()=>{if(sels.some(s=>!s.value)){fb.className='fb r';fb.textContent='Choose an answer for every blank.';return;}tries++;let all=true;
+  sels.forEach(s=>{const ok=s.value===s.dataset.ans;s.className=ok?'ok':'bad';if(ok)s.disabled=true;all=all&&ok;});
+  if(all){btn.remove();fb.className='fb g';fb.innerHTML='✅ '+(why||'Correct!');finishQ(q,id,tries);}else{fb.className='fb r';fb.innerHTML='❌ The red blanks are not right yet. Fix them and check again.';}};}
+// two-way sort: rows = [[label, answerIndex]], cols=[a,b]
+function sorter(c,id,prompt,cols,rows,why){
+ const q=qwrap(c,id,prompt),t=h('table',{class:'sort'}),fb=h('div',{class:'fb'}),btn=h('button',{class:'pri',style:'margin-top:8px'},'Check');let tries=0;const pick={};
+ rows.forEach(([lab,ans],i)=>{const tr=h('tr',{},`<td>${lab}</td><td class="seg2"></td>`);const cell=tr.lastChild;
+  cols.forEach((cn,k)=>{const b=h('button',k===ans?{'data-ans':'1'}:{},cn);cell.appendChild(b);
+   if(isDone(id)){b.disabled=true;if(k===ans)b.classList.add('sel');}
+   else b.onclick=()=>{pick[i]=k;cell.querySelectorAll('button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');tr.className='';};});t.appendChild(tr);});
+ q.append(t,btn,fb);if(isDone(id)){btn.remove();if(why){fb.className='fb g';fb.innerHTML='✅ '+why;}return;}
+ btn.onclick=()=>{if(Object.keys(pick).length<rows.length){fb.className='fb r';fb.textContent='Choose a column for every row.';return;}tries++;let bad=0;
+  rows.forEach(([l,a],i)=>{const tr=t.rows[i];const ok=pick[i]===a;tr.className=ok?'ok':'bad';if(!ok)bad++;});
+  if(!bad){btn.remove();t.querySelectorAll('button').forEach(b=>b.disabled=true);fb.className='fb g';fb.innerHTML='✅ '+(why||'All correct!');finishQ(q,id,tries);}
+  else{fb.className='fb r';fb.innerHTML=`❌ ${bad} row${bad>1?'s are':' is'} not right yet (red). Change ${bad>1?'them':'it'} and check again.`;}};}
+// put steps in order (each wrong click = one more try)
+function order(c,id,prompt,steps){
+ const q=qwrap(c,id,prompt),w=h('div',{class:'ord'}),pool=h('div',{class:'pool'},'<b>Click the steps in order:</b>'),seq=h('div',{class:'seq'},'<b>What you did:</b>'),fb=h('div',{class:'fb'});
+ w.append(pool,seq);q.append(w,fb);let next=0,miss=0;
+ if(isDone(id)){steps.forEach((s,i)=>seq.appendChild(h('div',{},`${i+1}. ${s}`)));pool.remove();return;}
+ shuffle(steps.map((s,i)=>[s,i])).forEach(([s,i])=>{const b=h('button',{'data-i':i},s);pool.appendChild(b);
+  b.onclick=()=>{if(i===next){b.remove();seq.appendChild(h('div',{},`${i+1}. ${s}`));next++;fb.className='fb';fb.textContent='';
+    if(next===steps.length){fb.className='fb g';fb.innerHTML=`✅ That is the whole procedure${miss?` (${miss} wrong click${miss>1?'s':''})`:' with no mistakes'}!`;finishQ(q,id,Math.min(miss,2)+1);}}
+   else{miss++;b.classList.add('shake');setTimeout(()=>b.classList.remove('shake'),400);fb.className='fb r';fb.textContent='❌ Not next. What did you have to do before that?';}};});}
+// number answer checked against a value
+function numQ(c,id,prompt,getAns,opts={}){
+ const q=qwrap(c,id,prompt),row=h('div',{class:'ctrl'}),inp=h('input',{class:'num',inputmode:'decimal',placeholder:opts.ph||'0.00'}),btn=h('button',{class:'pri'},'Check'),fb=h('div',{class:'fb'});
+ if(opts.unit)row.append(inp,h('span',{style:'align-self:center;font-weight:800'},opts.unit),btn);else row.append(inp,btn);q.append(row,fb);let tries=0;
+ inp.dataset.ans=String(getAns());
+ if(isDone(id)){inp.value=opts.fmt?opts.fmt(getAns()):getAns();inp.disabled=true;inp.className='num ok';btn.remove();return;}
+ btn.onclick=()=>{const raw=inp.value.trim().replace('−','-');if(raw===''||isNaN(+raw)){fb.className='fb r';fb.textContent='Type a number.';return;}
+  tries++;const a=getAns();const okNum=Math.abs(+raw-a)<=0.011;const okSign=!opts.signed||Math.abs(a)<0.005||/^[+-]/.test(raw);
+  if(okNum&&okSign){inp.className='num ok';inp.disabled=true;btn.remove();fb.className='fb g';fb.innerHTML='✅ '+(opts.why?opts.why(a):'Correct!');finishQ(q,id,tries);}
+  else{inp.className='num bad';fb.className='fb r';fb.innerHTML='❌ '+(okNum&&!okSign?'Right size, but you need a <b>+</b> or <b>−</b> sign in front.':(tries>=2&&opts.hint?opts.hint():(opts.hint1||'Check your subtraction and try again.')));}};}
+
+/* ---------- data helpers ---------- */
+const SAMPLE={A:1.02,B:1.27,D:1.05,G:1.03,H:1.81,J:2.06};
+const D=()=>S.data||SAMPLE;
+const r2=x=>Math.round(x*100)/100;
+const calc=()=>{const d=D();return{C:r2(d.B-d.A),E:r2(d.D-d.A),F:r2(r2(d.D-d.A)-r2(d.B-d.A)),I:r2(d.H-d.G),K:r2(d.J-d.G),L:r2(r2(d.J-d.G)-r2(d.H-d.G))};};
+const sg=x=>(x>0?'+':x<0?'−':'')+Math.abs(x).toFixed(2);
+
+/* ---------- animated scene: reaction on a scale ---------- */
+function scene(c,kind){
+ const W=640,H=340;const wrap=h('div');c.appendChild(wrap);
+ const chipsDef=kind==='cell'?[['open','Burned it in open air'],['froze','Froze time during the reaction'],['dome','Burned it under a sealed dome']]:[['open','Burned it in open air'],['froze','Froze time during the reaction'],['dome','Burned it under a sealed dome']];
+ const ck=k=>kind+'-'+k;
+ const chips=h('div',{class:'chips'},chipsDef.map(([k,t])=>`<span class="chip ${S.chips[ck(k)]?'on':''}" data-k="${k}"><i></i>${t}</span>`).join(''));
+ const svg=h('div');const cnt=h('div',{class:'count'});
+ const ctrl=h('div',{class:'ctrl'});const bL=h('button',{class:'pri'},'🔥 Light it'),bP=h('button',{},'⏸ Freeze time'),bR=h('button',{},'↺ Reset'),bD=h('button',{},'🫙 Add sealed dome');
+ ctrl.append(bL,bP,bR,bD);const cap=h('div',{class:'fb'});
+ wrap.append(chips,svg,cnt,ctrl,cap);
+ chipsDef.forEach(([k])=>{if(!S.chips[ck(k)])gate.need('chip-'+k);});
+ const chipOn=k=>{if(S.chips[ck(k)])return;S.chips[ck(k)]=1;save();chips.querySelector(`[data-k="${k}"]`).classList.add('on');gate.ok('chip-'+k);};
+ const d=D();const before=kind==='cell'?d.B:d.H,after=kind==='cell'?d.D:d.J;
+ let st,dome=false,paused=false,raf=0,last=0;
+ const dishY=258;
+ function reset(){st={t:-1,parts:[],done:false};
+  const air=kind==='cell'?8:5,react=kind==='cell'?6:3;
+  for(let i=0;i<air;i++){st.parts.push({t:'O2',x:60+Math.random()*520,y:40+Math.random()*110,vx:(Math.random()-.5)*40,vy:(Math.random()-.5)*30,react:i<react,a:1});}
+  if(kind==='cell')st.parts.push({t:'CELL',x:320,y:dishY-22,a:1,dish:1});
+  else [[250,dishY-12],[295,dishY-14],[345,dishY-14],[390,dishY-12]].forEach(([x,y])=>st.parts.push({t:'Fe',x,y,a:1,dish:1}));
+  paused=false;bP.textContent='⏸ Freeze time';bL.disabled=false;cap.className='fb';cap.innerHTML=kind==='cell'?'Cellulose (C₆H₁₀O₅) is a solid on the dish. Oxygen (O₂) molecules float in the air around it. Press <b>Light it</b>.':'Iron (Fe) atoms are on the dish. Oxygen (O₂) molecules float in the air around it. Press <b>Light it</b>.';draw();}
+ function inDome(p){return dome;}
+ function step(dt){
+  const P=st.parts;
+  P.forEach(p=>{if(p.dish||p.gone)return;
+   if(st.t>=0&&p.react&&st.t<2){const tx=p.tx??(p.tx=230+Math.random()*180),ty=p.ty??(p.ty=dishY-40-Math.random()*20);p.x+=(tx-p.x)*Math.min(1,dt*3);p.y+=(ty-p.y)*Math.min(1,dt*3);return;}
+   if(p.react&&st.t>=2)return;
+   p.x+=p.vx*dt;p.y+=p.vy*dt;
+   const top=dome?110:-40,bot=dome?dishY-14:170,left=dome?180:20,right=dome?460:620;
+   if(p.rise){p.vy=Math.max(p.vy-25*dt,-60);}
+   if(p.y<top){if(dome){p.y=top;p.vy=Math.abs(p.vy)*.9;}else if(p.rise){p.gone=1;}else{p.y=top;p.vy=Math.abs(p.vy);}}
+   if(p.y>bot){p.y=bot;p.vy=-Math.abs(p.vy);}
+   if(p.x<left){p.x=left;p.vx=Math.abs(p.vx);}if(p.x>right){p.x=right;p.vx=-Math.abs(p.vx);}});
+  if(st.t>=2&&!st.formed){st.formed=1;
+   st.parts=P.filter(p=>!(p.react||p.dish));
+   if(kind==='cell'){for(let i=0;i<6;i++)st.parts.push({t:'CO2',x:215+i*38,y:dishY-30-(i%2)*30,vx:(Math.random()-.5)*50,vy:-20-Math.random()*20,rise:1,a:1});
+    for(let i=0;i<5;i++)st.parts.push({t:'H2O',x:235+i*40,y:dishY-50-(i%2)*30,vx:(Math.random()-.5)*50,vy:-20-Math.random()*20,rise:1,a:1});}
+   else{st.parts.push({t:'Fe2O3',x:275,y:dishY-14,a:1,dish:1});st.parts.push({t:'Fe2O3',x:365,y:dishY-14,a:1,dish:1});}}
+  if(st.t>=0)st.t+=dt;
+  if(st.t>7&&!st.done){st.done=1;onDone();}}
+ function counts(){let dish=0,air=0;st.parts.forEach(p=>{const n=p.t==='CELL'?21:SHAPE[p.t].length;if(p.dish&&!p.gone)dish+=n;else air+=n;});return[dish,air];}
+ function reading(){if(dome||st.t<2)return before;const f=Math.min(1,(st.t-2)/(kind==='cell'?4:1.5));return before+(after-before)*f;}
+ function draw(){
+  let s=`<svg class="scene" viewBox="0 0 ${W} ${H}"><rect x="0" y="0" width="${W}" height="${H}" fill="#f7fbff"/><text x="14" y="24" font-size="14" font-weight="700" fill="#6b7a99">AIR</text>`;
+  s+=`<rect x="0" y="${H-22}" width="${W}" height="22" fill="#c8b48e"/>`;
+  s+=`<rect x="190" y="278" width="260" height="40" rx="6" fill="#3b4660"/><rect x="262" y="286" width="116" height="26" rx="3" fill="#cfe9c8"/><text x="320" y="305" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="18" font-weight="800">${reading().toFixed(2)} g</text>`;
+  s+=`<rect x="200" y="270" width="240" height="9" rx="2" fill="#7b869c"/><ellipse cx="320" cy="${dishY+6}" rx="118" ry="11" fill="#e9eef5" stroke="#555" stroke-width="2"/>`;
+  if(st.t>=2&&st.t<3.2){const g=1-(st.t-2)/1.2;s+=`<ellipse cx="320" cy="${dishY-20}" rx="${90+30*(1-g)}" ry="${30}" fill="#ffb300" opacity="${.55*g}"/>`;}
+  st.parts.forEach(p=>{if(p.gone)return;s+=p.t==='CELL'?cellulose(p.x,p.y,p.a):mol(p.t,p.x,p.y,p.a);});
+  if(dome)s+=`<path d="M 175 ${dishY+6} L 175 150 Q 175 100 320 100 Q 465 100 465 150 L 465 ${dishY+6}" fill="#9fd3ff22" stroke="#4a90d9" stroke-width="3"/><text x="470" y="120" font-size="13" font-weight="700" fill="#4a90d9">sealed dome</text>`;
+  if(paused)s+=`<text x="${W-14}" y="26" text-anchor="end" font-size="18" font-weight="900" fill="#2f6fde">⏸ TIME FROZEN</text>`;
+  svg.innerHTML=s+'</svg>';const [dd,aa]=counts();
+  cnt.innerHTML=`<span>Atoms on the dish: <b>${dd}</b></span><span>Atoms in the air${dome?' (in dome)':''}: <b>${aa}</b></span><span>Total atoms: <b>${dd+aa}</b></span>`;}
+ function loop(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;if(!paused){step(dt);}draw();raf=requestAnimationFrame(loop);}
+ function onDone(){chipOn(dome?'dome':'open');
+  if(kind==='cell')cap.innerHTML=dome?'🫙 Under the dome, the CO₂ and H₂O gases are trapped. The scale weighs them, so the reading <b>stays the same</b>. Total atoms never changed.':'💨 The new particles, CO₂ and H₂O, are <b>gases</b>. They rose off the dish and escaped into the air. The scale never weighed them, so the reading went <b>down</b>. Look at <b>Total atoms</b>: it never changed.';
+  else cap.innerHTML=dome?'🫙 Under the dome, the O₂ was already being weighed before the reaction. It moved onto the iron, but it was inside the dome the whole time, so the reading <b>stays the same</b>.':'🧲 Oxygen (O₂) from the <b>air</b> came down and bonded to the iron. Fe₂O₃ is a <b>solid</b>, so it stayed on the dish. The scale now weighs those extra O atoms, so the reading went <b>up</b>. Total atoms never changed.';
+  cap.className='fb g';}
+ bL.onclick=()=>{if(st.t>=0)return;st.t=0;bL.disabled=true;cap.className='fb';cap.textContent='🔥 Watch the oxygen molecules. Try “Freeze time” while atoms are rearranging.';};
+ bP.onclick=()=>{paused=!paused;bP.textContent=paused?'▶ Resume time':'⏸ Freeze time';if(paused&&st.t>0&&!st.done)chipOn('froze');};
+ bR.onclick=()=>reset();
+ bD.onclick=()=>{dome=!dome;bD.textContent=dome?'❌ Remove dome':'🫙 Add sealed dome';reset();};
+ reset();raf=requestAnimationFrame(loop);
+ const obs=new MutationObserver(()=>{if(!document.body.contains(wrap)){cancelAnimationFrame(raf);obs.disconnect();}});obs.observe($('#main'),{childList:true});}
+
+/* ---------- coefficient balancer ---------- */
+function balancer(c,id,prompt,R,P,ans){
+ // R,P: arrays of [formula, atomCounts{}, shapeKey]
+ const q=qwrap(c,id,prompt);const co=isDone(id)?ans.slice():R.concat(P).map(()=>1);let tries=0;
+ const eq=h('div',{class:'eq'}),pics=h('div',{class:'pics'}),tally=h('table',{class:'tally'}),fb=h('div',{class:'fb'}),btn=h('button',{class:'pri',style:'margin-top:8px'},'Check my coefficients');
+ q.append(h('div',{style:'font-size:15px'},'Use the + and − buttons. The pictures and atom counts update as you go.'),eq,pics,tally,btn,fb);
+ const all=R.concat(P);
+ function draw(){eq.innerHTML='';all.forEach((m,i)=>{if(i===R.length)eq.insertAdjacentHTML('beforeend','<span style="margin:0 6px">→</span>');else if(i)eq.insertAdjacentHTML('beforeend','<span>+</span>');
+   const cf=h('span',{class:'cf'});const mi=h('button',{},'−'),pl=h('button',{},'+'),v=h('span',{},co[i]);cf.append(mi,v,pl);
+   if(isDone(id)){mi.disabled=pl.disabled=true;}
+   mi.onclick=()=>{if(co[i]>1){co[i]--;draw();}};pl.onclick=()=>{if(co[i]<12){co[i]++;draw();}};
+   eq.appendChild(cf);eq.insertAdjacentHTML('beforeend',F(m[0]));});
+  const side=(arr,off)=>arr.map((m,i)=>Array.from({length:co[i+off]},()=>molSVG(m[2],m[2]==='CELL'?64:m[2]==='Fe2O3'?54:m[2]==='CO2'?58:46,40)).join('')).join('<span style="font-weight:900">+</span>');
+  pics.innerHTML=`<div class="side">${side(R,0)}</div><span class="arrow">→</span><div class="side">${side(P,R.length)}</div>`;
+  const els=[...new Set(all.flatMap(m=>Object.keys(m[1])))];
+  const sum=(arr,off,e)=>arr.reduce((a,m,i)=>a+(m[1][e]||0)*co[i+off],0);
+  tally.innerHTML='<tr><th>Atom</th><th>Reactant side</th><th>Product side</th></tr>'+els.map(e=>{const a=sum(R,0,e),b=sum(P,R.length,e);return`<tr><td class="serif"><b>${e}</b></td><td class="${a===b?'g':'r'}">${a}</td><td class="${a===b?'g':'r'}">${b}</td></tr>`;}).join('');}
+ draw();if(isDone(id)){btn.remove();fb.className='fb g';fb.innerHTML='✅ Balanced!';return;}
+ btn.onclick=()=>{tries++;const ok=co.every((v,i)=>v===ans[i]);
+  if(ok){btn.remove();eq.querySelectorAll('button').forEach(b=>b.disabled=true);fb.className='fb g';fb.innerHTML='✅ Balanced with the smallest whole numbers! Every atom on the left shows up on the right.';finishQ(q,id,tries);}
+  else{const bal=[...tally.querySelectorAll('td.r')].length===0;fb.className='fb r';fb.innerHTML=bal?'❌ The atoms balance, but use the <b>smallest</b> whole numbers that work.':'❌ The red rows do not match yet. Change a coefficient (never the little subscripts) and check again.';}};}
+
+/* ================= STEPS ================= */
+const STEPS=[
+/* ---------- PART A ---------- */
+{seg:'A',title:'Before you start',goal:'Walk back through the Matter on Fire lab, check your data, and figure out what the data means.',render(c){
+ c.insertAdjacentHTML('beforeend',`<ol class="dir"><li>Have your <b>Lab Sheet</b>, a pencil and a calculator next to you.</li><li>Answer each question. You can try again until you get it right, but first tries earn the most points.</li><li>When you see a <b>yellow sticky note ✏️</b>, write that on your Lab Sheet. You can use your Lab Sheet on the <b>Lab Assessment</b>.</li></ol>
+ <p>There are 3 parts:</p><ul><li><b>Part A · Run It Back:</b> what you did in the lab and why.</li><li><b>Part B · Your Data:</b> check your numbers and read other groups' data.</li><li><b>Part C · Make Sense of It:</b> what happened to the atoms.</li></ul>`);}},
+{seg:'A',title:'Reaction 1, step by step',goal:'Put the Reaction 1 (cellulose) procedure back in order.',ids:['a1'],render(c){
+ order(c,'a1','You ran Reaction 1 with the cellulose. Click the steps in the order you did them.',[
+  'Zero (tare) the scale','Mass the empty dish (row A)','Add the cellulose and mass the dish + cellulose (row B)','Subtract to find the mass of JUST the cellulose (row C)','Goggles on, stand up, touch a flame to the cellulose',
+  'Let it cool while you record macroscopic evidence','Tare the scale and re-mass the dish + what is left (row D)','Subtract to find the mass of JUST the particles left (row E)','Compare before and after to find the change in mass (row F)']);}},
+{seg:'A',title:'Why did you do that?',goal:'Explain the reason behind three of the lab steps.',ids:['a2','a3','a5'],render(c){
+ mc(c,'a2','Why did you press <b>tare / zero</b> before you put the dish on the scale?',[
+  ['So the scale starts at 0.00 g and only measures what you put on it',1],
+  ['So the scale measures the mass of the air',0,'The scale cannot measure the air around it. Tare sets the starting reading to zero.'],
+  ['To make the dish weigh less',0,'Taring does not change the dish. It changes where the scale starts counting.'],
+  ['To cool the scale down',0]],'Taring resets the reading to 0.00 g, so every mass you record starts from zero.');
+ mc(c,'a3','Why did you mass the <b>empty dish</b> (row A) if you only cared about the sample?',[
+  ['So you could subtract the dish and find the mass of JUST the particles',1],
+  ['Because the dish reacts with the flame',0,'The dish does not react. It is just a container.'],
+  ['To check that the scale was working',0,'Taring handles that. Think about what you did with row A later.'],
+  ['Because the teacher needs to know how heavy the dish is',0]],'Row A lets you subtract: (dish + particles) − dish = JUST the particles.');
+ mc(c,'a5','The Lab Sheet said: <b>“Do not squish your samples. Keep them spread out.”</b> Why?',[
+  ['So oxygen in the air can reach more of the sample and react with it',1],
+  ['So the sample looks bigger on the scale',0,'Spreading it out does not change its mass.'],
+  ['So the sample weighs less',0,'Squishing or spreading does not change mass. Think about what the sample reacts WITH.'],
+  ['So the flame goes out faster',0]],'Spread-out samples let more O₂ from the air touch the particles, so more of them react.');}},
+{seg:'A',title:'Careful timing',goal:'Explain why you waited and why you re-lit the iron.',ids:['a6','a7'],render(c){
+ mc(c,'a6','After each reaction you let the dish <b>cool for a minute or two</b> before you put it back on the scale. Why?',[
+  ['So the reaction is finished and the dish has cooled, which gives a steadier, more accurate mass reading',1],
+  ['Because hot things always weigh more',0,'That is not the reason. Think about safety and whether the reaction was still going.'],
+  ['So the gases can come back to the dish',0,'Gases that escaped do not come back on their own.'],
+  ['To give the scale time to reset',0]],'A hot dish can give a reading that keeps changing. Waiting lets the reaction finish and the dish cool, so the mass you record is more accurate (and the dish is safe to move).');
+ mc(c,'a7','In Reaction 2, you looked for spots on the iron that were still <b>gray and shiny</b> and touched them with the flame again. Why?',[
+  ['Those were iron atoms that had not reacted yet, so you gave them a chance to react',1],
+  ['To burn off the oxygen that was already on the iron',0,'The oxygen was what the iron reacted WITH. You wanted more of it to join, not leave.'],
+  ['Gray and shiny means the iron was too hot',0],
+  ['To make the iron lose mass',0,'Watch what happened to the mass in your data. It did not go down.']],'Gray, shiny iron had not reacted yet. A second flame let more iron atoms react with O₂.');}},
+{seg:'A',title:'Measured or calculated?',goal:'Sort your data rows and find the row you would use.',ids:['a4','a8'],render(c){
+ sorter(c,'a4','For each row of the Reaction 1 data table, did you <b>read it off the scale</b> or <b>calculate it</b>?',['Read on scale','Calculated'],[
+  ['<b>A</b> · Mass of empty dish',0],['<b>B</b> · Mass of dish and cellulose',0],['<b>C</b> · Mass of JUST cellulose',1],['<b>D</b> · Mass of dish and particles remaining',0],['<b>E</b> · Mass of JUST particles remaining',1],['<b>F</b> · Change in mass',1]],
+  'You read A, B and D on the scale. You calculated C, E and F by subtracting.');
+ mc(c,'a8','Which row in the Reaction 2 table gives the mass of <b>just the iron oxide</b> (and any leftover iron) after the reaction?',[
+  ['Row K',1],['Row J',0,'Row J still includes the dish.'],['Row I',0,'Row I is the iron BEFORE the reaction.'],['Row L',0,'Row L is the CHANGE in mass, not the mass itself.']],'Row K = J − G = mass of just the particles left on the dish.');}},
+/* ---------- PART B ---------- */
+{seg:'B',title:'Type in your group\'s data',goal:'Enter the masses you READ on the scale. You will calculate the rest.',render(c,gt){
+ const d=S.data||{};const rows=[['A','Mass of empty dish (Reaction 1)'],['B','Mass of dish and cellulose'],['D','Mass of dish and particles remaining (after)'],['G','Mass of empty dish (Reaction 2)'],['H','Mass of dish and iron'],['J','Mass of dish and particles remaining (after)']];
+ const t=h('table',{class:'data'},'<tr><th>Row</th><th>What it is</th><th>Mass (g)</th></tr>'+rows.map(([r,l])=>`<tr><td class="row">${r}</td><td>${l}</td><td><input class="num" data-r="${r}" inputmode="decimal" value="${d[r]??''}"></td></tr>`).join(''));
+ const fb=h('div',{class:'fb'}),sv=h('button',{class:'pri'},'Save my data'),smp=h('button',{},'My group lost our data: use sample data');
+ c.insertAdjacentHTML('beforeend','<p>Copy rows <b>A, B, D, G, H and J</b> from your Lab Sheet. Use the numbers exactly as you wrote them.</p>');
+ c.append(t,h('div',{class:'ctrl'}),fb);c.lastChild.previousSibling.append(sv,smp);
+ if(!S.data)gt.need('data');else{fb.className='fb g';fb.innerHTML=S.sample?'Using sample data.':'✅ Data saved.';}
+ sv.onclick=()=>{const o={};let bad='';t.querySelectorAll('input').forEach(i=>{const v=parseFloat(i.value.replace('−','-'));if(isNaN(v)||v<=0||v>500)bad=bad||i.dataset.r;o[i.dataset.r]=v;});
+  if(bad){fb.className='fb r';fb.textContent=`Row ${bad} needs a mass in grams (a number like 1.27).`;return;}
+  if(o.B<=o.A||o.H<=o.G){fb.className='fb r';fb.innerHTML='Check rows A/B and G/H. The dish <b>with</b> the sample should have more mass than the empty dish.';return;}
+  S.data=o;S.sample=false;save();fb.className='fb g';fb.innerHTML='✅ Data saved. Press <b>Next</b>.';gt.ok('data');};
+ smp.onclick=()=>{S.data={...SAMPLE};S.sample=true;save();t.querySelectorAll('input').forEach(i=>i.value=SAMPLE[i.dataset.r]);fb.className='fb g';fb.innerHTML='Using sample data. Copy it onto your Lab Sheet so you have numbers to work with. Press <b>Next</b>.';gt.ok('data');};}},
+{seg:'B',title:'Your observations',goal:'Show what you saw during each reaction.',ids:['b9'],boxes:[8],render(c,gt){
+ S.obs=S.obs||{};const signs=['Light (flame, glow or sparks)','Temperature change (heat)','Color change','Gas (smoke)','Sound'];
+ c.insertAdjacentHTML('beforeend','<p>Look at the <b>Macroscopic evidence</b> boxes on your Lab Sheet.</p>');
+ [['cell','Reaction 1 · Cellulose'],['fe','Reaction 2 · Iron']].forEach(([k,t])=>{const o=S.obs[k]=S.obs[k]||{signs:[],txt:''};
+  const d=h('div',{class:'q'},`<div class="prompt">${t}</div><div style="font-size:16px">1. Click every sign of a chemical change you saw.</div>`);
+  const ch=h('div',{class:'chips'});signs.forEach((sn,i)=>{const b=h('span',{class:'chip'+(o.signs.includes(i)?' on':''),style:'cursor:pointer','data-s':i},'<i></i>'+sn);
+   b.onclick=()=>{const j=o.signs.indexOf(i);j<0?o.signs.push(i):o.signs.splice(j,1);b.classList.toggle('on');chk();};ch.appendChild(b);});
+  const ta=h('textarea',{rows:2,style:'width:100%;font:inherit;font-size:16px;border:2px solid #1d2a44;border-radius:6px;padding:6px',placeholder:'Type one observation exactly as you wrote it in your evidence box'});ta.value=o.txt;
+  ta.oninput=()=>{o.txt=ta.value;chk();};
+  d.append(ch,h('div',{style:'font-size:16px;margin-top:6px'},'2. Copy one observation from your Lab Sheet evidence box.'),ta);c.appendChild(d);
+  const key='obs-'+k;const chk=()=>{save();(o.signs.length&&o.txt.trim().length>=10)?gt.ok(key):gt.need(key);};chk();});
+ cloze(c,'b9','Your evidence boxes describe what you could see, hear and feel.',['These observations are evidence at the ',['macroscopic',['macroscopic','particle']],' level that atoms rearranged into new particles.'],
+  'You cannot see atoms rearrange. Light, heat and color changes are the macroscopic clues that it happened.');}},
+{seg:'B',title:'Check your calculations',goal:'Calculate each row. Use your calculator and your Lab Sheet.',ids:['b1','b2','b3','b4','b5','b6'],boxes:[1,2],render(c){
+ const d=D(),k=calc();
+ c.insertAdjacentHTML('beforeend',`<table class="data"><tr><th>Row</th><th>Reaction 1 (cellulose)</th><th>g</th><th>Row</th><th>Reaction 2 (iron)</th><th>g</th></tr>
+ <tr><td class="row">A</td><td>Empty dish</td><td>${d.A.toFixed(2)}</td><td class="row">G</td><td>Empty dish</td><td>${d.G.toFixed(2)}</td></tr>
+ <tr><td class="row">B</td><td>Dish + cellulose</td><td>${d.B.toFixed(2)}</td><td class="row">H</td><td>Dish + iron</td><td>${d.H.toFixed(2)}</td></tr>
+ <tr><td class="row">D</td><td>Dish + particles after</td><td>${d.D.toFixed(2)}</td><td class="row">J</td><td>Dish + particles after</td><td>${d.J.toFixed(2)}</td></tr></table>`);
+ const fx=x=>x.toFixed(2);
+ numQ(c,'b1','<b>Row C:</b> mass of JUST the cellulose before the reaction',()=>k.C,{unit:'g',fmt:fx,hint:()=>`C = B − A = ${d.B.toFixed(2)} − ${d.A.toFixed(2)}`});
+ numQ(c,'b2','<b>Row E:</b> mass of JUST the particles left on the dish after Reaction 1',()=>k.E,{unit:'g',fmt:fx,hint:()=>`E = D − A = ${d.D.toFixed(2)} − ${d.A.toFixed(2)}`});
+ numQ(c,'b3','<b>Row F:</b> change in mass for Reaction 1 (include + or −)',()=>k.F,{unit:'g',fmt:sg,signed:1,ph:'±0.00',hint:()=>`F = E − C (after − before). A − sign means the mass went down.`,why:a=>`The mass of the particles on the dish ${a<0?'<b>decreased</b>':a>0?'<b>increased</b>':'stayed the same'}.`});
+ numQ(c,'b4','<b>Row I:</b> mass of JUST the iron before the reaction',()=>k.I,{unit:'g',fmt:fx,hint:()=>`I = H − G = ${d.H.toFixed(2)} − ${d.G.toFixed(2)}`});
+ numQ(c,'b5','<b>Row K:</b> mass of JUST the particles left on the dish after Reaction 2',()=>k.K,{unit:'g',fmt:fx,hint:()=>`K = J − G = ${d.J.toFixed(2)} − ${d.G.toFixed(2)}`});
+ numQ(c,'b6','<b>Row L:</b> change in mass for Reaction 2 (include + or −)',()=>k.L,{unit:'g',fmt:sg,signed:1,ph:'±0.00',hint:()=>`L = K − I (after − before). A + sign means the mass went up.`,why:a=>`The mass of the particles on the dish ${a>0?'<b>increased</b>':a<0?'<b>decreased</b>':'stayed the same'}.`});}},
+{seg:'B',title:'Compare with the class',goal:'Look for the pattern in every group\'s data.',ids:['b7'],render(c){
+ const k=calc();const tables=[['T1',-0.21,0.24],['T2',-0.19,0.31],['T3',-0.23,0.19],['T5',-0.20,0.27],['T6',-0.17,0.22],['You',k.F,k.L]];
+ const W=600,H=260,y0=130,sc=300;let s=`<svg class="scene" viewBox="0 0 ${W} ${H}" style="max-width:600px"><line x1="50" x2="${W-10}" y1="${y0}" y2="${y0}" stroke="#1d2a44" stroke-width="2"/>`;
+ [0.3,0.2,0.1,-0.1,-0.2,-0.3].forEach(v=>{const y=y0-v*sc;s+=`<line x1="50" x2="${W-10}" y1="${y}" y2="${y}" stroke="#dfe8f3"/><text x="44" y="${y+4}" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">${v>0?'+':''}${v.toFixed(1)}</text>`;});
+ s+=`<text x="44" y="${y0+4}" font-size="12" text-anchor="end" font-family="ui-monospace,monospace">0</text>`;
+ tables.forEach(([n,f,l],i)=>{const x=70+i*88;const cl=v=>Math.max(-.38,Math.min(.38,v));
+  const bar=(v,dx,col)=>{const yy=y0-cl(v)*sc;return`<rect x="${x+dx}" y="${Math.min(y0,yy)}" width="30" height="${Math.abs(yy-y0)}" fill="${col}"${n==='You'?' stroke="#1d2a44" stroke-width="2.5"':''}/>`;};
+  s+=bar(f,0,'#c9a227')+bar(l,34,'#8e5f6b')+`<text x="${x+32}" y="${H-8}" text-anchor="middle" font-size="14" font-weight="${n==='You'?900:600}">${n}</text>`;});
+ s+=`<rect x="380" y="12" width="14" height="14" fill="#c9a227"/><text x="400" y="24" font-size="13">Cellulose (row F)</text><rect x="380" y="32" width="14" height="14" fill="#8e5f6b"/><text x="400" y="44" font-size="13">Iron (row L)</text><text x="60" y="22" font-size="13" font-weight="700">Change in mass (g)</text></svg>`;
+ c.insertAdjacentHTML('beforeend',s);
+ cloze(c,'b7','Fill in the pattern.',['In every group, the mass of the cellulose sample on the scale ',['decreased',['increased','decreased','stayed the same']],' and the mass of the iron sample on the scale ',['increased',['increased','decreased','stayed the same']],'.'],
+  'Every group got the same pattern, so it is not a mistake. Something real happened to the atoms. You will find out what in Part C.');}},
+{seg:'B',title:'Something went wrong at Table 4',goal:'Use data to figure out what happened.',ids:['b8'],render(c){
+ c.insertAdjacentHTML('beforeend',`<p>Table 4 burned their iron. Here is their data:</p><table class="data"><tr><th>Row</th><th>Reaction 2 (iron)</th><th>g</th></tr>
+ <tr><td class="row">G</td><td>Empty dish</td><td>1.04</td></tr><tr><td class="row">H</td><td>Dish + iron</td><td>1.85</td></tr><tr><td class="row">I</td><td>JUST iron</td><td>0.81</td></tr>
+ <tr><td class="row">J</td><td>Dish + particles after</td><td>1.78</td></tr><tr><td class="row">K</td><td>JUST particles after</td><td>0.74</td></tr><tr><td class="row">L</td><td>Change in mass</td><td>−0.07</td></tr></table>
+ <p>Every other group's iron <b>gained</b> mass. A student at Table 4 remembers some glowing bits of iron flew off the dish onto the table.</p>`);
+ mc(c,'b8','What is the <b>best</b> explanation for Table 4\'s data?',[
+  ['Some iron particles fell off the dish, so they were never weighed after the reaction',1],
+  ['Iron atoms were destroyed by the flame',0,'Atoms are not destroyed in a chemical reaction. Where else could the missing mass be?'],
+  ['Iron always loses mass when it burns',0,'Look at the class graph. Every other group\'s iron gained mass.'],
+  ['They forgot to tare the scale',0,'They tared before every mass, and their empty dish reading (row G) looks normal. Think about the glowing bits.']],'Particles that leave the dish are not weighed. Losing iron off the dish hid the oxygen that joined it.');}},
+/* ---------- PART C ---------- */
+{seg:'C',title:'Zoom in: Reaction 1',goal:'Watch the atoms. Find out where the cellulose mass went.',ids:['c1'],boxes:[3],render(c,gt){
+ c.insertAdjacentHTML('beforeend','<ol class="dir"><li>Press <b>Light it</b> and watch. Then press <b>Reset</b>.</li><li>Light it again and press <b>Freeze time</b> while the atoms rearrange. Then <b>Resume time</b>.</li><li>Press <b>Add sealed dome</b> and light it one more time. Compare the scale.</li></ol>');
+ scene(c,'cell');
+ mc(c,'c1','After the reaction, where are the atoms that used to be in the cellulose?',[
+  ['In CO₂ and H₂O gas particles that floated into the air',1],
+  ['They were destroyed by the fire',0,'Watch the Total atoms counter. Did it ever go down?'],
+  ['Still on the dish, just lighter',0,'Watch the atoms on the dish counter. Where did they go?'],
+  ['They turned into energy',0,'Atoms rearrange in a chemical reaction. Follow the C, H and O atoms in the animation.']],'The C, H and O atoms rearranged into CO₂ and H₂O. Both are gases, so they left the dish and the scale never weighed them.');}},
+{seg:'C',title:'Zoom in: Reaction 2',goal:'Watch the atoms. Find out where the extra iron mass came from.',ids:['c4'],boxes:[4],render(c){
+ c.insertAdjacentHTML('beforeend','<ol class="dir"><li>Press <b>Light it</b> and watch the scale and the counters.</li><li>Reset, light it again and <b>Freeze time</b> during the reaction.</li><li>Try it with the <b>sealed dome</b>.</li></ol>');
+ scene(c,'fe');
+ mc(c,'c4','The iron sample gained mass. Where did the extra mass come from?',[
+  ['Oxygen atoms from O₂ in the air bonded to the iron and formed solid Fe₂O₃ on the dish',1],
+  ['The flame added atoms to the iron',0,'A flame gives energy to start the reaction. Watch where the new atoms on the dish came from.'],
+  ['New iron atoms were created',0,'Count the Fe atoms before and after. Did that number change?'],
+  ['Smoke from the match landed on the dish',0]],'O₂ from the air was a reactant. Its O atoms became part of solid Fe₂O₃, which stayed on the dish and was weighed.');}},
+{seg:'C',title:'Answer the student',goal:'Use the Law of Conservation of Matter to judge two claims.',ids:['c2','c3','c5'],boxes:[5],render(c){
+ cloze(c,'c2','Claim 1: <i>“There were fewer atoms on the dish at the end of Reaction 1 because most of the cellulose atoms were destroyed as they burned.”</i>',
+  ['This claim is ',['contradicted',['supported','contradicted']],' by the Law of Conservation of Matter.'],'Atoms cannot be destroyed in a chemical reaction.');
+ mc(c,'c3','Which reasoning <b>best</b> explains your answer to Claim 1?',[
+  ['Atoms are not created or destroyed. The atoms rearranged into CO₂ and H₂O gases that left the dish, so the scale did not weigh them.',1],
+  ['Mass is always lost when something burns.',0,'Your iron data shows that is not true.'],
+  ['The atoms are still on the dish but they weigh less now.',0,'An atom of C, H or O has the same mass before and after. Where did they go?'],
+  ['The claim is right because the scale showed less mass.',0,'The scale only weighs what is ON it. Some particles left.']],'Fewer atoms on the dish does not mean atoms were destroyed. They left as gases.');
+ mc(c,'c5','Claim 2: <i>“There are more atoms on the dish after Reaction 2 because new atoms were created as the iron burned.”</i> Which response is correct?',[
+  ['Contradicted: no atoms were created. O atoms that were already in the air joined the iron to make solid Fe₂O₃.',1],
+  ['Supported: the mass went up, so atoms must have been created.',0,'More mass on the dish means more atoms on the dish. Where did those atoms come from?'],
+  ['Contradicted: the iron atoms got heavier when they were heated.',0,'Heating does not change an atom\'s mass.'],
+  ['Supported: the flame turned into iron atoms.',0]],'The extra atoms were already in the air as O₂. They moved onto the dish.');}},
+{seg:'C',title:'Count it or measure it?',goal:'Decide what you could count, what you could measure, and how.',ids:['c6','c7','c8'],render(c){
+ mc(c,'c6','Could you <b>count</b> the O₂ molecules that reacted with your iron?',[
+  ['No. They are far too small to see and there are far too many to count.',1],
+  ['Yes, by watching the iron glow.',0,'The glow shows that a reaction happened. It does not show individual molecules.'],
+  ['Yes, with a magnifying glass.',0,'Molecules are much too small to see, even with a magnifying glass.'],
+  ['No, because O₂ has no mass.',0,'Gases have mass. They are just easy to miss.']],'Particles are too small and too numerous to count. Chemists measure MASS instead.');
+ mc(c,'c7','Could you find the <b>mass</b> of the oxygen that reacted with your iron?',[
+  ['Yes. The change in mass (row L) is the mass of the oxygen atoms that joined the iron.',1],
+  ['No. Gases cannot be weighed.',0,'You could not put the O₂ on the scale directly, but look at what row L tells you.'],
+  ['Yes. It is row K.',0,'Row K is the iron oxide (iron + oxygen). How much of that is new?'],
+  ['No. The oxygen left the dish.',0,'In Reaction 2 the oxygen came ONTO the dish and stayed.']],`Fe₂O₃ is a solid that stays on the dish, so the extra mass (your row L = ${sg(calc().L)} g) is the oxygen that joined.`);
+ mc(c,'c8','Could you find the mass of the oxygen that reacted with the <b>cellulose</b> the same way?',[
+  ['No. CO₂ and H₂O gases left at the same time oxygen came in, so the scale could not separate them.',1],
+  ['Yes. It is row F.',0,'Row F mixes two things: mass that came in (O) and mass that left (CO₂ and H₂O).'],
+  ['Yes. The oxygen stayed on the dish.',0,'In Reaction 1 nothing solid formed. Where did the products go?'],
+  ['No. Cellulose does not react with oxygen.',0,'Look at the animation again. O₂ is a reactant.']],'In an open system, gases sneak in and out, so the scale only shows the overall change.');}},
+{seg:'C',title:'Balance Reaction 1',goal:'Write a balanced equation with states for burning cellulose.',ids:['c9','c10'],render(c){
+ balancer(c,'c9','Balance the equation. Change only the <b>coefficients</b> (big numbers in front).',
+  [['C6H10O5',{C:6,H:10,O:5},'CELL'],['O2',{O:2},'O2']],[['CO2',{C:1,O:2},'CO2'],['H2O',{H:2,O:1},'H2O']],[1,6,6,5]);
+ cloze(c,'c10','Add the state of each substance at the end of the lab.',[`1 ${F('C6H10O5')}`,['(s)',['(s)','(l)','(g)']],` + 6 ${F('O2')}`,['(g)',['(s)','(l)','(g)']],` → 6 ${F('CO2')}`,['(g)',['(s)','(l)','(g)']],` + 5 ${F('H2O')}`,['(g)',['(s)','(l)','(g)']]],
+  'Only the cellulose was a solid. O₂ came in as a gas, and CO₂ and H₂O left as gases. (The water was hot water <b>vapor</b>, a gas.)');}},
+{seg:'C',title:'Balance Reaction 2',goal:'Write a balanced equation with states for burning iron.',ids:['c11','c12'],boxes:[6],render(c){
+ balancer(c,'c11','Balance the equation. Change only the <b>coefficients</b>.',[['Fe',{Fe:1},'Fe'],['O2',{O:2},'O2']],[['Fe2O3',{Fe:2,O:3},'Fe2O3']],[4,3,2]);
+ cloze(c,'c12','Add the states.',[`4 ${F('Fe')}`,['(s)',['(s)','(l)','(g)']],` + 3 ${F('O2')}`,['(g)',['(s)','(l)','(g)']],` → 2 ${F('Fe2O3')}`,['(s)',['(s)','(l)','(g)']]],
+  'Iron and iron oxide are solids that stayed on the dish. Only the O₂ was a gas.');}},
+{seg:'C',title:'Seeing the full picture',goal:'Sort what you measured from what you missed.',ids:['c13','c14','c15','c16'],boxes:[7],render(c){
+ sorter(c,'c13','Your observations and data at the macroscopic level did not tell the whole story. For each substance, did you <b>notice and quantify</b> it in lab?',['Able to quantify','Did not notice or quantify'],[
+  ['Cellulose on the dish before the reaction',0],['O₂ taken from the air by the cellulose',1],['CO₂ formed in Reaction 1',1],['H₂O formed in Reaction 1',1],['Iron (Fe) on the dish before the reaction',0],['O₂ taken from the air by the iron',1],['Fe₂O₃ formed in Reaction 2',0]],
+  'You measured the solids on the dish. You missed every gas.');
+ cloze(c,'c14','Look at your sort.',['The substances you noticed and measured easily were ',['solids',['solids','liquids','gases']],'. The particles that entered or left without being measured were ',['gases',['solids','liquids','gases']],'.']);
+ cloze(c,'c15','An <b>open system</b> lets particles come and go.',['The gas that entered BOTH reactions without being noticed was ',['O₂',['O₂','CO₂','H₂O','Fe']],'. The two gases that left Reaction 1 were ',['CO₂',['O₂','CO₂','Fe₂O₃']],' and ',['H₂O',['O₂','H₂O','C₆H₁₀O₅']],'.'],
+  'O₂ came in from the air both times. CO₂ and H₂O escaped in Reaction 1.');
+ mc(c,'c16','Next year a class burns iron inside a <b>sealed</b> jar sitting on the scale (a closed system). What will the scale show?',[
+  ['The same mass before and after, because no particles can get in or out',1],
+  ['More mass after, just like in your lab',0,'In your lab the O₂ came from outside the dish. In a sealed jar, where is the O₂ the whole time?'],
+  ['Less mass after, because iron burns away',0,'Iron gained mass in your lab. In a sealed jar nothing can leave.'],
+  ['Zero, because the oxygen gets used up',0]],'In a closed system the O₂ is already being weighed before it reacts, so the total mass stays the same. That is the Law of Conservation of Matter you can see!');}}
+];
+
+/* ---------- welcome ---------- */
+function welcome(){
+ const sv=load();$('#rail').hidden=true;
+ $('#main').innerHTML=`<div class="card"><span class="stepno">SIGN IN</span><h2>🔥 Matter on Fire · Lab Walkthrough</h2>
+ <p class="goal">🎯 Walk back through the lab you ran, check your data, and explain what happened to the atoms.</p>
+ ${sv&&sv.name?`<p><button class="next" id="res">▶ Resume where you left off, ${sv.name}!</button></p>${sv.code?`<p><button id="showc">Show my results and code</button></p>`:''}<p style="color:#6b7a99">or start over below</p>`:''}
+ <ol class="dir"><li>Get out your <b>Matter on Fire Lab Sheet</b> and a pencil.</li><li>Type your <b>first name</b> and pick your <b>Class Color</b>.</li></ol>
+ <p><input class="name" id="nm" placeholder="First name" maxlength="20"></p><div class="colors" id="cl">${['Red','Orange','Green','Blue','Purple'].map(x=>`<button data-c="${x}">${x}</button>`).join('')}</div>
+ <p><button class="next" id="st" disabled>Start ▶</button></p><div class="fb" id="wf"></div></div>`;
+ let color='';const upd=()=>$('#st').disabled=!($('#nm').value.trim()&&color);
+ $('#nm').oninput=upd;$('#cl').querySelectorAll('button').forEach(b=>b.onclick=()=>{color=b.dataset.c;$('#cl').querySelectorAll('button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');upd();});
+ $('#st').onclick=()=>{const n=$('#nm').value.trim().split(/\s+/)[0];S={name:n.charAt(0).toUpperCase()+n.slice(1),color,step:0,maxStep:0,res:{},box:{},chips:{},data:null,sample:false};save();render();};
+ if(sv&&sv.name){$('#res').onclick=()=>{S=sv;render();};if(sv.code)$('#showc').onclick=()=>{S=sv;finish();};}}
+
+/* ---------- finish ---------- */
+function rng(seed){let x=0;for(const ch of seed)x=(x*31+ch.charCodeAt(0))>>>0;return()=>{x^=x<<13;x>>>=0;x^=x>>17;x^=x<<5;x>>>=0;return x/4294967296;};}
+function makeCode(name,color,sc){const L='ABCDEFGHJKLMNPQRSTUVWXYZ',r=rng(name.toLowerCase()+'|'+color+'|'+sc+'|'+KEY);
+ const l=()=>L[Math.floor(r()*L.length)],dg=()=>Math.floor(r()*10);const n=(name.toUpperCase().replace(/[^A-Z]/g,'')+'XXX');
+ return `${n.slice(0,3)}-${dg()}${dg()}${l()}${l()}-${dg()}${dg()}${String(sc).padStart(2,'0')}-${l()}${dg()}${dg()}${n[0]}`;}
+function finish(){
+ const total=score();const code=makeCode(S.name,S.color,total);S.code=code;S.finished=true;save();
+ const tagRes={};Object.entries(QS).forEach(([id,[sg,tg]])=>{tagRes[tg]=tagRes[tg]||{e:0,m:0};tagRes[tg].m+=2;tagRes[tg].e+=(S.res[id]&&S.res[id].pts)||0;});
+ const strong=[],mid=[],weak=[];Object.entries(tagRes).forEach(([tg,{e,m}])=>{const p=e/m;(p>=.85?strong:p>=.65?mid:weak).push(TAGS[tg]);});
+ const segTxt=['A','B','C'].map(s=>`${SEGS[s]}: ${score(s)}/${MAXSEG[s]}`);try{window.SendResults&&window.SendResults({activity:window.RESULTS_ACTIVITY,name:S.name,color:S.color,score:total,max:MAX,code:code,parts:segTxt.join(' · '),strong:strong.join('; '),mid:mid.join('; '),weak:weak.join('; ')});}catch(e){}
+ const report=[`Completion Code: ${code}`,`Matter on Fire Lab Walkthrough · ${S.name} (${S.color})`,`Total: ${total}/${MAX}`,...segTxt,
+  `Strong: ${strong.join('; ')||'none yet'}`,`Getting there: ${mid.join('; ')||'none'}`,`Needs work: ${weak.join('; ')||'none'}`,...['cell','fe'].map((k,i)=>`Observations R${i+1}: ${((S.obs||{})[k]||{}).txt?String(S.obs[k].txt).trim().slice(0,140):'(none)'}`),`Lab Sheet boxes checked: ${Object.values(S.box).filter(Boolean).length}/8${S.sample?' · used SAMPLE data':''}`].join('\n');
+ hud();$('#rail').hidden=true;
+ const pct=total/MAX;const msg=pct>=.9?`Outstanding work, ${S.name}! 🔬`:pct>=.75?`Strong work, ${S.name}! 🎉`:pct>=.5?`Nice effort, ${S.name}! You finished every step. 💪`:`You finished, ${S.name}! Review the “Needs work” list before the Lab Assessment. 👏`;
+ $('#main').innerHTML=`<div class="card hero"><span class="stepno">RESULTS</span><h2>🏁 Walkthrough complete!</h2><p style="font-size:22px;font-weight:800">${msg}</p>
+ <p style="font-size:22px">Total: <b>${total} / ${MAX}</b></p>
+ <div class="bars">${['A','B','C'].map(s=>`<div class="bar"><span class="lb">${SEGS[s].split('· ')[1]}</span><span class="tr"><span class="fl" style="display:block;width:${score(s)/MAXSEG[s]*100}%"></span></span><span class="n">${score(s)}/${MAXSEG[s]}</span></div>`).join('')}</div>
+ <div class="lists"><div><h3>💪 Strong</h3><ul>${strong.map(x=>`<li>${x}</li>`).join('')||'<li>Keep going!</li>'}</ul></div>${mid.length?`<div><h3>📈 Getting there</h3><ul>${mid.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:''}<div><h3>🔁 Review before the Lab Assessment</h3><ul>${weak.map(x=>`<li>${x}</li>`).join('')||'<li>Nothing! Nice work.</li>'}</ul></div></div>
+ <p style="font-size:20px;font-weight:900;color:#d64545">Copy your results, return to the Classwork tab, and PASTE them in the box.</p>
+ <div class="code">${code}</div><br><button class="next" id="cp">📋 Copy my results</button><p style="font-size:14px;color:#6b7a99">This copies your Completion Code, your scores and your strong/needs-work lists.</p>
+ <p><button id="again">↺ Start a new try</button></p></div>`;
+ $('#cp').onclick=()=>copyStop(report,code);
+ $('#again').onclick=()=>{if(confirm('Start over? Your progress will be erased.')){localStorage.removeItem(KEY);location.reload();}};}
+function copyStop(text,code){
+ const cp=()=>{try{navigator.clipboard.writeText(text).catch(()=>fallback());}catch(e){fallback();}};
+ const fallback=()=>{const ta=h('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(e){}ta.remove();};cp();
+ const m=h('div',{class:'modal'},`<div class="box"><h2>🛑 STOP! One more step!</h2><p style="font-weight:800">Your Completion Code:</p><div class="code">${code}</div><br><button class="pri" id="ag">📋 Copy again</button>
+  <p id="s1">👆 Press <b>Copy again</b> first.</p><label class="bigcheck locked" id="bc"><input type="checkbox" id="ck" disabled> I copied my results and I will return to the Classwork tab and PASTE them in the box.</label>
+  <p id="sd" hidden style="color:#1f9d55;font-weight:800">✅ All set! Go back to the Classwork tab and paste (Ctrl+V or Cmd+V).</p><button id="cl" disabled>Close</button></div>`);
+ document.body.appendChild(m);
+ $('#ag',m).onclick=()=>{cp();$('#ag',m).textContent='✅ Copied again!';$('#ck',m).disabled=false;$('#bc',m).classList.remove('locked');$('#s1',m).innerHTML='👇 Now check the box.';};
+ $('#ck',m).onchange=e=>{const on=e.target.checked;m.classList.toggle('ok',on);$('#sd',m).hidden=!on;$('#s1',m).hidden=on;$('#cl',m).disabled=!on;};
+ $('#cl',m).onclick=()=>m.remove();}
+window.LABW={S:()=>S,MAX,makeCode};
+welcome();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Widget: Particle Motion & Phase Changes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
+<style>html,body{margin:0;height:100%;background:#14213d;overflow:hidden}#demo{position:fixed;inset:0}
+/* Chem Demos shell: 16:9 stage that scales to fit its host (window, iframe, or a div in a bigger activity) */
+.cd-root{--ink:#14213d;--red:#e53935;--blue:#1e6fe0;--blueL:#d6e8ff;--green:#2e9e44;--yel:#ffd23f;--pur:#7b4fd6;--bg:#eef3ff;
+  position:relative;width:100%;height:100%;overflow:hidden;background:var(--ink);font:18px/1.35 "Nunito",Arial,sans-serif;color:var(--ink);
+  -webkit-user-select:none;user-select:none;outline:none}
+.cd-stage{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;background:var(--bg);
+  background-image:radial-gradient(rgba(30,111,224,.10) 2px,transparent 2.5px);background-size:22px 22px;overflow:hidden}
+.cd-root *{box-sizing:border-box}
+.cd-fred{font-family:"Fredoka","Arial Rounded MT Bold",Arial,sans-serif;font-weight:600}
+.cd-sym{font-family:Georgia,"Times New Roman",serif;font-weight:700}
+.cd-head{position:absolute;left:0;top:0;width:1600px;height:76px;background:var(--ink);color:#fff;display:flex;align-items:center;gap:12px;padding:0 20px}
+.cd-head .cd-brand{background:var(--yel);color:var(--ink);border-radius:8px;padding:2px 10px;font-size:18px;font-family:Fredoka,Arial,sans-serif;font-weight:600}
+.cd-head .cd-title{font-family:Fredoka,Arial,sans-serif;font-weight:600;font-size:32px;margin-right:auto;white-space:nowrap}
+.cd-btn{font:inherit;font-weight:800;font-size:20px;cursor:pointer;border:3px solid var(--ink);border-radius:14px;padding:8px 16px;background:#fff;color:var(--ink);
+  box-shadow:0 4px 0 var(--ink);transition:transform .05s;white-space:nowrap}
+.cd-btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.cd-head .cd-btn{box-shadow:none;border-color:#fff;padding:6px 14px}
+.cd-btn.cd-freeze{background:var(--yel);min-width:170px}
+.cd-btn.cd-freeze.cd-on{background:#9be58f}
+.cd-btn.cd-tog.cd-on{background:var(--blueL);border-color:var(--blue)}
+.cd-head .cd-btn.cd-tog.cd-on{background:#d6e8ff;border-color:#d6e8ff}
+.cd-body{position:absolute;left:0;top:76px;width:1600px;height:824px}
+.cd-frozen{position:absolute;z-index:30;left:50%;top:92px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:6px 22px;
+  font-family:Fredoka,Arial,sans-serif;font-size:24px;display:none;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.cd-root.cd-paused .cd-frozen{display:block;animation:cdpulse 1.6s ease-in-out infinite}
+@keyframes cdpulse{50%{opacity:.6}}
+.cd-hint{position:absolute;right:14px;bottom:8px;font-size:14px;color:#6b7280;font-weight:700}
+.cd-card{background:#fff;border:3px solid var(--ink);border-radius:18px;box-shadow:0 5px 0 rgba(20,33,61,.25)}
+</style></head>
+<body><div id="demo"></div>
+<script>
+/* Widget shell v1 (namespace stays ChemDemos)
+   ChemDemos.mount(hostElement, demoDefinition, options) -> api
+   A demo definition is {title, setup(api), step(dt, api), draw(api), reset(api)}.
+   The shell gives every demo: a 1600x900 stage that scales to fit, a header with
+   Freeze/Resume (Space), Reset (R), Slow-mo, Fullscreen (F), and a frame loop.
+   To reuse a demo inside a bigger activity, mount it into any sized div:
+     ChemDemos.mount(document.getElementById('box'), ChemDemos.demos.particleMotion, {keys:false})
+*/
+(function () {
+  var CD = (window.ChemDemos = window.ChemDemos || {});
+  CD.demos = CD.demos || {};
+  var W = 1600, H = 900;
+
+  function el(tag, cls, html) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (html != null) e.innerHTML = html;
+    return e;
+  }
+  CD.el = el;
+
+  CD.mount = function (host, demo, opts) {
+    opts = opts || {};
+    var root = el('div', 'cd-root');
+    root.tabIndex = 0;
+    var stage = el('div', 'cd-stage');
+    var head = el('div', 'cd-head');
+    var body = el('div', 'cd-body');
+    var frozen = el('div', 'cd-frozen', '❚❚ Time frozen: press Space or Resume');
+    head.appendChild(el('span', 'cd-brand', 'Widget'));
+    head.appendChild(el('span', 'cd-title', demo.title));
+    stage.appendChild(head);
+    stage.appendChild(body);
+    stage.appendChild(frozen);
+    root.appendChild(stage);
+    host.appendChild(root);
+
+    var api = {
+      root: root, stage: stage, body: body, head: head,
+      paused: false, speed: 1, scale: 1, time: 0,
+      canvases: [], listeners: {}
+    };
+
+    api.button = function (label, onClick, cls, parent) {
+      var b = el('button', 'cd-btn ' + (cls || ''), label);
+      b.addEventListener('click', function (e) { onClick(e); root.focus({ preventScroll: true }); });
+      (parent || head).appendChild(b);
+      return b;
+    };
+    // toggle: {label, on, onChange}
+    api.toggle = function (label, on, onChange, parent) {
+      var b = api.button(label, function () {
+        on = !on; b.classList.toggle('cd-on', on); onChange(on);
+      }, 'cd-tog' + (on ? ' cd-on' : ''), parent);
+      return b;
+    };
+    // Hi-DPI canvas placed on the stage body at logical x,y,w,h
+    api.canvas = function (x, y, w, h, parent) {
+      var c = el('canvas');
+      c.style.cssText = 'position:absolute;left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px';
+      (parent || body).appendChild(c);
+      var obj = { el: c, ctx: c.getContext('2d'), w: w, h: h };
+      obj.begin = function () {
+        var k = api.scale * (window.devicePixelRatio || 1);
+        var pw = Math.max(1, Math.round(w * k)), ph = Math.max(1, Math.round(h * k));
+        if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; }
+        obj.ctx.setTransform(k, 0, 0, k, 0, 0);
+        obj.ctx.clearRect(0, 0, w, h);
+        return obj.ctx;
+      };
+      api.canvases.push(obj);
+      return obj;
+    };
+    // pointer position in stage coordinates relative to an element
+    api.local = function (evt, elem) {
+      var r = elem.getBoundingClientRect();
+      return { x: (evt.clientX - r.left) / api.scale, y: (evt.clientY - r.top) / api.scale };
+    };
+    api.setPaused = function (p) {
+      api.paused = p;
+      root.classList.toggle('cd-paused', p);
+      freezeBtn.innerHTML = p ? '▶ Resume' : '❚❚ Freeze';
+      freezeBtn.classList.toggle('cd-on', p);
+    };
+
+    var freezeBtn = api.button('❚❚ Freeze', function () { api.setPaused(!api.paused); }, 'cd-freeze');
+    api.button('↺ Reset', function () { doReset(); });
+    var slowBtn = api.toggle('🐢 Slow-mo', false, function (on) { api.speed = on ? 0.3 : 1; });
+    var fsBtn = api.button('⛶', function () { toggleFS(); });
+    fsBtn.title = 'Full screen (F)';
+
+    function toggleFS() {
+      var d = document;
+      if (d.fullscreenElement || d.webkitFullscreenElement) {
+        (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+      } else {
+        var t = opts.keys === false ? root : d.documentElement;
+        (t.requestFullscreen || t.webkitRequestFullscreen || function () {}).call(t);
+      }
+    }
+    function doReset() {
+      api.time = 0;
+      if (demo.reset) demo.reset(api);
+      api.setPaused(false);
+    }
+
+    function fit() {
+      var r = root.getBoundingClientRect();
+      var s = Math.min(r.width / W, r.height / H) || 1;
+      api.scale = s;
+      stage.style.transform = 'translate(' + (r.width - W * s) / 2 + 'px,' + (r.height - H * s) / 2 + 'px) scale(' + s + ')';
+    }
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(root);
+    window.addEventListener('resize', fit);
+    fit();
+
+    var keyTarget = opts.keys === false ? root : window;
+    keyTarget.addEventListener('keydown', function (e) {
+      if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+      if (e.code === 'Space') { e.preventDefault(); api.setPaused(!api.paused); }
+      else if (e.key === 'r' || e.key === 'R') doReset();
+      else if (e.key === 'f' || e.key === 'F') toggleFS();
+      else if (demo.key) demo.key(e, api);
+    });
+
+    demo.setup(api);
+    if (demo.reset) demo.reset(api);
+
+    var last = performance.now();
+    function frame(now) {
+      var dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if (!api.paused) {
+        var sdt = dt * api.speed;
+        api.time += sdt;
+        demo.step(sdt, api);
+      }
+      demo.draw(api);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+    return api;
+  };
+})();
+
+</script>
+<script>
+/* Chem Demo: Particle Motion & Phase Changes (H2O)
+   Energy Bar (solid blue / liquid white / gas red) drives the particles.
+   Solid VIBRATE, liquid SLIDE, gas ZIP. Temperature = particle speedometer.
+   During melting and boiling the speedometer holds steady while the state changes. */
+(function () {
+  var CD = window.ChemDemos;
+  var N_COLS = 7, N_ROWS = 5, N = N_COLS * N_ROWS;
+  var R = 28, SP = 60;                       // collision radius, lattice spacing
+  var BX = 60, BY = 46, BW = 700, BH = 590;  // box interior inside the container canvas
+  var MELT0 = 25, MELT1 = 40, BOIL0 = 60, BOIL1 = 75;   // energy units; plateaus are the phase changes
+  var TMP = 0.3, TBP = 0.7;                            // melting point and boiling point on the bar (0-1)
+
+  var S = {}; // demo state
+
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  // energy (0-100) -> temperature level 0-1, with flat plateaus during phase changes
+  function tempOf(e) {
+    if (e < MELT0) return TMP * e / MELT0;
+    if (e < MELT1) return TMP;
+    if (e < BOIL0) return TMP + (TBP - TMP) * (e - MELT1) / (BOIL0 - MELT1);
+    if (e < BOIL1) return TBP;
+    return TBP + (1 - TBP) * (e - BOIL1) / (100 - BOIL1);
+  }
+  // bar position (temperature 0-1) -> energy; landing on a line = halfway through that phase change
+  function energyOfTemp(t) {
+    if (Math.abs(t - TMP) < 0.014) return (MELT0 + MELT1) / 2;
+    if (Math.abs(t - TBP) < 0.014) return (BOIL0 + BOIL1) / 2;
+    if (t < TMP) return t / TMP * MELT0;
+    if (t < TBP) return MELT1 + (t - TMP) / (TBP - TMP) * (BOIL0 - MELT1);
+    return BOIL1 + (t - TBP) / (1 - TBP) * (100 - BOIL1);
+  }
+  function targets(e) {
+    var k;
+    if (e < MELT0) return { s: N, l: 0, g: 0 };
+    if (e < MELT1) { k = Math.round(N * (e - MELT0) / (MELT1 - MELT0)); return { s: N - k, l: k, g: 0 }; }
+    if (e < BOIL0) return { s: 0, l: N, g: 0 };
+    if (e < BOIL1) { k = Math.round(N * (e - BOIL0) / (BOIL1 - BOIL0)); return { s: 0, l: N - k, g: k }; }
+    return { s: 0, l: 0, g: N };
+  }
+
+  function makeSites() {
+    var sites = [], x0 = BX + BW / 2 - (N_COLS - 1) * SP / 2, yb = BY + BH - R - 3;
+    for (var r = 0; r < N_ROWS; r++)
+      for (var c = 0; c < N_COLS; c++)
+        sites.push({ x: x0 + c * SP, y: yb - r * SP, row: r, used: null,
+          rank: r * 10 + Math.abs(c - (N_COLS - 1) / 2) }); // low rank = bottom-centre = freezes first
+    return sites;
+  }
+
+  function reset() {
+    S.sites = makeSites();
+    S.ps = [];
+    for (var i = 0; i < N; i++) {
+      var st = S.sites[i];
+      st.used = i;
+      S.ps.push({ x: st.x, y: st.y, vx: 0, vy: 0, st: 's', site: st, bind: 1,
+        a: -Math.PI / 2, w: 0, ph1: Math.random() * 6.28, ph2: Math.random() * 6.28, f1: 7 + Math.random() * 4, f2: 7 + Math.random() * 4 });
+    }
+    S.follow = S.sites.indexOf(S.sites.filter(function (s) { return s.row === 2; })[3]);
+    S.trail = []; S.trailT = 0;
+    S.e = 10; S.eT = 10; S.dir = 1; S.tt = tempOf(10); S.cool = 0;
+  }
+
+  // ---------- phase moves ----------
+  function count(st) { var n = 0; for (var i = 0; i < N; i++) if (S.ps[i].st === st) n++; return n; }
+  function melt() {
+    var best = null, bs = -1e9;
+    S.ps.forEach(function (p) {
+      if (p.st !== 's') return;
+      var sc = -p.site.y + Math.abs(p.site.x - (BX + BW / 2)) * 0.6 + Math.random() * 8;
+      if (sc > bs) { bs = sc; best = p; }
+    });
+    if (!best) return;
+    best.site.used = null; best.site = null; best.st = 'l';
+    best.vx = (Math.random() - 0.5) * 80; best.vy = -20; best.w = (Math.random() - 0.5) * 4;
+  }
+  function freeze() {
+    var site = null;
+    S.sites.forEach(function (s) { if (s.used === null && (!site || s.rank < site.rank)) site = s; });
+    if (!site) return;
+    var best = null, bd = 1e9;
+    S.ps.forEach(function (p) {
+      if (p.st !== 'l') return;
+      var d = Math.hypot(p.x - site.x, p.y - site.y);
+      if (d < bd) { bd = d; best = p; }
+    });
+    if (!best) return;
+    best.st = 's'; best.site = site; best.bind = 0; site.used = S.ps.indexOf(best);
+    best.vx = best.vy = 0;
+  }
+  function boil() {
+    var best = null;
+    S.ps.forEach(function (p) { if (p.st === 'l' && (!best || p.y < best.y)) best = p; });
+    if (!best) return;
+    best.st = 'g';
+    var v = gasSpeed();
+    best.vx = (Math.random() - 0.5) * v; best.vy = -v * 0.9; best.w = (Math.random() - 0.5) * 10;
+  }
+  function condense() {
+    var best = null;
+    S.ps.forEach(function (p) { if (p.st === 'g' && (!best || p.y > best.y)) best = p; });
+    if (!best) return;
+    best.st = 'l'; best.vx *= 0.3; best.vy = Math.abs(best.vy) * 0.3;
+  }
+  function phaseTick() {
+    var t = targets(S.e), s = count('s'), l = count('l'), g = count('g');
+    if (s > t.s) melt();
+    else if (g > t.g) condense();
+    else if (s < t.s && l > 0) freeze();
+    else if (g < t.g && l > 0) boil();
+  }
+
+  function liqSpeed() { return 120 + 130 * clamp((S.tt - TMP) / (TBP - TMP), 0, 1); }
+  function gasSpeed() { return 290 + 360 * clamp((S.tt - TBP) / (1 - TBP), 0, 1); }
+  function vibAmp() { return 1.5 + 6.5 * clamp(S.tt / TMP, 0, 1); }
+
+  // ---------- physics ----------
+  function physics(dt) {
+    var ps = S.ps, vL = liqSpeed(), vG = gasSpeed(), A = vibAmp(), T = S.time;
+    var i, j, p, q;
+    for (i = 0; i < N; i++) {
+      p = ps[i];
+      if (p.st === 's') {
+        p.bind = Math.min(1, p.bind + dt / 0.7);
+        var tx = p.site.x + A * Math.sin(p.f1 * T + p.ph1), ty = p.site.y + A * Math.sin(p.f2 * T + p.ph2);
+        var k = Math.min(1, dt * (3 + 30 * p.bind));
+        p.x += (tx - p.x) * k; p.y += (ty - p.y) * k;
+        var ta = -Math.PI / 2 + 0.05 * A * Math.sin(p.f2 * 0.8 * T + p.ph1);
+        p.a += (ta - p.a) * k; p.w = 0;
+        continue;
+      }
+      if (p.st === 'l') {
+        // each liquid molecule wanders in a slowly turning direction, so it slides past its neighbours
+        p.hd = (p.hd == null ? Math.random() * 6.28 : p.hd) + (Math.random() - 0.5) * 9 * dt;
+        p.vy += 900 * dt;
+        p.vx += Math.cos(p.hd) * 1100 * dt;
+        p.w += (Math.random() - 0.5) * 12 * dt; p.w = clamp(p.w, -3, 3);
+      } else {
+        p.w += (Math.random() - 0.5) * 10 * dt; p.w = clamp(p.w, -7, 7);
+      }
+      // thermostat: nudge speed toward the target speed for this state
+      var sp = Math.hypot(p.vx, p.vy) || 1, target = p.st === 'l' ? vL : vG;
+      var f = 1 + (target / sp - 1) * Math.min(1, dt * (p.st === 'l' ? 5 : 2));
+      p.vx *= f; p.vy *= f;
+      if (p.st === 'g' && sp < 30) { var ang = Math.random() * 6.28; p.vx = Math.cos(ang) * vG; p.vy = Math.sin(ang) * vG; }
+      p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.w * dt;
+      var e = p.st === 'g' ? 1 : 0.6;
+      if (p.x < BX + R) { p.x = BX + R; p.vx = Math.abs(p.vx) * e; if (p.hd != null) p.hd = Math.PI - p.hd; }
+      if (p.x > BX + BW - R) { p.x = BX + BW - R; p.vx = -Math.abs(p.vx) * e; if (p.hd != null) p.hd = Math.PI - p.hd; }
+      if (p.y < BY + R) { p.y = BY + R; p.vy = Math.abs(p.vy) * e; }
+      if (p.y > BY + BH - R) { p.y = BY + BH - R; p.vy = -Math.abs(p.vy) * e; }
+    }
+    // pair interactions
+    for (i = 0; i < N; i++) {
+      p = ps[i];
+      for (j = i + 1; j < N; j++) {
+        q = ps[j];
+        if (p.st === 's' && q.st === 's') continue;
+        var dx = q.x - p.x, dy = q.y - p.y, d2 = dx * dx + dy * dy;
+        if (d2 > 3.2 * 3.2 * R * R) continue;
+        var d = Math.sqrt(d2) || 0.01, nx = dx / d, ny = dy / d;
+        if (d < 2 * R) {
+          var ov = 2 * R - d;
+          if (p.st === 's') { q.x += nx * ov; q.y += ny * ov; }
+          else if (q.st === 's') { p.x -= nx * ov; p.y -= ny * ov; }
+          else { p.x -= nx * ov / 2; p.y -= ny * ov / 2; q.x += nx * ov / 2; q.y += ny * ov / 2; }
+          var rel = (q.vx - p.vx) * nx + (q.vy - p.vy) * ny;
+          if (rel < 0) {
+            var bothGas = p.st === 'g' && q.st === 'g';
+            var rest = bothGas ? 1 : 0.4;
+            if (p.st === 's') { var vn = q.vx * nx + q.vy * ny; q.vx -= (1 + rest) * vn * nx; q.vy -= (1 + rest) * vn * ny; }
+            else if (q.st === 's') { var vn2 = p.vx * nx + p.vy * ny; p.vx -= (1 + rest) * vn2 * nx; p.vy -= (1 + rest) * vn2 * ny; }
+            else { var jj = (1 + rest) * rel / 2; p.vx += jj * nx; p.vy += jj * ny; q.vx -= jj * nx; q.vy -= jj * ny; }
+          }
+        } else if (p.st === 'l' && q.st === 'l' && d < 2.9 * R) {
+          // attraction keeps the liquid together
+          var a = 90 * dt * (d - 2 * R) / R;   // weak attraction (weaker IMF than a solid)
+          p.vx += nx * a; p.vy += ny * a; q.vx -= nx * a; q.vy -= ny * a;
+        }
+      }
+    }
+  }
+
+  // ---------- drawing ----------
+  function molecule(ctx, x, y, ang, hi) {
+    var hx = Math.cos(ang), hy = Math.sin(ang), sp = 0.91; // 52 deg each side of axis
+    var hs = [[Math.cos(ang - sp), Math.sin(ang - sp)], [Math.cos(ang + sp), Math.sin(ang + sp)]];
+    hs.forEach(function (h) {
+      var X = x + h[0] * 21, Y = y + h[1] * 21;
+      var g = ctx.createRadialGradient(X - 4, Y - 4, 1, X, Y, 12);
+      g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#dfe4ee');
+      ctx.beginPath(); ctx.arc(X, Y, 11.5, 0, 6.29); ctx.fillStyle = g; ctx.fill();
+      ctx.lineWidth = 1.6; ctx.strokeStyle = '#14213d'; ctx.stroke();
+    });
+    var go = ctx.createRadialGradient(x - 7, y - 7, 2, x, y, 20);
+    go.addColorStop(0, '#ff7b74'); go.addColorStop(1, '#d32f2f');
+    ctx.beginPath(); ctx.arc(x, y, 19, 0, 6.29); ctx.fillStyle = go; ctx.fill();
+    ctx.lineWidth = 1.8; ctx.strokeStyle = '#14213d'; ctx.stroke();
+    if (hi) { ctx.beginPath(); ctx.arc(x, y, 33, 0, 6.29); ctx.lineWidth = 6; ctx.strokeStyle = '#ffd23f'; ctx.stroke(); }
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 20px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('O', x, y + 1);
+    ctx.fillStyle = '#14213d'; ctx.font = 'bold 13px Georgia, serif';
+    hs.forEach(function (h) { ctx.fillText('H', x + h[0] * 21, y + h[1] * 21 + 0.5); });
+  }
+
+  function hexToRgb(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
+  function mix(c1, c2, t) { var a = hexToRgb(c1), b = hexToRgb(c2); return 'rgb(' + a.map(function (v, i) { return Math.round(lerp(v, b[i], t)); }).join(',') + ')'; }
+  function heatColor(e) { return e < 50 ? mix('#7fb8ff', '#ffe08a', e / 50) : mix('#ffe08a', '#ff4b2b', (e - 50) / 50); }
+
+  function drawBox(api) {
+    var c = S.box, ctx = c.begin();
+    // hot plate
+    var hp = heatColor(S.e);
+    ctx.save();
+    ctx.shadowColor = hp; ctx.shadowBlur = 10 + S.e * 0.35;
+    ctx.fillStyle = hp;
+    roundRect(ctx, BX - 20, BY + BH + 26, BW + 40, 30, 12); ctx.fill();
+    ctx.restore();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#14213d'; roundRect(ctx, BX - 20, BY + BH + 26, BW + 40, 30, 12); ctx.stroke();
+    ctx.fillStyle = '#14213d'; ctx.font = '800 18px Nunito, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(S.e < MELT1 ? 'cold' : S.e < BOIL0 ? 'warm' : 'hot', BX + BW / 2, BY + BH + 41);
+    // glass
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; roundRect(ctx, BX - 8, BY - 8, BW + 16, BH + 16, 18); ctx.fill();
+    ctx.fillStyle = 'rgba(214,232,255,.55)'; ctx.fillRect(BX, BY, BW, BH);
+    // trail
+    if (S.followOn && S.trail.length > 1) {
+      ctx.lineCap = 'round';
+      for (var i = 1; i < S.trail.length; i++) {
+        ctx.beginPath(); ctx.moveTo(S.trail[i - 1][0], S.trail[i - 1][1]); ctx.lineTo(S.trail[i][0], S.trail[i][1]);
+        ctx.strokeStyle = 'rgba(255,170,0,' + (i / S.trail.length * 0.8) + ')'; ctx.lineWidth = 4; ctx.stroke();
+      }
+    }
+    var order = S.ps.slice().sort(function (a, b) { return a.y - b.y; });
+    order.forEach(function (p) { molecule(ctx, p.x, p.y, p.a, S.followOn && p === S.ps[S.follow]); });
+    // container outline + lid
+    ctx.lineWidth = 6; ctx.strokeStyle = '#14213d'; roundRect(ctx, BX - 8, BY - 8, BW + 16, BH + 16, 18); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(BX + 14, BY + 10, 10, BH - 40);
+  }
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+
+  // Energy Bar: blue (solid) bottom, white (liquid) middle, red (gas) top
+  var EB = { x: 32, y: 18, w: 62, h: 560 };
+  function tToY(t) { return EB.y + EB.h - t * EB.h; }
+  function drawBar() {
+    var c = S.bar, ctx = c.begin();
+    var yMP = tToY(TMP), yBP = tToY(TBP), top = EB.y, bot = EB.y + EB.h;
+    ctx.save(); roundRect(ctx, EB.x, EB.y, EB.w, EB.h, 16); ctx.clip();
+    var gb = ctx.createLinearGradient(0, bot, 0, yMP); gb.addColorStop(0, '#1557c4'); gb.addColorStop(1, '#4d93f5');
+    ctx.fillStyle = gb; ctx.fillRect(EB.x, yMP, EB.w, bot - yMP);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(EB.x, yBP, EB.w, yMP - yBP);
+    var gr = ctx.createLinearGradient(0, yBP, 0, top); gr.addColorStop(0, '#f45a52'); gr.addColorStop(1, '#c81818');
+    ctx.fillStyle = gr; ctx.fillRect(EB.x, top, EB.w, yBP - top);
+    ctx.restore();
+    roundRect(ctx, EB.x, EB.y, EB.w, EB.h, 16); ctx.lineWidth = 4; ctx.strokeStyle = '#14213d'; ctx.stroke();
+    // melting point and boiling point: thick black lines
+    ctx.fillStyle = '#000';
+    ctx.fillRect(EB.x - 8, yMP - 5, EB.w + 16, 10);
+    ctx.fillRect(EB.x - 8, yBP - 5, EB.w + 16, 10);
+    if (S.labels) {
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#14213d';
+      ctx.font = '600 24px Fredoka, Arial';
+      ctx.fillText('GAS', EB.x + EB.w + 14, tToY((1 + TBP) / 2));
+      ctx.fillText('LIQUID', EB.x + EB.w + 14, tToY((TMP + TBP) / 2));
+      ctx.fillText('SOLID', EB.x + EB.w + 14, tToY(TMP / 2));
+      ctx.font = '900 14px Nunito, Arial'; ctx.fillStyle = '#000';
+      ctx.fillText('Boiling Point', EB.x + EB.w + 14, yBP - 10);
+      ctx.fillText('Condensation Point', EB.x + EB.w + 14, yBP + 10);
+      ctx.fillText('Melting Point', EB.x + EB.w + 14, yMP - 10);
+      ctx.fillText('Freezing Point', EB.x + EB.w + 14, yMP + 10);
+    }
+    var tNow = tempOf(S.e), tGo = tempOf(S.eT);
+    if (Math.abs(S.eT - S.e) > 0.5 && Math.abs(tGo - tNow) > 0.004) {
+      var gy = tToY(tGo); ctx.setLineDash([4, 4]); ctx.lineWidth = 3; ctx.strokeStyle = '#7b4fd6';
+      ctx.beginPath(); ctx.moveTo(EB.x - 14, gy); ctx.lineTo(EB.x + EB.w + 6, gy); ctx.stroke(); ctx.setLineDash([]);
+    }
+    // handle = current temperature (sits ON the line during a phase change)
+    var y = tToY(tNow), onLine = tNow === TMP || tNow === TBP;
+    ctx.fillStyle = onLine ? '#7b4fd6' : '#ffd23f'; ctx.strokeStyle = '#14213d'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(2, y - 15); ctx.lineTo(22, y); ctx.lineTo(2, y + 15); ctx.closePath(); ctx.fill(); ctx.stroke();
+    if (!onLine) { roundRect(ctx, EB.x - 12, y - 8, EB.w + 24, 16, 8); ctx.fill(); ctx.stroke(); }
+  }
+
+  function drawGauge() {
+    var c = S.gauge, ctx = c.begin(), cx = 190, cy = 186, r = 136;
+    var segs = 40;
+    for (var i = 0; i < segs; i++) {
+      var a0 = Math.PI + i / segs * Math.PI, a1 = Math.PI + (i + 1.05) / segs * Math.PI;
+      ctx.beginPath(); ctx.arc(cx, cy, r, a0, a1); ctx.lineWidth = 26;
+      ctx.strokeStyle = i / segs < 0.5 ? mix('#1e6fe0', '#ffe08a', i / segs * 2) : mix('#ffe08a', '#e53935', (i / segs - 0.5) * 2);
+      ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(cx, cy, r + 14, Math.PI, 0); ctx.lineWidth = 3; ctx.strokeStyle = '#14213d'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, r - 14, Math.PI, 0); ctx.stroke();
+    for (i = 0; i <= 10; i++) {
+      var a = Math.PI + i / 10 * Math.PI;
+      ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * (r - 30), cy + Math.sin(a) * (r - 30)); ctx.lineTo(cx + Math.cos(a) * (r - 18), cy + Math.sin(a) * (r - 18));
+      ctx.lineWidth = i % 5 ? 2 : 4; ctx.stroke();
+    }
+    var na = Math.PI + S.tt * Math.PI;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(na) * (r - 24), cy + Math.sin(na) * (r - 24));
+    ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.strokeStyle = '#14213d'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, 14, 0, 6.29); ctx.fillStyle = '#ffd23f'; ctx.fill(); ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#14213d'; ctx.font = '800 18px Nunito, Arial'; ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left'; ctx.fillText('slow', cx - r - 14, cy + 20);
+    ctx.textAlign = 'right'; ctx.fillText('fast', cx + r + 14, cy + 20);
+  }
+
+  // State-of-matter shapes around the formula (rectangle = solid, wavy = liquid, cloud = gas)
+  var SHAPE = {
+    s: '<rect x="8" y="10" width="124" height="62" rx="3" fill="#d6e8ff" stroke="#14213d" stroke-width="4"/>',
+    l: '<path d="M8 22 Q23 8 39 22 T70 22 T101 22 T132 22 L132 62 Q117 76 101 62 T70 62 T39 62 T8 62 Z" fill="#fff" stroke="#14213d" stroke-width="4"/>',
+    g: '<path d="M30 72 C6 72 4 46 24 42 C18 20 48 8 62 22 C72 2 108 6 110 28 C134 24 142 56 122 64 C122 74 112 74 104 72 Z" fill="#ffe1df" stroke="#14213d" stroke-width="4"/>'
+  };
+  function formulaSVG(st) {
+    return '<span class="pm-form"><svg viewBox="0 0 140 82" width="118" height="69">' + SHAPE[st] +
+      '<text x="70" y="51" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="30" fill="#14213d">H<tspan font-size="20" dy="6">2</tspan><tspan dy="-6">O</tspan></text></svg>' +
+      '<b class="cd-sym">(' + st + ')</b></span>';
+  }
+  var WORD = { s: ['VIBRATE', '#1e6fe0'], l: ['SLIDE', '#2e9e44'], g: ['ZIP', '#e53935'] };
+  var NAME = { s: 'Solid', l: 'Liquid', g: 'Gas' };
+  var NOTE = { MELTING: '<b>melting point</b> until ALL of the solid melts.', FREEZING: '<b>freezing point</b> until ALL of the liquid freezes.',
+    BOILING: '<b>boiling point</b> until ALL of the liquid boils.', CONDENSING: '<b>condensation point</b> until ALL of the gas condenses.' };
+
+  function updateCard() {
+    var s = count('s'), l = count('l'), g = count('g');
+    var present = [];
+    if (s) present.push('s'); if (l) present.push('l'); if (g) present.push('g');
+    var change = '';
+    if (s && l) change = S.dir >= 0 ? 'MELTING' : 'FREEZING';
+    else if (l && g) change = S.dir >= 0 ? 'BOILING' : 'CONDENSING';
+    else if (s && g) change = S.dir >= 0 ? 'MELTING' : 'FREEZING';
+    var key = present.join('') + '|' + change + '|' + S.labels + '|' + s + l + g;
+    if (key === S.cardKey) return;
+    S.cardKey = key;
+    var h = '';
+    if (!S.labels) {
+      h = '<div class="pm-q">?</div><div class="pm-sub">What state? How are the particles moving?</div>';
+    } else {
+      h += '<div class="pm-change' + (change ? '' : ' pm-hide') + '">' + (change || '&nbsp;') + '</div>';
+      h += '<div class="pm-forms">' + present.map(formulaSVG).join('<span class="pm-and">and</span>') + '</div>';
+      h += '<div class="pm-words">' + present.map(function (k) { return '<span style="color:' + WORD[k][1] + '">' + WORD[k][0] + '</span>'; }).join('<i>+</i>') + '</div>';
+      h += '<div class="pm-counts">' + present.map(function (k) { return NAME[k] + ': <b>' + ({ s: s, l: l, g: g })[k] + '</b>'; }).join(' &nbsp;·&nbsp; ') + ' molecules</div>';
+      if (change) h += '<div class="pm-hold">🌡 Temperature stays at the ' + NOTE[change] + '</div>';
+    }
+    S.card.innerHTML = h;
+  }
+
+  function setTarget(e, instant) {
+    e = clamp(e, 0, 100);
+    if (e !== S.eT) S.dir = e > S.eT ? 1 : -1;
+    S.eT = e;
+    if (instant) S.e = e;
+  }
+
+  var demo = {
+    title: 'Particle Motion & Phase Changes',
+    setup: function (api) {
+      var css = document.createElement('style');
+      css.textContent =
+        '.pm-panel{position:absolute;padding:14px}' +
+        '.pm-panel h4{margin:0;font-family:Fredoka,Arial,sans-serif;font-weight:600;font-size:26px;text-align:center}' +
+        '.pm-panel .pm-note{font-size:16px;font-weight:800;color:#6b7280;text-align:center}' +
+        '.pm-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}' +
+        '.pm-card{position:absolute;left:1180px;top:300px;width:400px;height:350px;padding:14px 16px;text-align:center}' +
+        '.pm-change{display:inline-block;background:#7b4fd6;color:#fff;border-radius:999px;padding:2px 18px;font-family:Fredoka,Arial;font-size:24px;margin-bottom:6px}' +
+        '.pm-change.pm-hide{visibility:hidden}' +
+        '.pm-forms{display:flex;align-items:center;justify-content:center;gap:6px;min-height:96px}' +
+        '.pm-form{display:inline-flex;align-items:center;gap:2px}.pm-form b{font-size:24px}' +
+        '.pm-and{font-weight:900;font-size:18px;color:#6b7280}' +
+        '.pm-words{font-family:Fredoka,Arial;font-weight:600;font-size:48px;line-height:1.1;margin-top:4px}' +
+        '.pm-words i{font-style:normal;color:#9ca3af;font-size:36px;margin:0 8px}' +
+        '.pm-counts{font-size:18px;font-weight:700;color:#374151;margin-top:4px}' +
+        '.pm-hold{margin-top:8px;background:#f1eaff;border:2px solid #7b4fd6;border-radius:12px;padding:4px 8px;font-size:17px;font-weight:700;line-height:1.25}' +
+        '.pm-q{font-family:Fredoka,Arial;font-size:150px;line-height:1.3;color:#7b4fd6}' +
+        '.pm-sub{font-size:22px;font-weight:800}' +
+        '.pm-presets .cd-btn{font-size:22px;padding:8px 18px}';
+      api.stage.appendChild(css);
+      var B = api.body;
+
+      // left: Energy Bar
+      var left = CD.el('div', 'cd-card pm-panel'); left.style.cssText = 'left:24px;top:16px;width:270px;height:790px';
+      left.appendChild(CD.el('h4', '', 'ENERGY'));
+      B.appendChild(left);
+      S.bar = api.canvas(18, 58, 240, 600, left);
+      S.bar.el.style.cursor = 'ns-resize'; S.bar.el.style.touchAction = 'none';
+      var dragging = false;
+      function barSet(ev) { var p = api.local(ev, S.bar.el); setTarget(energyOfTemp(clamp((EB.y + EB.h - p.y) / EB.h, 0, 1))); }
+      S.bar.el.addEventListener('pointerdown', function (ev) { dragging = true; S.bar.el.setPointerCapture(ev.pointerId); barSet(ev); });
+      S.bar.el.addEventListener('pointermove', function (ev) { if (dragging) barSet(ev); });
+      S.bar.el.addEventListener('pointerup', function () { dragging = false; });
+      var row = CD.el('div', 'pm-row'); row.style.cssText = 'position:absolute;left:0;right:0;top:672px';
+      left.appendChild(row);
+      function holdBtn(label, d, color) {
+        var b = CD.el('button', 'cd-btn', label); b.style.background = color; b.style.width = '112px'; b.style.padding = '8px 4px'; b.style.fontSize = '19px';
+        var t = null;
+        function go() { setTarget(S.eT + d); }
+        b.addEventListener('pointerdown', function () { go(); t = setInterval(go, 120); });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (n) { b.addEventListener(n, function () { clearInterval(t); }); });
+        row.appendChild(b);
+      }
+      holdBtn('▲ Add', 3, '#ffb3ad');
+      holdBtn('▼ Remove', -3, '#b9d6ff');
+      var note = CD.el('div', 'pm-note', 'drag the bar or use ↑ ↓ keys'); note.style.cssText = 'position:absolute;left:0;right:0;top:740px';
+      left.appendChild(note);
+
+      // centre: container
+      S.box = api.canvas(330, 30, 820, 760);
+
+      // right: speedometer
+      var gp = CD.el('div', 'cd-card pm-panel'); gp.style.cssText = 'left:1180px;top:16px;width:400px;height:270px';
+      gp.appendChild(CD.el('h4', '', 'TEMPERATURE'));
+      var gn = CD.el('div', 'pm-note', 'the particle speedometer'); gp.appendChild(gn);
+      B.appendChild(gp);
+      S.gauge = api.canvas(0, 40, 380, 230, gp);
+
+      // right: state card
+      S.card = CD.el('div', 'cd-card pm-card'); B.appendChild(S.card);
+
+      // right: presets + toggles
+      var pr = CD.el('div', 'pm-row pm-presets'); pr.style.cssText = 'position:absolute;left:1180px;top:664px;width:400px';
+      B.appendChild(pr);
+      [['Solid', 10, '#b9d6ff'], ['Liquid', 50, '#ffffff'], ['Gas', 88, '#ffb3ad']].forEach(function (x) {
+        var b = api.button(x[0], function () { setTarget(x[1]); }, '', pr); b.style.background = x[2];
+      });
+      var tg = CD.el('div', 'pm-row'); tg.style.cssText = 'position:absolute;left:1180px;top:740px;width:400px';
+      B.appendChild(tg);
+      S.labels = true; S.followOn = false;
+      api.toggle('⭐ Follow one', false, function (on) { S.followOn = on; S.trail = []; }, tg);
+      api.toggle('🏷 Labels', true, function (on) { S.labels = on; S.cardKey = ''; }, tg);
+    },
+    reset: function () { reset(); S.cardKey = ''; },
+    key: function (e) {
+      if (e.key === 'ArrowUp') { e.preventDefault(); setTarget(S.eT + 3); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); setTarget(S.eT - 3); }
+    },
+    step: function (dt, api) {
+      S.time = api.time;
+      // energy eases toward the target so presets show the change happening
+      var inPlateau = (S.e > MELT0 && S.e < MELT1) || (S.e > BOIL0 && S.e < BOIL1);
+      var d = S.eT - S.e, maxStep = (inPlateau ? 7 : 22) * dt;
+      S.e += Math.abs(d) < maxStep ? d : Math.sign(d) * maxStep;
+      S.tt += (tempOf(S.e) - S.tt) * Math.min(1, dt * 4);
+      S.cool -= dt;
+      while (S.cool <= 0) { phaseTick(); S.cool += 0.05; }
+      var sub = 3;
+      for (var i = 0; i < sub; i++) physics(dt / sub);
+      if (S.followOn) {
+        S.trailT -= dt;
+        if (S.trailT <= 0) {
+          var p = S.ps[S.follow]; S.trail.push([p.x, p.y]); S.trailT = 0.025;
+          if (S.trail.length > 70) S.trail.shift();
+        }
+      }
+    },
+    draw: function () { drawBox(); drawBar(); drawGauge(); updateCard(); }
+  };
+  demo._state = S; // for testing
+  CD.demos.particleMotion = demo;
+})();
+
+</script>
+<script>ChemDemos.mount(document.getElementById('demo'), ChemDemos.demos.particleMotion).root.focus();</script>
+</body></html>
