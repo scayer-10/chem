@@ -95,6 +95,21 @@ table.data.big{font-size:15px;width:auto;flex:1 1 360px}
 .bigcheck{display:flex;gap:10px;align-items:flex-start;text-align:left;font-weight:800;margin:12px 0;font-size:17px}
 .bigcheck.locked{opacity:.45}
 .bigcheck input{width:24px;height:24px;flex:0 0 24px}
+.scene{position:relative}
+.scene.zoomed{aspect-ratio:640/360;background:#0d1b2a}
+.zoomv{position:absolute;inset:0;background:radial-gradient(circle at 50% 40%,#1d3557,#0d1b2a);clip-path:circle(4% at 33% 42%);transition:clip-path 1.1s ease-in-out}
+.zoomv.open{clip-path:circle(80% at 50% 50%)}
+.zoomv svg{width:100%;height:100%}
+.zctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.zctl input[type=range]{flex:1;min-width:160px}
+.cap{font-weight:800;background:#1d2a44;color:#fff;border-radius:8px;padding:6px 12px;margin-top:6px}
+.story{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.frame{text-align:left;display:flex;gap:10px;align-items:center;font-size:17px}
+.frame .fn{display:inline-grid;place-items:center;min-width:30px;height:30px;border-radius:6px;border:2px dashed #9aa5b8;font-weight:900;font-family:var(--mono)}
+.frame.picked{background:#fff7d6}.frame.picked .fn{border-style:solid;border-color:var(--ink);background:var(--yel)}
+.frame.bad{background:#fde3e3;border-color:var(--no)}.frame.okf{background:#dff5e8;border-color:var(--ok)}
+.opts{display:flex;flex-direction:column;gap:8px}.opts button{text-align:left;font-size:17px}
+.opts button.ok{background:#dff5e8;border-color:var(--ok)}.opts button.bad{background:#fde3e3;border-color:var(--no);text-decoration:line-through;opacity:.8}
 @media(max-width:900px){.lab{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -145,7 +160,7 @@ function seq(rx){const s=RX[rx].s,[A,B,C,D,E,Fr]=RX[rx].rows;return [
  {t:'act',id:'tare2',act:'Tare the scale again'},
  {t:'act',id:'back',act:'Put the dish and what is left back on the scale'},
  {t:'read',row:D},{t:'calc',row:E},{t:'calc',row:Fr},
- {t:'obs'}];}
+ {t:'obs'},{t:'story'},{t:'zoom'},{t:'zoomq'}];}
 const SEQ=[seq(0),seq(1)];
 // wrong choices: [text, feedback, demo]
 const WRONG={
@@ -182,10 +197,10 @@ const SIGNS=['Light (flame, glow or sparks)','Heat','Color change','Smoke (gas)'
 let S=null,anim=null;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...S,t:Date.now()}));}catch(e){}};
 const load=()=>{try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&Date.now()-o.t<14*864e5)return o;}catch(e){}return null;};
-const items=()=>SEQ.flatMap((q,rx)=>q.map((it,i)=>({...it,rx,i,id:qid(rx,i)}))).filter(it=>['act','read','calc'].includes(it.t));
+const items=()=>SEQ.flatMap((q,rx)=>q.map((it,i)=>({...it,rx,i,id:qid(rx,i)}))).filter(it=>['act','read','calc','story','zoomq'].includes(it.t));
 const qid=(rx,i)=>'r'+rx+'-'+i;
-const TAG=it=>it.t==='act'?'PROC':it.t==='read'?'READ':'CALC';
-const TAGS={PROC:'Lab procedure (what to do next)',READ:'Reading the scale',CALC:'Calculating mass and change in mass'};
+const TAG=it=>it.t==='act'?'PROC':it.t==='read'?'READ':it.t==='calc'?'CALC':'PART';
+const TAGS={PROC:'Lab procedure (what to do next)',READ:'Reading the scale',CALC:'Calculating mass and change in mass',PART:'Zoom In: the particle level'};
 const MAX=items().length*2;
 const MAXT={};items().forEach(it=>MAXT[TAG(it)]=(MAXT[TAG(it)]||0)+2);
 const score=tag=>items().reduce((a,it)=>a+((!tag||TAG(it)===tag)&&S.res[it.id]?S.res[it.id].pts:0),0);
@@ -287,7 +302,7 @@ let idleT=null;function idle(){clearInterval(idleT);idleT=setInterval(()=>{if(!a
 /* ---------- lab page ---------- */
 function steps(){const st=['Reaction 1 · Cellulose','Reaction 2 · Iron','My data','Finish'];const cur=S.page==='lab'?S.rx:S.page==='data'?2:3;
  return `<div class="steps">${st.map((t,i)=>`<span class="${i===cur?'on':i<cur?'done':''}">${i<cur?'✓ ':''}${t}</span>`).join('')}</div>`;}
-function renderLab(){hud();const rx=S.rx;const m=$('#main');
+function renderLab(){zoomStop();hud();const rx=S.rx;const m=$('#main');
  m.innerHTML=`<div class="card"><span class="stepno">VIRTUAL LAB</span>${steps()}<h2>🔥 Reaction ${rx+1}: ${RX[rx].nm} (${F(RX[rx].f)})</h2>
  <p class="goal">🎯 Run the reaction step by step. Pick what to do next, read the scale, and fill in your data.</p>
  <div class="lab"><div><div class="scene"><svg id="sc" viewBox="0 96 ${W} ${H-96}" role="img" aria-label="Lab bench with a scale and a heat-proof pad"></svg></div><div class="task" id="task"></div></div>
@@ -301,7 +316,7 @@ function table(){const rx=S.rx,R=RX[rx].rows,q=SEQ[rx],pos=S.pos[rx];const cur=q
 function doneList(){const q=SEQ[S.rx],pos=S.pos[S.rx];const d=q.slice(0,pos).filter(x=>x.t==='act');
  $('#dl').innerHTML=d.length?d.map(x=>`<li>${x.act}</li>`).join(''):'<li class="empty">Nothing yet. Pick your first step!</li>';}
 function advance(){S.pos[S.rx]++;save();table();doneList();draw();task();}
-function task(){const rx=S.rx,q=SEQ[rx],pos=S.pos[rx],it=q[pos],t=$('#task');t.innerHTML='';
+function task(){const rx=S.rx,q=SEQ[rx],pos=S.pos[rx],it=q[pos],t=$('#task');t.innerHTML='';zoomStop();if(!it||!['zoom','zoomq'].includes(it.t)){const z=$('#zv');if(z)z.remove();const sc=$('.scene');if(sc)sc.classList.remove('zoomed');}
  if(!it){t.innerHTML=`<div class="tq">🎉 Reaction ${rx+1} complete!</div><p>Check that your Lab Sheet has rows ${RX[rx].rows[0]}–${RX[rx].rows[5]}, your prediction and 2 observations.</p>`;
   const b=h('button',{class:'next'},rx===0?'Go to Reaction 2: Iron ▶':'See all my data ▶');b.onclick=()=>{if(rx===0){S.rx=1;save();renderLab();}else{S.page='data';save();renderData();}};t.appendChild(b);
   if(rx===1){const bk=h('button',{style:'margin-left:10px'},'◀ Look at Reaction 1');bk.onclick=()=>{S.rx=0;save();renderLab();};t.appendChild(bk);}
@@ -312,7 +327,10 @@ function task(){const rx=S.rx,q=SEQ[rx],pos=S.pos[rx],it=q[pos],t=$('#task');t.i
  else if(it.t==='calc')calcTask(t,it,id);
  else if(it.t==='pred')predTask(t);
  else if(it.t==='spots')spotTask(t);
- else if(it.t==='obs')obsTask(t);}
+ else if(it.t==='obs')obsTask(t);
+ else if(it.t==='story')storyTask(t,id);
+ else if(it.t==='zoom')zoomTask(t);
+ else if(it.t==='zoomq')zoomQ(t,id);}
 function pv(id){return `<span class="pv">${S.res[id]?S.res[id].pts+'/2':'2 pts'}</span>`;}
 function actTask(t,it,id){
  t.innerHTML=`<div class="tq">👉 What do you do next?${pv(id)}</div>`;const o=h('div',{class:'acts'}),fb=h('div',{class:'fb'});t.append(o,fb);
@@ -372,8 +390,121 @@ function obsTask(t){const rx=S.rx,o=S.obs[rx]=S.obs[rx]||[];
  t.append(ch,rp);note(t,'obs'+rx,'MACROSCOPIC EVIDENCE',`Write <b>at least 2 observations</b> (what you saw, heard or felt) in the Reaction ${rx+1} evidence box.`,upd);
  nb.onclick=advance;t.appendChild(nb);upd();}
 
+
+/* ---------- ZOOM IN: particle level ---------- */
+const STORY=[
+ ['O₂ molecules from the air zip toward the cellulose.','Safety pins open: the bonds in the cellulose and O₂ molecules break.','The atoms rearrange.','New safety pins close: CO₂ and H₂O molecules form.','The CO₂ and H₂O gases zip away into the air.'],
+ ['O₂ molecules from the air zip toward the iron.','Safety pins open: the bonds in the O₂ molecules break.','The O atoms rearrange next to the Fe atoms.','New safety pins close: Fe₂O₃ forms.','The Fe₂O₃ stays on the dish as a solid.']];
+function storyTask(t,id){const fr=STORY[S.rx];
+ t.innerHTML=`<div class="tq">🎬 Pretend you are making a 15-second animation of the particles.${pv(id)}</div><p style="margin:0">What would happen on the screen? Click the frames in the order they would happen.</p>`;
+ const box=h('div',{class:'story'}),fb=h('div',{class:'fb'}),row=h('div',{class:'row'}),chk=h('button',{class:'pri'},'Check my storyboard'),clr=h('button',{},'↺ Clear');
+ let order=[],tries=0,done=false;
+ shuffle(fr.map((x,i)=>[x,i])).forEach(([x,i])=>{const c=h('button',{class:'frame','data-i':i},`<span class="fn"></span><span>${x}</span>`);
+  c.onclick=()=>{if(done||order.includes(i))return;order.push(i);$('.fn',c).textContent=order.length;c.classList.add('picked');};box.appendChild(c);});
+ clr.onclick=()=>{if(done)return;order=[];box.querySelectorAll('.frame').forEach(c=>{c.classList.remove('picked','bad');$('.fn',c).textContent='';});fb.className='fb';fb.textContent='';};
+ chk.onclick=()=>{if(done)return;if(order.length<fr.length){fb.className='fb r';fb.textContent='Number every frame first.';return;}tries++;
+  if(order.every((v,k)=>v===k)){done=true;record(id,tries);box.querySelectorAll('.frame').forEach(c=>{c.classList.add('okf');c.disabled=true;});chk.disabled=clr.disabled=true;
+   fb.className='fb g';fb.innerHTML='✅ Great storyboard! Now Zoom In and watch it happen.';const nb=h('button',{class:'next',style:'margin-top:10px'},'🔍 Zoom In ▶');nb.onclick=advance;t.appendChild(nb);}
+  else{order.forEach((v,k)=>{if(v!==k)box.querySelector(`[data-i="${v}"]`).classList.add('bad');});fb.className='fb r';
+   fb.innerHTML='❌ Some frames (red) are out of order. Think: <b>Break</b> → <b>Rearrange</b> → <b>Bond</b>. What has to happen before the atoms can rearrange? Press <b>Clear</b> and try again.';}};
+ row.append(chk,clr);t.append(box,row,fb);}
+
+const ZC={H:['#fff','#222'],C:['#222','#fff'],O:['#e53935','#fff'],Fe:['#8e5f6b','#fff']};
+const ZT=16;
+function zModel(rx){const A=[],b0=[],b1=[];
+ const add=(el,s,a,e,gas0,gas1)=>{A.push({el,s,a,e,gas0,gas1});return A.length-1;};
+ if(rx===0){
+  const H=[],C=[],O=[];
+  for(let i=0;i<10;i++){const p=[205+i*25,246];H.push(add('H',p,p,null,0,1));}
+  for(let i=0;i<6;i++){const p=[220+i*40,278];C.push(add('C',p,p,null,0,1));}
+  for(let i=0;i<5;i++){const p=[240+i*40,310];O.push(add('O',p,p,null,0,1));}
+  for(let i=0;i<5;i++)b0.push([C[i],C[i+1]]);
+  H.forEach(hh=>{let best=C[0];C.forEach(c=>{if(Math.abs(A[c].s[0]-A[hh].s[0])<Math.abs(A[best].s[0]-A[hh].s[0]))best=c;});b0.push([hh,best]);});
+  O.forEach(o=>{let best=C[0];C.forEach(c=>{if(Math.abs(A[c].s[0]-A[o].s[0])<Math.abs(A[best].s[0]-A[o].s[0]))best=c;});b0.push([o,best]);});
+  const O2=[];for(let i=0;i<6;i++){const x=95+i*90,y=196;const a=add('O',[x-10,-40-i*22],[x-10,y],null,1,1),b=add('O',[x+10,-40-i*22],[x+10,y],null,1,1);b0.push([a,b]);O2.push(a,b);}
+  for(let k=0;k<6;k++){const cx=70+k*100,cy=150;A[C[k]].e=[cx,cy];A[O2[2*k]].e=[cx-22,cy];A[O2[2*k+1]].e=[cx+22,cy];b1.push([C[k],O2[2*k]],[C[k],O2[2*k+1]]);}
+  for(let k=0;k<5;k++){const cx=120+k*100,cy=92;A[O[k]].e=[cx,cy];A[H[2*k]].e=[cx-16,cy+13];A[H[2*k+1]].e=[cx+16,cy+13];b1.push([O[k],H[2*k]],[O[k],H[2*k+1]]);}
+ }else{
+  const Fe=[];for(let i=0;i<4;i++){const p=[230+i*60,292];Fe.push(add('Fe',p,p,null,0,0));}
+  const O2=[];for(let i=0;i<3;i++){const x=220+i*100,y=196;const a=add('O',[x-10,-40-i*30],[x-10,y],null,1,0),b=add('O',[x+10,-40-i*30],[x+10,y],null,1,0);b0.push([a,b]);O2.push(a,b);}
+  [[262,292],[378,292]].forEach(([cx,cy],u)=>{A[Fe[2*u]].e=[cx-19,cy+8];A[Fe[2*u+1]].e=[cx+19,cy+8];
+   const os=[[-34,-20],[0,-26],[34,-20]];os.forEach(([dx,dy],j)=>{const o=O2[u*3+j];A[o].e=[cx+dx,cy+dy];b1.push([o,Fe[2*u+(j===2?1:0)]]);if(j===1)b1.push([o,Fe[2*u]],[o,Fe[2*u+1]]);});});
+ }
+ return {A,b0,b1};}
+const ZM=[zModel(0),zModel(1)];
+const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+const ZPH=[[0,1.5,'1 · Zoom In: the solid sample on the dish and O₂ gas in the air'],[1.5,4,'2 · O₂ molecules from the air ZIP toward the sample'],[4,6,'3 · BREAK: the safety pins open'],[6,9.5,'4 · REARRANGE: the same atoms move to new partners'],[9.5,11,'5 · BOND: new safety pins close'],[11,16,'']];
+function zCap(rx,t){const p=ZPH.find(([a,b])=>t>=a&&t<b)||ZPH[5];return p[2]||(rx===0?'6 · The CO₂ and H₂O gases ZIP away into the air. The scale cannot see them!':'6 · The Fe₂O₃ stays on the dish as a solid. The O atoms from the air are now on the scale!');}
+function zDraw(rx,t){const M=ZM[rx],now=performance.now()/1000;let g=`<defs><filter id="zs"><feDropShadow dx="0" dy="2" stdDeviation="1.5" flood-opacity=".4"/></filter></defs>`;
+ // cloud (air) and dish
+ g+=`<path d="M40 60 q30 -40 80 -20 q40 -40 100 -10 q50 -30 110 0 q60 -30 120 0 q50 -20 100 20 q30 30 0 60 q10 40 -40 50 H80 q-50 0 -50 -40 q-30 -30 10 -60z" fill="#ffffff10" stroke="#9fd3ff" stroke-dasharray="6 6" stroke-width="2"/>
+ <text x="560" y="42" font-family="Georgia,serif" font-size="16" fill="#9fd3ff" font-weight="700">air (g)</text>
+ <path d="M150 340 L170 352 L470 352 L490 340" fill="#cfd6dc" stroke="#7d8a95" stroke-width="3"/><text x="500" y="350" font-size="13" fill="#c9d1d8" font-family="sans-serif">dish</text>`;
+ // solid rectangle
+ if(rx===0){const a=1-cl((t-6)/2.5);if(a>0)g+=`<rect x="190" y="228" width="260" height="100" rx="6" fill="#f5ecd6" fill-opacity="${.18*a}" stroke="#f5ecd6" stroke-width="2.5" opacity="${a}"/><text x="456" y="324" font-family="Georgia,serif" font-size="16" fill="#f5ecd6" opacity="${a}">C₆H₁₀O₅ (s)</text>`;}
+ else{const lab=t<10.5?'Fe (s)':'Fe₂O₃ (s)';g+=`<rect x="190" y="${t<6?262:t<9.5?262-(t-6)/3.5*24:238}" width="260" height="${t<6?60:t<9.5?60+(t-6)/3.5*24:84}" rx="6" fill="#c9a3ad" fill-opacity=".15" stroke="#e7c9d0" stroke-width="2.5"/><text x="456" y="318" font-family="Georgia,serif" font-size="16" fill="#e7c9d0">${lab}</text>`;}
+ const pos=M.A.map((a,i)=>{let p;
+  if(t<1.5)p=a.s;else if(t<4)p=lerp(a.s,a.a,ease(cl((t-1.5)/2.5)));else if(t<6)p=a.a;else if(t<9.5)p=lerp(a.a,a.e||a.a,ease(cl((t-6)/3.5)));else p=a.e||a.a;
+  let [x,y]=p;
+  if(t>=11&&a.gas1&&rx===0){const q=cl((t-11)/3.6);y-=q*q*330;x+=Math.sin(q*9+i)*18*q;}
+  const solidNow=(t<9.5?!a.gas0:!a.gas1);
+  if(solidNow){x+=Math.sin(now*22+i*1.7)*1.4;y+=Math.cos(now*19+i)*1.4;}  // vibrate
+  else if(t>=4&&t<6){x+=Math.sin(now*30+i)*2.5;y+=Math.cos(now*27+i)*2.5;}
+  else if(t<1.5){}
+  return [x,y];});
+ const bond=(list,a)=>list.map(([i,j])=>`<line x1="${pos[i][0]}" y1="${pos[i][1]}" x2="${pos[j][0]}" y2="${pos[j][1]}" stroke="#d7dee6" stroke-width="5" stroke-linecap="round" opacity="${a}"/>`).join('');
+ const a0=t<4?1:1-cl((t-4)/1.2),a1=t<9.5?0:cl((t-9.5)/1.2);
+ g+=bond(M.b0,a0)+bond(M.b1,a1);
+ if(t>=4&&t<6.2)M.b0.forEach(([i,j])=>{const mx=(pos[i][0]+pos[j][0])/2,my=(pos[i][1]+pos[j][1])/2;g+=`<text x="${mx}" y="${my-6}" text-anchor="middle" font-size="12" opacity="${Math.sin(cl((t-4)/2.2)*Math.PI)}">🧷</text>`;});
+ M.A.forEach((a,i)=>{const r=a.el==='H'?9:a.el==='Fe'?17:12.5;const [x,y]=pos[i];if(y<-30)return;g+=`<g filter="url(#zs)"><circle cx="${x}" cy="${y}" r="${r}" fill="${ZC[a.el][0]}" stroke="#111" stroke-width="1.5"/><text x="${x}" y="${y+r*.38}" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="${r*1.05}" fill="${ZC[a.el][1]}">${a.el}</text></g>`;});
+ // counters
+ const sol=M.A.filter((a,i)=>(t<9.5?!a.gas0:!a.gas1)).length,air=M.A.length-sol;
+ g+=`<g transform="translate(14,236)" font-family="Trebuchet MS,sans-serif"><rect width="150" height="96" rx="8" fill="#ffffffe8" stroke="#1d2a44" stroke-width="2"/>
+  <text x="10" y="22" font-size="13" font-weight="800" fill="#1d2a44">ATOM COUNT</text>
+  <text x="10" y="44" font-size="13" fill="#1d2a44">On the dish (s): <tspan font-weight="900">${sol}</tspan></text>
+  <text x="10" y="64" font-size="13" fill="#1d2a44">In the air (g): <tspan font-weight="900">${air}</tspan></text>
+  <text x="10" y="86" font-size="13" fill="#1f9d55" font-weight="900">Total: ${M.A.length} atoms</text></g>`;
+ if(t>=11){const up=rx===1;g+=`<g transform="translate(500,236)" font-family="Trebuchet MS,sans-serif" opacity="${cl((t-11)/1)}"><rect width="126" height="60" rx="8" fill="${up?'#dff5e8':'#fde3e3'}" stroke="#1d2a44" stroke-width="2"/><text x="63" y="24" text-anchor="middle" font-size="13" font-weight="800" fill="#1d2a44">Mass on scale</text><text x="63" y="48" text-anchor="middle" font-size="20" font-weight="900" fill="${up?'#1f9d55':'#d64545'}">${up?'▲ UP':'▼ DOWN'}</text></g>`;}
+ return `<svg viewBox="0 0 640 360" role="img" aria-label="Particle-level animation">${g}</svg>`;}
+let Z=null;
+function zoomStop(){if(Z&&Z.raf)cancelAnimationFrame(Z.raf);Z=null;}
+function zoomView(rx,startT,onEnd){let zv=$('#zv');if(!zv){zv=h('div',{class:'zoomv',id:'zv'});$('.scene').classList.add('zoomed');$('.scene').appendChild(zv);requestAnimationFrame(()=>requestAnimationFrame(()=>zv.classList.add('open')));}else zv.classList.add('open');
+ Z={t:startT,playing:false,last:0,raf:0,onEnd};const paint=()=>{zv.innerHTML=zDraw(rx,Z.t);const c=$('#zcap');if(c)c.textContent=zCap(rx,Z.t);const sl=$('#zsl');if(sl)sl.value=Z.t;};
+ const loop=ts=>{if(!Z)return;if(Z.playing){if(Z.last)Z.t=Math.min(ZT,Z.t+(ts-Z.last)/1000*(TEST?40:1));Z.last=ts;if(Z.t>=ZT){Z.playing=false;const pb=$('#zpl');if(pb)pb.textContent='▶ Play';Z.onEnd&&Z.onEnd();}}paint();Z.raf=requestAnimationFrame(loop);};
+ Z.raf=requestAnimationFrame(loop);
+ Z.play=()=>{if(Z.t>=ZT)Z.t=0;Z.playing=true;Z.last=0;};Z.pause=()=>{Z.playing=false;};}
+function zControls(t){const c=h('div',{class:'zctl'},`<button class="pri" id="zpl">▶ Play</button><button id="zre">↺ Replay</button><input type="range" id="zsl" min="0" max="${ZT}" step="0.05" value="0" aria-label="Scrub the animation">`);
+ const cap=h('div',{class:'cap',id:'zcap'},'');t.append(c,cap);
+ $('#zpl',c).onclick=()=>{if(Z.playing){Z.pause();$('#zpl',c).textContent='▶ Play';}else{Z.play();$('#zpl',c).textContent='⏸ Pause';}};
+ $('#zre',c).onclick=()=>{Z.t=0;Z.play();$('#zpl',c).textContent='⏸ Pause';};
+ $('#zsl',c).oninput=e=>{Z.pause();$('#zpl',c).textContent='▶ Play';Z.t=+e.target.value;};}
+function zoomTask(t){const rx=S.rx;
+ t.innerHTML=`<div class="tq">🔍 Zoom In! What is happening to the particles?</div><p style="margin:0">Watch the whole animation. Did it match your storyboard? Use the slider to freeze any moment.</p>`;
+ const nb=h('button',{class:'next',style:'margin-top:10px'},'Next ▶');nb.disabled=!TEST;nb.onclick=advance;
+ zControls(t);t.appendChild(nb);
+ zoomView(rx,0,()=>{nb.disabled=false;});setTimeout(()=>{if(Z){Z.play();const pb=$('#zpl');if(pb)pb.textContent='⏸ Pause';}},1200);}
+function zoomQ(t,id){const rx=S.rx;
+ t.innerHTML=`<div class="tq">🔍 Zoom In: tell me what you see.${pv(id)}</div>`;
+ zControls(t);zoomView(rx,ZT,null);
+ const q=rx===0?['Why did the mass of the cellulose sample on the scale go DOWN?',[
+  ['The atoms rearranged into CO₂ and H₂O gases, which zipped away into the air where the scale cannot measure them',1],
+  ['The flame destroyed some of the atoms',0,'Look at the atom count. The total never changes! Atoms are not destroyed.'],
+  ['The O₂ from the air made the sample lighter',0,'O₂ joined the reaction. Watch where the new molecules go.'],
+  ['The atoms got smaller when they were heated',0,'Atoms do not shrink. Watch where they go.']],'Same atoms, new partners. The gases left the dish, so the scale lost their mass.']
+ :['Why did the mass of the iron sample on the scale go UP?',[
+  ['O atoms from the air bonded to the Fe atoms and stayed on the dish as solid Fe₂O₃',1],
+  ['The flame created new atoms',0,'Look at the atom count. The total never changes! No atoms are created.'],
+  ['The iron atoms got bigger when they were heated',0,'Atoms do not grow. Watch where the O atoms go.'],
+  ['Gases zipped away into the air',0,'That happened with cellulose. Watch where the O atoms go this time.']],'The O atoms came from the air (the scale could not see them before). Now they are part of the solid on the dish.'];
+ const o=h('div',{class:'opts'}),fb=h('div',{class:'fb'});t.insertAdjacentHTML('beforeend',`<p style="margin:10px 0 6px;font-weight:800">${q[0]}</p>`);t.append(o,fb);let tries=0;
+ shuffle(q[1]).forEach(([txt,ok,f])=>{const b=h('button',ok?{'data-ok':'1'}:{},txt);o.appendChild(b);
+  b.onclick=()=>{tries++;if(ok){record(id,tries);o.querySelectorAll('button').forEach(x=>x.disabled=true);b.classList.add('ok');fb.className='fb g';fb.innerHTML='✅ '+q[2];
+    const nb=h('button',{class:'next',style:'margin-top:10px'},'Next ▶');nb.onclick=advance;t.appendChild(nb);}
+   else{b.classList.add('bad');b.disabled=true;fb.className='fb r';fb.innerHTML='❌ '+f;}};});}
+
 /* ---------- data page ---------- */
-function renderData(){hud();window.scrollTo(0,0);const d=S.d;const m=$('#main');
+function renderData(){zoomStop();hud();window.scrollTo(0,0);const d=S.d;const m=$('#main');
  const tb=rx=>{const R=RX[rx].rows;return `<table class="data big"><tr><th colspan="3">Reaction ${rx+1}: ${RX[rx].nm}</th></tr>${R.map(r=>`<tr><td class="r">${r}</td><td>${LBL[r]}</td><td class="v">${fmt(r,d[r])}</td></tr>`).join('')}</table>`;};
  m.innerHTML=`<div class="card"><span class="stepno">MY DATA</span>${steps()}<h2>📋 Your virtual lab data</h2><p class="goal">🎯 Make sure your Lab Sheet matches every row below.</p>
  <div style="display:flex;gap:16px;flex-wrap:wrap">${tb(0)}${tb(1)}</div>
