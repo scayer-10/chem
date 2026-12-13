@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matter on Fire · Virtual Makeup Lab</title>
+<style>
+:root{--ink:#1d2a44;--paper:#fffdf7;--grid:#dfe8f3;--bg:#efeadc;--hi:#ff7a2f;--yel:#ffc533;--ok:#1f9d55;--no:#d64545;--blue:#2f6fde;--mono:ui-monospace,"SF Mono",Menlo,Consolas,"Courier New",monospace}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--ink);font-size:18px;line-height:1.45;
+ background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:26px 26px}
+.serif{font-family:Georgia,"Times New Roman",serif}
+header{position:sticky;top:0;z-index:20;background:var(--ink);color:#fff;display:flex;align-items:center;gap:14px;padding:10px 18px;box-shadow:0 3px 0 #0003;flex-wrap:wrap}
+.tag{background:var(--hi);color:#fff;font-weight:900;letter-spacing:.12em;font-size:13px;padding:4px 9px;border-radius:4px;transform:rotate(-2deg)}
+header h1{font-size:20px;margin:0;font-weight:800;flex:1}
+header h1 small{font-weight:400;opacity:.75;font-size:14px;margin-left:8px}
+.who{font-size:15px;background:#ffffff1a;border-radius:20px;padding:4px 12px}
+.pts{font-family:var(--mono);font-weight:800;background:#fff;color:var(--ink);border-radius:6px;padding:4px 10px}
+main{max-width:1180px;margin:20px auto;padding:0 16px}
+.card{background:var(--paper);border:2px solid var(--ink);border-radius:10px;padding:22px 24px;position:relative;box-shadow:6px 6px 0 #1d2a4422}
+.stepno{position:absolute;top:-14px;left:22px;background:var(--yel);border:2px solid var(--ink);font-weight:900;font-size:13px;letter-spacing:.1em;padding:2px 10px;border-radius:4px}
+.card h2{margin:6px 0 6px;font-size:25px}
+.goal{font-weight:700;color:#41506e;margin:0 0 12px}
+ol.dir{margin:8px 0 14px;padding-left:24px}ol.dir li{margin:3px 0}
+button{font:inherit;cursor:pointer;border-radius:8px;border:2px solid var(--ink);background:#fff;color:var(--ink);padding:8px 14px}
+button:disabled{cursor:default}
+button.pri{background:var(--ink);color:#fff;font-weight:800}
+button.next{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:800;font-size:19px;padding:10px 22px}
+button.next:disabled{background:#b9c3d6;border-color:#b9c3d6}
+.fb{margin-top:8px;padding:8px 12px;border-radius:8px;background:#eef2f9;font-size:16px}
+.fb.g{background:#dff5e8;border-left:5px solid var(--ok)}
+.fb.r{background:#fde3e3;border-left:5px solid var(--no)}
+.fb:empty{display:none}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.steps span{border:2px solid var(--ink);border-radius:20px;padding:3px 12px;font-size:15px;font-weight:800;background:#fff;opacity:.55}
+.steps span.on{background:var(--ink);color:#fff;opacity:1}
+.steps span.done{background:#dff5e8;border-color:var(--ok);opacity:1}
+.lab{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+.scene{background:#2b343c;border:2px solid var(--ink);border-radius:12px;overflow:hidden;line-height:0}
+.scene svg{width:100%;height:auto;display:block}
+.task{margin-top:12px;background:#fff;border:2px solid var(--ink);border-radius:10px;padding:14px 16px;min-height:120px}
+.task .tq{font-weight:900;font-size:19px;margin-bottom:8px;display:flex;gap:8px;align-items:baseline}
+.task .tq .pv{margin-left:auto;font-family:var(--mono);font-size:13px;background:#eef2f9;border-radius:4px;padding:1px 7px;font-weight:700}
+.acts{display:flex;flex-direction:column;gap:8px}
+.acts button{text-align:left;font-size:17px;border-width:2px}
+.acts button:hover:not(:disabled){background:#fff1e6}
+.acts button.ok{background:#dff5e8;border-color:var(--ok)}
+.acts button.bad{background:#fde3e3;border-color:var(--no);text-decoration:line-through;opacity:.8}
+input.num{font-family:var(--mono);font-size:20px;width:130px;padding:6px 8px;border:2px solid var(--ink);border-radius:6px}
+input.num.bad{border-color:var(--no);background:#fde3e3}
+select{font:inherit;font-size:17px;padding:4px 6px;border:2px solid var(--ink);border-radius:6px;background:#fff}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.side{display:flex;flex-direction:column;gap:14px}
+.panel{background:#fff;border:2px solid var(--ink);border-radius:10px;padding:10px 12px}
+.panel h3{margin:0 0 6px;font-size:16px;letter-spacing:.06em;text-transform:uppercase}
+table.data{border-collapse:collapse;font-size:15px;width:100%}
+table.data td,table.data th{border:2px solid var(--ink);padding:4px 7px}
+table.data td.r{font-weight:900;text-align:center;width:30px;background:#f6f1e1}
+table.data td.v{font-family:var(--mono);font-weight:800;text-align:right;width:78px}
+table.data tr.now td{background:#fff3c4}
+table.data tr.sec td.lbl{background:#e8edf6;font-weight:800;font-size:13px;letter-spacing:.06em}
+.done-list{margin:0;padding-left:0;list-style:none;font-size:15px}
+.done-list li{padding:2px 0}
+.done-list li::before{content:"✓ ";color:var(--ok);font-weight:900}
+.done-list .empty{color:#6b7a99;font-style:italic}.done-list .empty::before{content:""}
+.note{background:#fff3a8;border:2px solid #d9b400;border-radius:4px;padding:12px 14px;margin-top:12px;box-shadow:3px 3px 0 #0001;transform:rotate(-.4deg)}
+.note .nh{font-weight:900;letter-spacing:.08em;font-size:14px}
+.note .nt{margin:6px 0 8px}
+.note label{display:flex;gap:10px;align-items:center;font-weight:800;cursor:pointer}
+.note input{width:22px;height:22px}
+.note.done{background:#e3f6e9;border-color:var(--ok)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chip{border:2px solid var(--ink);border-radius:20px;padding:3px 12px 3px 6px;font-size:15px;font-weight:700;background:#fff;display:flex;align-items:center;gap:6px;cursor:pointer}
+.chip i{width:16px;height:16px;border-radius:50%;border:2px solid var(--ink);display:inline-block;background:#fff}
+.chip.on{background:#dff5e8;border-color:var(--ok)}.chip.on i{background:var(--ok);border-color:var(--ok)}
+.hint{font-size:15px;color:#41506e;margin-top:6px}
+.navrow{display:flex;justify-content:space-between;margin-top:16px;gap:10px;align-items:center;flex-wrap:wrap}
+.colors{display:flex;gap:8px;flex-wrap:wrap}
+.colors button{min-width:90px;font-weight:800}
+.colors button.sel{outline:4px solid var(--yel)}
+input.name{font-size:20px;padding:8px 10px;border:2px solid var(--ink);border-radius:8px;width:260px}
+table.data.big{font-size:15px;width:auto;flex:1 1 360px}
+.big td.v{font-size:17px}
+.hero{text-align:center}
+.code{font-family:var(--mono);font-size:30px;font-weight:900;letter-spacing:.08em;background:#fff;border:3px dashed var(--ink);display:inline-block;padding:8px 18px;margin:10px 0;border-radius:8px}
+.bars{max-width:560px;margin:10px auto;text-align:left}
+.bar{display:flex;align-items:center;gap:10px;margin:6px 0;font-weight:700}
+.bar .tr{flex:1;height:18px;background:#e8edf6;border:2px solid var(--ink);border-radius:9px;overflow:hidden}
+.bar .fl{height:100%;background:var(--blue)}
+.bar .lb{width:190px}.bar .n{font-family:var(--mono);width:70px;text-align:right}
+.nextup{background:#e8f0ff;border:3px solid var(--blue);border-radius:10px;padding:12px 16px;margin:16px auto;max-width:640px;text-align:left}
+.modal{position:fixed;inset:0;background:#0008;display:grid;place-items:center;z-index:50}
+.modal .box{background:#fff;border:4px solid var(--no);border-radius:12px;padding:20px 26px;max-width:560px;text-align:center}
+.modal.ok .box{border-color:var(--ok)}
+.bigcheck{display:flex;gap:10px;align-items:flex-start;text-align:left;font-weight:800;margin:12px 0;font-size:17px}
+.bigcheck.locked{opacity:.45}
+.bigcheck input{width:24px;height:24px;flex:0 0 24px}
+@media(max-width:900px){.lab{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>/* results-sender v1: posts finished results to the teacher's Google Sheet */
+window.RESULTS_URL="https://script.google.com/macros/s/AKfycbyvyOTgWfO91uQ8r-bourjI2yM43f0k4dr7nqTDfHRY4UsWgYm0-nm44l6TVJQNbOg2NA/exec";window.RESULTS_ACTIVITY="2-2 Matter on Fire Makeup";
+window.SendResults=function(d){var U=window.RESULTS_URL;if(!U||U.indexOf('https://')!==0||location.hash==='#test')return;
+ var k='sent:'+d.activity+':'+d.code;try{if(localStorage.getItem(k))return;}catch(e){}
+ var note=function(t){var n=document.createElement('div');n.textContent=t;n.style.cssText='position:fixed;left:16px;bottom:16px;z-index:99999;background:#14213d;color:#fff;font:700 16px system-ui,sans-serif;padding:10px 16px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.3)';document.body.appendChild(n);setTimeout(function(){n.remove();},6000);};
+ try{fetch(U,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)})
+  .then(function(){try{localStorage.setItem(k,'1');}catch(e){}note('📨 Your results were sent to your teacher.');})
+  .catch(function(){note('⚠️ Results could not be sent. Your Completion Code still counts!');});}catch(e){}};
+</script>
+</head>
+<body>
+<header><span class="tag">VIRTUAL LAB · MAKEUP</span><h1>Matter on Fire <small>Unit 2-2 Intro Lab · v1</small></h1><span class="who" id="who" hidden></span><span class="pts" id="pts" hidden></span></header>
+<main id="main"></main>
+<script>
+(()=>{'use strict';
+const KEY='lab22-mof-makeup-v1';
+const TEST=location.hash==='#test';
+const $=(s,r=document)=>r.querySelector(s);
+const h=(tag,attrs={},html='')=>{const e=document.createElement(tag);for(const k in attrs)e.setAttribute(k,attrs[k]);e.innerHTML=html;return e;};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const r2=x=>Math.round(x*100)/100;
+const cl=v=>Math.max(0,Math.min(1,v));
+const F=s=>`<span class="serif">${s.replace(/([A-Z][a-z]?)(\d+)/g,(m,a,b)=>a+'<sub>'+b+'</sub>')}</span>`;
+function rng(seed){let x=0;for(const ch of seed)x=(x*31+ch.charCodeAt(0))>>>0;x=x||1;return()=>{x^=x<<13;x>>>=0;x^=x>>17;x^=x<<5;x>>>=0;return x/4294967296;};}
+
+/* ---------- reactions ---------- */
+const RX=[
+ {nm:'Cellulose',f:'C6H10O5',s:'cellulose',rows:['A','B','C','D','E','F']},
+ {nm:'Iron',f:'Fe',s:'iron',rows:['G','H','I','J','K','L']}];
+const LBL={A:'Mass of empty dish',B:'Mass of dish and cellulose',C:'Mass of JUST cellulose',D:'Mass of dish and particles remaining',E:'Mass of JUST particles remaining',F:'Change in mass (+ or −)',
+ G:'Mass of empty dish',H:'Mass of dish and iron',I:'Mass of JUST iron',J:'Mass of dish and particles remaining',K:'Mass of JUST particles remaining',L:'Change in mass (+ or −)'};
+const FORM={C:['B','A'],E:['D','A'],F:['E','C'],I:['H','G'],K:['J','G'],L:['K','I']};
+function seq(rx){const s=RX[rx].s,[A,B,C,D,E,Fr]=RX[rx].rows;return [
+ {t:'act',id:'tare',act:'Tare the scale (press ZERO)'},
+ {t:'act',id:'dish',act:'Place the empty dish on the scale'},
+ {t:'read',row:A},
+ {t:'act',id:'add',act:`Add the ${s} to the dish and keep it spread out`},
+ {t:'read',row:B},
+ {t:'calc',row:C},
+ {t:'pred'},
+ {t:'act',id:'gog',act:'Put on goggles and stand up'},
+ {t:'act',id:'fire',act:`Briefly touch a flame to the ${s}`},
+ ...(rx===1?[{t:'act',id:'relight',act:'Re-light the spots that are still gray and shiny'},{t:'spots'}]:[]),
+ {t:'act',id:'cool',act:'Let the dish cool for 1–2 minutes'},
+ {t:'act',id:'tare2',act:'Tare the scale again'},
+ {t:'act',id:'back',act:'Put the dish and what is left back on the scale'},
+ {t:'read',row:D},{t:'calc',row:E},{t:'calc',row:Fr},
+ {t:'obs'}];}
+const SEQ=[seq(0),seq(1)];
+// wrong choices: [text, feedback, demo]
+const WRONG={
+ tare:[['Place the empty dish on the scale','Look at the scale: it reads 0.03 g with nothing on it! Tare first so it starts at 0.00 g.'],
+  ['Pour the sample right onto the scale','Tare first. And the sample always goes in a dish, never straight on the scale.'],
+  ['Light the match','Not yet! You need the masses BEFORE the reaction first.']],
+ dish:[['Add the sample to the scale first','Mass the empty dish first. You will subtract it later to get the mass of JUST the sample.'],
+  ['Tare the scale again','It already reads 0.00 g. Put the empty dish on.'],
+  ['Light the match','Not yet! You need the "before" masses first.']],
+ add:[['Squish the sample into a tight ball, then add it','Keep the sample spread out so oxygen in the air can reach more of it.'],
+  ['Tare the scale with the dish on it','If you tare now, the scale would hide the dish. Leave it and add the sample.'],
+  ['Light the match','Not yet! Mass the dish + sample first.']],
+ gog:[['Touch the flame to the sample','Safety first! Goggles on and stand up before any flame.'],
+  ['Tare the scale again','Not now. You have your "before" masses. Get ready for the reaction: safety first.'],
+  ['Add more sample','No! That would make your "before" mass wrong.']],
+ fire:[['Hold the flame on it for 2 whole minutes','Only a brief touch is needed. Once it starts, the reaction keeps going on its own.'],
+  ['Blow on the sample to get it ready','Blowing can scatter the sample off the dish. Just touch the flame briefly.'],
+  ['Put the dish back on the scale','Not yet. The reaction has not happened!']],
+ relight:[['Put the dish on the scale now','Look closely: some iron is still gray and shiny. Those atoms have not reacted yet.'],
+  ['Scrape the gray pieces into the trash','Then you would lose particles that belong on the scale! Re-light them instead.'],
+  ['Let it cool','Some spots are still gray and shiny. React them first.']],
+ cool:[['Put the hot dish on the scale right away','The reading keeps changing! A hot dish gives a reading that will not settle. Wait for it to cool.','hot'],
+  ['Blow on it so it cools faster','Blowing could send light pieces flying off the dish. Those particles would not get massed. Just wait.'],
+  ['Pour water on it to cool it','Water would add mass to the dish! Just wait.']],
+ tare2:[['Put the dish on the scale','Look at the scale: it reads 0.02 g with nothing on it. Tare first.'],
+  ['Light the match again','The reaction is done. Time to measure the AFTER mass.'],
+  ['Add more sample','No! That would change your data.']],
+ back:[['Tare the scale with the dish on it','Then the scale would hide the dish and the particles! Put the dish on after taring.'],
+  ['Add more sample','No! You want the mass of what is left.'],
+  ['Wait 10 more minutes','It is already cool. Mass it now.']]};
+const SIGNS=['Light (flame, glow or sparks)','Heat','Color change','Smoke (gas)','Bubbles','A loud bang'];
+
+/* ---------- state ---------- */
+let S=null,anim=null;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...S,t:Date.now()}));}catch(e){}};
+const load=()=>{try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&Date.now()-o.t<14*864e5)return o;}catch(e){}return null;};
+const items=()=>SEQ.flatMap((q,rx)=>q.map((it,i)=>({...it,rx,i,id:qid(rx,i)}))).filter(it=>['act','read','calc'].includes(it.t));
+const qid=(rx,i)=>'r'+rx+'-'+i;
+const TAG=it=>it.t==='act'?'PROC':it.t==='read'?'READ':'CALC';
+const TAGS={PROC:'Lab procedure (what to do next)',READ:'Reading the scale',CALC:'Calculating mass and change in mass'};
+const MAX=items().length*2;
+const MAXT={};items().forEach(it=>MAXT[TAG(it)]=(MAXT[TAG(it)]||0)+2);
+const score=tag=>items().reduce((a,it)=>a+((!tag||TAG(it)===tag)&&S.res[it.id]?S.res[it.id].pts:0),0);
+function record(id,tries){if(S.res[id])return S.res[id].pts;const pts=tries<=1?2:tries===2?1:0;S.res[id]={pts,tries};save();hud();return pts;}
+function genData(){const r=rng(S.name.toLowerCase()+'|'+S.color+'|mof');const u=(a,b)=>r2(a+(b-a)*r());
+ const A=u(0.95,1.15),c=u(0.22,0.30),ash=u(0.02,0.05),G=u(0.95,1.15),fe=u(0.70,0.90),gain=u(0.18,0.30);
+ const d={A,B:r2(A+c),D:r2(A+ash),G,H:r2(G+fe),J:r2(G+fe+gain)};
+ d.C=r2(d.B-d.A);d.E=r2(d.D-d.A);d.F=r2(d.E-d.C);d.I=r2(d.H-d.G);d.K=r2(d.J-d.G);d.L=r2(d.K-d.I);return d;}
+const fmt=(row,v)=>(row==='F'||row==='L')?(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(2):v.toFixed(2);
+
+function hud(){$('#who').hidden=$('#pts').hidden=!S||!S.name;if(!S||!S.name)return;$('#who').textContent=`${S.name} · ${S.color}`;$('#pts').textContent=`${score()} / ${MAX} pts`;}
+
+/* ---------- scene flags ---------- */
+function flags(rx){const pos=S.pos[rx],q=SEQ[rx];const has=id=>q.findIndex(x=>x.id===id)<pos&&q.some(x=>x.id===id);
+ const f={tare:has('tare'),dish:has('dish'),add:has('add'),gog:has('gog'),fire:has('fire'),cool:has('cool'),tare2:has('tare2'),back:has('back')};
+ f.loc=!f.dish?'bench':(f.fire&&!f.back)?'pad':'scale';
+ const d=S.d,[A,B,,D]=RX[rx].rows;
+ f.read=f.loc==='scale'?(f.back?d[D]:f.add?d[B]:d[A]):(!f.tare?0.03:(f.fire&&!f.tare2)?0.02:0);
+ f.hot=f.fire&&!f.cool;f.spots=rx===1?(S.spots||[]):[];
+ return f;}
+
+/* ---------- drawing ---------- */
+const W=640,H=360,BY=318,SCX=210,PADX=470;
+function wall(){return `<defs><linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6f0f7"/><stop offset="1" stop-color="#c9d8e3"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="#ffe680"/><stop offset=".5" stop-color="#ff8a2a" stop-opacity=".8"/><stop offset="1" stop-color="#ff5a1f" stop-opacity="0"/></radialGradient></defs>
+ <rect width="${W}" height="${BY}" fill="url(#w)"/><rect y="${BY}" width="${W}" height="${H-BY}" fill="#2b343c"/><rect y="${BY}" width="${W}" height="4" fill="#47535d"/>`;}
+function scale(read,jit){const v=read+(jit||0);return `<ellipse cx="${SCX}" cy="${BY+3}" rx="105" ry="6" fill="#000" opacity=".25"/>
+ <rect x="${SCX-100}" y="${BY-62}" width="200" height="62" rx="10" fill="#f2f4f6" stroke="#7d8a95" stroke-width="2"/>
+ <rect x="${SCX-80}" y="${BY-72}" width="160" height="12" rx="4" fill="#c9d1d8" stroke="#7d8a95" stroke-width="2"/>
+ <rect x="${SCX-62}" y="${BY-48}" width="96" height="34" rx="5" fill="#1b2329"/>
+ <text x="${SCX+28}" y="${BY-23}" text-anchor="end" font-size="22" font-family="ui-monospace,Menlo,monospace" font-weight="700" fill="#7dffa0">${v.toFixed(2)}</text>
+ <text x="${SCX+44}" y="${BY-24}" font-size="16" font-family="ui-monospace,monospace" fill="#33414d" font-weight="700">g</text>
+ <circle cx="${SCX+76}" cy="${BY-31}" r="12" fill="#2f6fde" stroke="#1d2a44" stroke-width="2"/><text x="${SCX+76}" y="${BY-27}" text-anchor="middle" font-size="9" font-weight="900" fill="#fff" font-family="sans-serif">ZERO</text>
+ <text x="${SCX}" y="${BY-2}" text-anchor="middle" font-size="10" fill="#7d8a95" font-family="sans-serif" letter-spacing="2">LAB SCALE</text>`;}
+function pad(){return `<ellipse cx="${PADX}" cy="${BY+3}" rx="78" ry="5" fill="#000" opacity=".25"/><rect x="${PADX-72}" y="${BY-12}" width="144" height="12" rx="3" fill="#e9e1d3" stroke="#a89c86" stroke-width="2"/><text x="${PADX}" y="${BY+20}" text-anchor="middle" font-size="11" fill="#c9d1d8" font-family="sans-serif" letter-spacing="1">HEAT-PROOF PAD</text>`;}
+function dish(cx,by){return `<path d="M${cx-52} ${by-16} L${cx-40} ${by} L${cx+40} ${by} L${cx+52} ${by-16}Z" fill="#cfd6dc" stroke="#7d8a95" stroke-width="2"/><path d="M${cx-52} ${by-16} L${cx+52} ${by-16}" stroke="#eef2f5" stroke-width="3"/>`;}
+function cellulose(cx,by,k,burn){ // k = amount left (1 fresh -> 0 gone), burn = char amount
+ let o='';const pts=[[-30,0,13],[-12,-4,15],[8,-2,14],[26,0,12],[-20,-14,11],[2,-16,12],[18,-12,10]];
+ const c=burn>0?mixC('#fbfaf5','#3a3330',burn):'#fbfaf5';
+ if(k>0.02)pts.forEach(([x,y,r])=>{o+=`<circle cx="${cx+x*(.5+.5*k)}" cy="${by-8+y*k}" r="${r*k}" fill="${c}" stroke="#c8c1b0" stroke-width="1.2"/>`;});
+ if(burn>.5){const r=rng('ash');for(let i=0;i<9;i++){const x=(r()-.5)*56,y=-2-r()*5;o+=`<path d="M${cx+x} ${by-4+y} l4 -2 l3 3 l-5 2z" fill="#2a2522" opacity="${cl((burn-.5)*2)}"/>`;}}
+ return o;}
+function iron(cx,by,burn,glowP,spots){ // steel wool: tangle of strands
+ const r=rng('steel');let o='';
+ for(let i=0;i<26;i++){const x0=cx-44+r()*88,y0=by-6-r()*26,rx=8+r()*16,ry=4+r()*7,a=r()*180;
+  const frac=(x0-(cx-44))/88;const lit=glowP!=null&&frac<glowP&&frac>glowP-.35;
+  const col=lit?'#ffb347':(burn>frac||burn>=1)?'#3d4250':'#a7b0ba';
+  o+=`<ellipse cx="${x0}" cy="${y0}" rx="${rx}" ry="${ry}" transform="rotate(${a} ${x0} ${y0})" fill="none" stroke="${col}" stroke-width="${lit?2.4:1.6}"/>`;}
+ (spots||[]).forEach(sp=>{if(!sp.done)o+=`<g class="spot" data-sp="${sp.i}" style="cursor:pointer"><circle cx="${sp.x}" cy="${sp.y}" r="11" fill="#d8dee4" stroke="#fff" stroke-width="2"/><path d="M${sp.x-5} ${sp.y-3} l4 -4 M${sp.x+2} ${sp.y+4} l4 -4" stroke="#fff" stroke-width="2"/><circle cx="${sp.x}" cy="${sp.y}" r="17" fill="none" stroke="#ffc533" stroke-width="2.5" stroke-dasharray="4 4"/></g>`;});
+ return o;}
+function mixC(a,b,t){const hx=x=>[1,3,5].map(i=>parseInt(x.substr(i,2),16));const A=hx(a),B=hx(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('');}
+function goggles(on){return `<g transform="translate(${W-112},110)"><rect width="98" height="44" rx="8" fill="${on?'#dff5e8':'#ffffffcc'}" stroke="${on?'#1f9d55':'#9fb0bd'}" stroke-width="2"/>
+ <rect x="10" y="10" width="30" height="18" rx="7" fill="${on?'#7fd3ff':'#e3e8ec'}" stroke="#1d2a44" stroke-width="2"/><rect x="44" y="10" width="30" height="18" rx="7" fill="${on?'#7fd3ff':'#e3e8ec'}" stroke="#1d2a44" stroke-width="2"/>
+ <text x="49" y="40" text-anchor="middle" font-size="10" font-weight="800" font-family="sans-serif" fill="#1d2a44">${on?'GOGGLES ON':'GOGGLES OFF'}</text><text x="84" y="25" font-size="12">${on?'✔':''}</text></g>`;}
+function jar(rx,full){const x=58,c=rx===0?'#fbfaf5':'#a7b0ba';return `<g><rect x="${x-26}" y="${BY-70}" width="52" height="70" rx="8" fill="#e8f2f7" stroke="#9fb0bd" stroke-width="2"/><rect x="${x-22}" y="${BY-80}" width="44" height="12" rx="3" fill="#334150"/>
+ ${full?(rx===0?`<circle cx="${x-8}" cy="${BY-18}" r="11" fill="${c}" stroke="#c8c1b0"/><circle cx="${x+8}" cy="${BY-22}" r="12" fill="${c}" stroke="#c8c1b0"/><circle cx="${x}" cy="${BY-36}" r="10" fill="${c}" stroke="#c8c1b0"/>`:
+ `<ellipse cx="${x}" cy="${BY-22}" rx="18" ry="12" fill="none" stroke="${c}" stroke-width="3"/><ellipse cx="${x-4}" cy="${BY-30}" rx="14" ry="9" fill="none" stroke="${c}" stroke-width="2"/>`):''}
+ <rect x="${x-22}" y="${BY-60}" width="44" height="16" rx="3" fill="#fff" stroke="#9fb0bd"/><text x="${x}" y="${BY-48}" text-anchor="middle" font-size="7.5" font-weight="800" fill="#1d2a44" font-family="sans-serif">${rx===0?'CELLULOSE':'IRON (Fe)'}</text></g>`;}
+function flame(x,y,t){const f=Math.sin(t*40)*3;return `<path d="M${x} ${y} q-14 -18 -2 -38 q2 14 10 6 q6 16 -8 32z" fill="#ff7a1a" opacity=".9" transform="translate(0 ${f*.3})"/><path d="M${x} ${y} q-7 -12 0 -24 q6 10 1 24z" fill="#ffe066"/>`;}
+function match(x,y){return `<line x1="${x}" y1="${y}" x2="${x+70}" y2="${y-50}" stroke="#d9a066" stroke-width="5" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="5" fill="#7a2a1a"/>`+flame(x,y+2,performance.now()/1000);}
+function heat(cx,by,a,t){let o='';for(let i=0;i<4;i++){const x=cx-36+i*24,ph=(t*.8+i*.27)%1;o+=`<path d="M${x} ${by-30-ph*34}q6 -8 0 -16q-6 -8 0 -16" fill="none" stroke="#ff6a2a" stroke-width="2.4" opacity="${a*(1-ph)}"/>`;}return o;}
+function smoke(cx,by,p,t){let o='';for(let i=0;i<6;i++){const ph=(t*.6+i/6)%1;o+=`<circle cx="${cx-20+i*8+Math.sin(ph*6+i)*10}" cy="${by-40-ph*120}" r="${8+ph*16}" fill="#8a9099" opacity="${.35*(1-ph)*p}"/>`;}return o;}
+function label(t){return `<g><rect x="14" y="110" width="${t.length*9+26}" height="32" rx="6" fill="#fff" stroke="#9fb0bd"/><text x="27" y="132" font-size="17" font-weight="800" font-family="Trebuchet MS,sans-serif" fill="#1d2a44">${t}</text></g>`;}
+
+function draw(){const sv=$('#sc');if(!sv)return;const rx=S.rx,f=flags(rx),now=performance.now(),t=now/1000,R=RX[rx].rows;
+ let g=wall()+label(`Reaction ${rx+1} · ${RX[rx].nm}`)+goggles(f.gog)+pad();
+ const A=anim?anim.k:null,p=anim?cl((now-anim.t0)/anim.dur):0;
+ const onScaleY=BY-72,onPadY=BY-12;
+ let read=f.read,jit=0,burn=f.fire?1:0,k=(rx===0&&f.fire)?.12:1,glowP=null,hotA=f.hot?1:0,fireT=null,dx=SCX,dy=null,amt=f.add?1:0,showSpots=true;
+ if(f.loc==='scale')dy=onScaleY;else if(f.loc==='pad'){dx=PADX;dy=onPadY;}
+ if(A==='tare')read=anim.from*(1-p);
+ if(A==='dish'){dy=onScaleY-80*(1-cl(p/.8));read=p<.8?0:S.d[R[0]];}
+ if(A==='add'){amt=cl(p/.6);read=S.d[R[0]]+(S.d[R[1]]-S.d[R[0]])*cl((p-.6)/.4);}
+ if(A==='fire'){const from=f.loc==='scale'?SCX:PADX,fy=f.loc==='scale'?onScaleY:onPadY,mv=cl(p/.18),bp=cl((p-.22)/.7);
+  dx=from+(PADX-from)*mv;dy=fy+(onPadY-fy)*mv-(from!==PADX?Math.sin(mv*Math.PI)*40:0);if(mv>=1&&from===SCX)read=f.tare?0:read;
+  burn=bp;fireT=bp;hotA=bp;showSpots=false;if(rx===0)k=1-.88*bp;else{glowP=bp*1.35;burn=cl(glowP-.2);}
+  if(f.loc==='scale'&&mv<1)read=f.read;else read=0;}
+ if(A==='hot'){dx=SCX;dy=onScaleY;read=S.d[R[3]]+.05*(1-p);jit=Math.sin(now/90)*.012+Math.sin(now/37)*.008;}
+ if(A==='cool')hotA=1-p;
+ if(A==='back'){const q=cl(p/.6);dx=PADX+(SCX-PADX)*q;dy=onPadY+(onScaleY-onPadY)*q-Math.sin(q*Math.PI)*40;read=p<.6?0:S.d[R[3]];}
+ g+=scale(read,jit)+jar(rx,!(f.add||A==='add'));
+ if(dy!==null){
+  g+=dish(dx,dy);
+  if(amt>0){if(rx===0)g+=cellulose(dx,dy-16,k*amt,burn);else g+=iron(dx,dy-16,burn,glowP,showSpots?f.spots:[]);}
+  if(fireT!==null&&fireT>0&&fireT<1){
+   if(rx===0){g+=`<circle cx="${dx}" cy="${dy-30}" r="60" fill="url(#glow)" opacity="${Math.sin(fireT*Math.PI)}"/>`;for(let i=0;i<5;i++)g+=flame(dx-34+i*17,dy-14,t+i);g+=smoke(dx,dy,Math.sin(fireT*Math.PI),t);}
+   else{const gx=dx-44+88*cl(glowP);g+=`<circle cx="${gx}" cy="${dy-28}" r="34" fill="url(#glow)"/>`;for(let i=0;i<8;i++){const a=(t*7+i*.8)%1;g+=`<circle cx="${gx+Math.cos(i*2.3)*a*40}" cy="${dy-28+Math.sin(i*2.3)*a*30-a*10}" r="2" fill="#ffd34d" opacity="${1-a}"/>`;}}}
+  if(A==='fire'&&p>.18&&p<.42)g+=match(dx+30,dy-34);
+  if(A==='spot'){const sp=S.spots[anim.i];g+=`<circle cx="${sp.x}" cy="${sp.y}" r="${18+8*Math.sin(p*Math.PI)}" fill="url(#glow)"/>`;}
+  if(hotA>0)g+=heat(dx,dy,hotA*.9,t);
+ }
+ if(A==='cool'){const s=Math.round(p*90);g+=`<g transform="translate(${PADX-40},150)"><rect width="80" height="34" rx="6" fill="#1b2329"/><text x="40" y="24" text-anchor="middle" font-family="ui-monospace,monospace" font-size="20" fill="#7dffa0">${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}</text></g>`;}
+ if(A==='hot')g+=`<g transform="translate(${SCX-110},150)"><rect width="220" height="34" rx="8" fill="#d64545"/><text x="110" y="23" text-anchor="middle" font-size="15" font-weight="800" fill="#fff" font-family="sans-serif">Reading won't settle!</text></g>`;
+ sv.innerHTML=g;
+ sv.querySelectorAll('.spot').forEach(el=>el.addEventListener('click',()=>hitSpot(+el.dataset.sp)));
+}
+function play(k,dur,extra,then){anim={k,t0:performance.now(),dur:TEST?30:dur,...extra};const step=()=>{draw();if(performance.now()-anim.t0<anim.dur)requestAnimationFrame(step);else{const a=anim;anim=null;draw();then&&then(a);}};requestAnimationFrame(step);}
+let idleT=null;function idle(){clearInterval(idleT);idleT=setInterval(()=>{if(!anim&&S&&S.page==='lab'){const f=flags(S.rx);if(f.hot)draw();}},120);}
+
+/* ---------- lab page ---------- */
+function steps(){const st=['Reaction 1 · Cellulose','Reaction 2 · Iron','My data','Finish'];const cur=S.page==='lab'?S.rx:S.page==='data'?2:3;
+ return `<div class="steps">${st.map((t,i)=>`<span class="${i===cur?'on':i<cur?'done':''}">${i<cur?'✓ ':''}${t}</span>`).join('')}</div>`;}
+function renderLab(){hud();const rx=S.rx;const m=$('#main');
+ m.innerHTML=`<div class="card"><span class="stepno">VIRTUAL LAB</span>${steps()}<h2>🔥 Reaction ${rx+1}: ${RX[rx].nm} (${F(RX[rx].f)})</h2>
+ <p class="goal">🎯 Run the reaction step by step. Pick what to do next, read the scale, and fill in your data.</p>
+ <div class="lab"><div><div class="scene"><svg id="sc" viewBox="0 96 ${W} ${H-96}" role="img" aria-label="Lab bench with a scale and a heat-proof pad"></svg></div><div class="task" id="task"></div></div>
+ <div class="side"><div class="panel"><h3>📋 Data · Reaction ${rx+1}</h3><table class="data" id="dt"></table></div>
+ <div class="panel"><h3>✅ What you have done</h3><ul class="done-list" id="dl"></ul></div></div></div></div>`;
+ table();doneList();draw();task();}
+function table(){const rx=S.rx,R=RX[rx].rows,q=SEQ[rx],pos=S.pos[rx];const cur=q[pos]&&q[pos].row;
+ const sec=(t)=>`<tr class="sec"><td class="lbl" colspan="3">${t}</td></tr>`;
+ const row=r=>{const done=q.findIndex(x=>x.row===r)<pos;return `<tr class="${r===cur?'now':''}"><td class="r">${r}</td><td>${LBL[r]}</td><td class="v">${done?fmt(r,S.d[r]):''}</td></tr>`;};
+ $('#dt').innerHTML=sec('BEFORE')+R.slice(0,3).map(row).join('')+sec('AFTER')+R.slice(3,5).map(row).join('')+sec('CHANGE')+row(R[5]);}
+function doneList(){const q=SEQ[S.rx],pos=S.pos[S.rx];const d=q.slice(0,pos).filter(x=>x.t==='act');
+ $('#dl').innerHTML=d.length?d.map(x=>`<li>${x.act}</li>`).join(''):'<li class="empty">Nothing yet. Pick your first step!</li>';}
+function advance(){S.pos[S.rx]++;save();table();doneList();draw();task();}
+function task(){const rx=S.rx,q=SEQ[rx],pos=S.pos[rx],it=q[pos],t=$('#task');t.innerHTML='';
+ if(!it){t.innerHTML=`<div class="tq">🎉 Reaction ${rx+1} complete!</div><p>Check that your Lab Sheet has rows ${RX[rx].rows[0]}–${RX[rx].rows[5]}, your prediction and 2 observations.</p>`;
+  const b=h('button',{class:'next'},rx===0?'Go to Reaction 2: Iron ▶':'See all my data ▶');b.onclick=()=>{if(rx===0){S.rx=1;save();renderLab();}else{S.page='data';save();renderData();}};t.appendChild(b);
+  if(rx===1){const bk=h('button',{style:'margin-left:10px'},'◀ Look at Reaction 1');bk.onclick=()=>{S.rx=0;save();renderLab();};t.appendChild(bk);}
+  else{} return;}
+ const id=qid(rx,pos);
+ if(it.t==='act')actTask(t,it,id);
+ else if(it.t==='read')readTask(t,it,id);
+ else if(it.t==='calc')calcTask(t,it,id);
+ else if(it.t==='pred')predTask(t);
+ else if(it.t==='spots')spotTask(t);
+ else if(it.t==='obs')obsTask(t);}
+function pv(id){return `<span class="pv">${S.res[id]?S.res[id].pts+'/2':'2 pts'}</span>`;}
+function actTask(t,it,id){
+ t.innerHTML=`<div class="tq">👉 What do you do next?${pv(id)}</div>`;const o=h('div',{class:'acts'}),fb=h('div',{class:'fb'});t.append(o,fb);
+ const wr=shuffle(WRONG[it.id]).slice(0,2);let tries=0,busy=false;
+ shuffle([[it.act,1],...wr]).forEach(([txt,ok,demo])=>{const b=h('button',ok===1?{'data-ok':'1'}:{},txt);o.appendChild(b);
+  b.onclick=()=>{if(busy)return;tries++;
+   if(ok===1){busy=true;record(id,tries);o.querySelectorAll('button').forEach(x=>x.disabled=true);b.classList.add('ok');fb.className='fb g';fb.innerHTML='✅ '+okMsg(it.id);doAct(it.id);}
+   else{b.classList.add('bad');b.disabled=true;fb.className='fb r';fb.innerHTML='❌ '+ok;if(demo==='hot'){busy=true;play('hot',2600,{},()=>{busy=false;});}}};});}
+function okMsg(id){const s=RX[S.rx].s;return {tare:'The scale now reads 0.00 g.',dish:'Now read the scale.',add:`The ${s} is in the dish. Read the scale again.`,gog:'Safety first. Ready for the flame.',
+ fire:S.rx===0?'Whoa! It burned fast. Notice the smoke and what is left.':'It glows and sparks as the reaction spreads. Look closely at the iron.',relight:'Click each gray, shiny spot to touch the flame to it.',
+ cool:'Waiting lets the reaction finish and the dish cool, so the reading is steady.',tare2:'Back to 0.00 g.',back:'Now read the scale.'}[id];}
+function doAct(id){const rx=S.rx;
+ if(id==='tare'||id==='tare2'){play('tare',700,{from:flags(rx).read},advance);}
+ else if(id==='dish'){play('dish',1100,{},advance);}
+ else if(id==='add'){play('add',1300,{},advance);}
+ else if(id==='gog'){setTimeout(advance,TEST?10:500);}
+ else if(id==='fire'){if(rx===1&&!S.spots)S.spots=[{i:0,x:PADX-30,y:BY-12-30},{i:1,x:PADX+8,y:BY-12-38},{i:2,x:PADX+32,y:BY-12-24}].map(s=>({...s,done:false}));save();play('fire',rx===0?4200:5200,{},advance);}
+ else if(id==='relight'){setTimeout(advance,TEST?10:400);}
+ else if(id==='cool'){play('cool',3000,{},advance);}
+ else if(id==='back'){play('back',1200,{},advance);}}
+function numIn(t,id,ans,opts){const row=h('div',{class:'row'}),inp=h('input',{class:'num',inputmode:'decimal',placeholder:opts.ph||'0.00','aria-label':'Your answer in grams'}),u=h('span',{},'g'),btn=h('button',{class:'pri'},'Check'),fb=h('div',{class:'fb'});
+ row.append(inp,u,btn);t.append(row,fb);inp.focus();let tries=0;
+ const go=()=>{const raw=inp.value.trim().replace(/[−–]/g,'-');if(!raw||isNaN(parseFloat(raw))){fb.className='fb r';fb.textContent='Type a number in grams, like 1.27.';return;}
+  const v=parseFloat(raw);tries++;
+  if(Math.abs(v-ans)<0.006&&(!opts.signed||ans>=0||raw.startsWith('-'))){record(id,tries);inp.disabled=btn.disabled=true;inp.classList.remove('bad');fb.className='fb g';fb.innerHTML='✅ '+opts.ok+(opts.lab?`<div class="hint">✏️ Write <b>${fmt(opts.row,ans)} g</b> in row <b>${opts.row}</b> on your Lab Sheet.</div>`:'');
+   const nb=h('button',{class:'next',style:'margin-top:10px'},'Next ▶');nb.onclick=advance;t.appendChild(nb);nb.focus();return;}
+  inp.classList.add('bad');fb.className='fb r';
+  if(opts.signed&&Math.abs(Math.abs(v)-Math.abs(ans))<0.006)fb.innerHTML=`❌ The number is right, but check the sign. Did the mass go <b>${ans<0?'down (−)':'up (+)'}</b>?`;
+  else fb.innerHTML='❌ '+(tries>=2&&opts.hint2?opts.hint2:opts.hint);};
+ btn.onclick=go;inp.onkeydown=e=>{if(e.key==='Enter')go();};}
+function readTask(t,it,id){t.innerHTML=`<div class="tq">📟 Read the scale. Row ${it.row}: ${LBL[it.row]}${pv(id)}</div><p style="margin:0 0 8px">Type exactly what the green numbers show.</p>`;
+ numIn(t,id,S.d[it.row],{ok:'Recorded.',lab:1,row:it.row,hint:'Look at the green numbers on the scale. Type exactly what it shows, with 2 decimal places.'});}
+function calcTask(t,it,id){const [a,b]=FORM[it.row],signed=it.row==='F'||it.row==='L';
+ t.innerHTML=`<div class="tq">🧮 Calculate row ${it.row}: ${LBL[it.row]}${pv(id)}</div><p style="margin:0 0 8px"><b>${it.row} = ${a} − ${b}</b>${signed?' (after − before). Include a + or − sign.':''} Use your data table.</p>`;
+ numIn(t,id,S.d[it.row],{signed,ph:signed?'±0.00':'0.00',ok:signed?(S.d[it.row]<0?'The mass on the scale went <b>down</b>.':'The mass on the scale went <b>up</b>.'):'Correct.',lab:1,row:it.row,
+  hint:`Subtract: ${a} − ${b}. Look at rows ${a} and ${b} in your data table.`,hint2:`${it.row} = ${a} − ${b} = ${fmt(a,S.d[a])} − ${fmt(b,S.d[b])}`});}
+function note(t,key,head,txt,gateBtn){const n=h('div',{class:'note'+(S.box[key]?' done':'')},`<div class="nh">✏️ ON YOUR LAB SHEET · ${head}</div><div class="nt">${txt}</div><label><input type="checkbox" ${S.box[key]?'checked':''}> I wrote this on my Lab Sheet.</label>`);
+ $('input',n).onchange=e=>{S.box[key]=e.target.checked;n.classList.toggle('done',e.target.checked);save();gateBtn();};t.appendChild(n);return n;}
+function predTask(t){const rx=S.rx,s=RX[rx].s;S.pred[rx]=S.pred[rx]||'';
+ t.innerHTML=`<div class="tq">🤔 Make a prediction (not scored)</div><div style="line-height:2.2">The mass of the particles on the scale after the reaction will be <select id="ps"><option value="">choose…</option><option>more than</option><option>less than</option><option>the same as</option></select> it is now.</div>`;
+ const sel=$('#ps',t);sel.value=S.pred[rx];const nb=h('button',{class:'next',style:'margin-top:10px'},'Next ▶');
+ const upd=()=>{nb.disabled=!(sel.value&&S.box['pred'+rx])&&!TEST;};
+ sel.onchange=()=>{S.pred[rx]=sel.value;save();upd();};
+ note(t,'pred'+rx,'PREDICTION',`Write your prediction for the ${s} AND finish the sentence: <b>“…because ________.”</b>`,upd);
+ nb.onclick=advance;t.appendChild(nb);upd();}
+function spotTask(t){const left=()=>S.spots.filter(s=>!s.done).length;
+ t.innerHTML=`<div class="tq">🔥 Click each gray, shiny spot on the iron</div><p style="margin:0">Gray and shiny = iron atoms that have not reacted yet. <b id="sl">${left()}</b> left.</p>`;
+ if(!left())advance();}
+function hitSpot(i){const it=SEQ[S.rx][S.pos[S.rx]];if(!it||it.t!=='spots'||anim)return;const sp=S.spots[i];if(sp.done)return;
+ play('spot',700,{i},()=>{sp.done=true;save();draw();const l=S.spots.filter(s=>!s.done).length;const e=$('#sl');if(e)e.textContent=l;if(!l){const t=$('#task');t.insertAdjacentHTML('beforeend','<div class="fb g">✅ All the iron has reacted. It is dark now.</div>');const nb=h('button',{class:'next',style:'margin-top:10px'},'Next ▶');nb.onclick=advance;t.appendChild(nb);}});}
+function obsTask(t){const rx=S.rx,o=S.obs[rx]=S.obs[rx]||[];
+ t.innerHTML=`<div class="tq">👀 Your observations</div><p style="margin:0">Click every sign of a chemical change you saw in Reaction ${rx+1}. You can replay below.</p>`;
+ const ch=h('div',{class:'chips'});const nb=h('button',{class:'next',style:'margin-top:10px'},'Finish Reaction '+(rx+1)+' ▶');
+ const upd=()=>{nb.disabled=!(o.length>=2&&S.box['obs'+rx])&&!TEST;};
+ SIGNS.forEach((sn,i)=>{const b=h('span',{class:'chip'+(o.includes(i)?' on':''),'data-s':i,role:'checkbox',tabindex:0},'<i></i>'+sn);b.onclick=()=>{const j=o.indexOf(i);j<0?o.push(i):o.splice(j,1);b.classList.toggle('on');save();upd();};ch.appendChild(b);});
+ const rp=h('button',{},'↻ Replay the reaction');rp.onclick=()=>{if(anim)return;play('fire',rx===0?4200:5200,{},()=>{});};
+ t.append(ch,rp);note(t,'obs'+rx,'MACROSCOPIC EVIDENCE',`Write <b>at least 2 observations</b> (what you saw, heard or felt) in the Reaction ${rx+1} evidence box.`,upd);
+ nb.onclick=advance;t.appendChild(nb);upd();}
+
+/* ---------- data page ---------- */
+function renderData(){hud();window.scrollTo(0,0);const d=S.d;const m=$('#main');
+ const tb=rx=>{const R=RX[rx].rows;return `<table class="data big"><tr><th colspan="3">Reaction ${rx+1}: ${RX[rx].nm}</th></tr>${R.map(r=>`<tr><td class="r">${r}</td><td>${LBL[r]}</td><td class="v">${fmt(r,d[r])}</td></tr>`).join('')}</table>`;};
+ m.innerHTML=`<div class="card"><span class="stepno">MY DATA</span>${steps()}<h2>📋 Your virtual lab data</h2><p class="goal">🎯 Make sure your Lab Sheet matches every row below.</p>
+ <div style="display:flex;gap:16px;flex-wrap:wrap">${tb(0)}${tb(1)}</div>
+ <p>Your prediction for cellulose: <b>${S.pred[0]||'—'}</b> · for iron: <b>${S.pred[1]||'—'}</b></p><div id="nt"></div>
+ <div class="navrow"><button id="bk">◀ Back to Reaction 2</button><button class="next" id="fin">🏁 Finish & get my code</button></div></div>`;
+ const fin=$('#fin');const upd=()=>{fin.disabled=!S.box.data&&!TEST;};
+ note($('#nt'),'data','DATA TABLES',`Copy all 12 rows (A–L) into your Lab Sheet data tables. Rows F and L need a + or − sign.`,upd);upd();
+ $('#bk').onclick=()=>{S.page='lab';S.rx=1;save();renderLab();};fin.onclick=()=>{S.page='done';save();finish();};}
+
+/* ---------- welcome ---------- */
+function welcome(){const sv=load();
+ $('#main').innerHTML=`<div class="card"><span class="stepno">SIGN IN</span><h2>🔥 Matter on Fire · Virtual Makeup Lab</h2>
+ <p class="goal">🎯 Missed lab day? Run both reactions on a virtual lab bench and collect your own data.</p>
+ ${sv&&sv.name?`<p><button class="next" id="res">▶ Resume where you left off, ${sv.name}!</button></p>${sv.code?`<p><button id="showc">Show my results and code</button></p>`:''}<p style="color:#6b7a99">or start over below</p>`:''}
+ <ol class="dir"><li>Get your <b>Matter on Fire Lab Sheet</b> and a pencil.</li><li>Type your <b>first name</b> and pick your <b>Class Color</b>.</li><li>Pick each next step, read the scale, and write your data on the Lab Sheet as you go.</li></ol>
+ <p><input class="name" id="nm" placeholder="First name" maxlength="20"></p><div class="colors" id="cl">${['Red','Orange','Green','Blue','Purple'].map(x=>`<button data-c="${x}">${x}</button>`).join('')}</div>
+ <p><button class="next" id="st" disabled>Start ▶</button></p></div>`;
+ let color='';const upd=()=>$('#st').disabled=!($('#nm').value.trim()&&color);
+ $('#nm').oninput=upd;$('#cl').querySelectorAll('button').forEach(b=>b.onclick=()=>{color=b.dataset.c;$('#cl').querySelectorAll('button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');upd();});
+ $('#st').onclick=()=>{const n=$('#nm').value.trim().split(/\s+/)[0];S={name:n.charAt(0).toUpperCase()+n.slice(1),color,rx:0,pos:[0,0],res:{},pred:{},obs:{},box:{},page:'lab',spots:null};S.d=genData();save();renderLab();};
+ if(sv&&sv.name){$('#res').onclick=()=>{S=sv;anim=null;S.page==='data'?renderData():S.page==='done'?finish():renderLab();};if(sv.code)$('#showc').onclick=()=>{S=sv;finish();};}}
+
+/* ---------- finish ---------- */
+function makeCode(name,color,sc){const L='ABCDEFGHJKLMNPQRSTUVWXYZ',r=rng(name.toLowerCase()+'|'+color+'|'+sc+'|'+KEY);
+ const l=()=>L[Math.floor(r()*L.length)],dg=()=>Math.floor(r()*10);const n=(name.toUpperCase().replace(/[^A-Z]/g,'')+'XXX');
+ return `${n.slice(0,3)}-${dg()}${dg()}${l()}${l()}-${dg()}${dg()}${String(sc).padStart(2,'0')}-${l()}${dg()}${dg()}${n[0]}`;}
+function finish(){const total=score(),code=makeCode(S.name,S.color,total);S.code=code;save();hud();
+ const strong=[],mid=[],weak=[];Object.keys(TAGS).forEach(tg=>{const p=score(tg)/MAXT[tg];(p>=.85?strong:p>=.65?mid:weak).push(TAGS[tg]);});
+ const segTxt=Object.keys(TAGS).map(tg=>`${TAGS[tg]}: ${score(tg)}/${MAXT[tg]}`);const d=S.d;
+ const dataTxt=RX.map((x,rx)=>`${x.nm}: `+x.rows.map(r=>`${r}=${fmt(r,d[r])}`).join(' ')).join(' | ');
+ try{window.SendResults&&window.SendResults({activity:window.RESULTS_ACTIVITY,name:S.name,color:S.color,score:total,max:MAX,code,parts:segTxt.join(' · '),strong:strong.join('; '),mid:mid.join('; '),weak:weak.join('; ')});}catch(e){}
+ const report=[`Completion Code: ${code}`,`Matter on Fire Virtual Makeup Lab · ${S.name} (${S.color})`,`Total: ${total}/${MAX}`,...segTxt,`Virtual data · ${dataTxt}`,`Predictions: cellulose ${S.pred[0]||'—'}, iron ${S.pred[1]||'—'}`].join('\n');
+ const pct=total/MAX;const msg=pct>=.9?`Outstanding lab work, ${S.name}! 🔬`:pct>=.75?`Strong work, ${S.name}! 🎉`:pct>=.5?`Nice effort, ${S.name}! You ran both reactions. 💪`:`You finished, ${S.name}! Look over the lab steps once more before the Lab Walkthrough. 👏`;
+ $('#main').innerHTML=`<div class="card hero"><span class="stepno">RESULTS</span>${steps()}<h2>🏁 Makeup lab complete!</h2><p style="font-size:22px;font-weight:800">${msg}</p>
+ <p style="font-size:22px">Total: <b>${total} / ${MAX}</b></p>
+ <div class="bars">${Object.keys(TAGS).map(tg=>`<div class="bar"><span class="lb">${TAGS[tg]}</span><span class="tr"><span class="fl" style="display:block;width:${score(tg)/MAXT[tg]*100}%"></span></span><span class="n">${score(tg)}/${MAXT[tg]}</span></div>`).join('')}</div>
+ <p style="font-size:20px;font-weight:900;color:#d64545">Copy your results, return to the Classwork tab, and PASTE them in the box.</p>
+ <div class="code">${code}</div><br><button class="next" id="cp">📋 Copy my results</button><p style="font-size:14px;color:#6b7a99">This copies your Completion Code, your scores and your virtual data.</p>
+ <div class="nextup"><b>➡️ NEXT: the Lab Walkthrough</b><br>Open the <b>Matter on Fire Lab Walkthrough</b>. When it asks for your group's data, type <b>YOUR numbers from this makeup lab</b> (rows A, B, D, G, H and J). Do not use the sample data.</div>
+ <p><button id="vd">📋 See my data again</button> <button id="again">↺ Start a new try</button></p></div>`;
+ $('#cp').onclick=()=>copyStop(report,code);
+ $('#vd').onclick=()=>{S.page='data';save();renderData();};
+ $('#again').onclick=()=>{if(confirm('Start over? Your progress will be erased.')){localStorage.removeItem(KEY);location.reload();}};}
+function copyStop(text,code){
+ const fallback=()=>{const ta=h('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(e){}ta.remove();};
+ const cp=()=>{try{navigator.clipboard.writeText(text).catch(()=>fallback());}catch(e){fallback();}};cp();
+ const m=h('div',{class:'modal'},`<div class="box"><h2>🛑 STOP! One more step!</h2><p style="font-weight:800">Your Completion Code:</p><div class="code">${code}</div><br><button class="pri" id="ag">📋 Copy again</button>
+  <p id="s1">👆 Press <b>Copy again</b> first.</p><label class="bigcheck locked" id="bc"><input type="checkbox" id="ck" disabled> I copied my results and I will return to the Classwork tab and PASTE them in the box.</label>
+  <p id="sd" hidden style="color:#1f9d55;font-weight:800">✅ All set! Go back to the Classwork tab and paste (Ctrl+V or Cmd+V).</p><button id="cl" disabled>Close</button></div>`);
+ document.body.appendChild(m);
+ $('#ag',m).onclick=()=>{cp();$('#ag',m).textContent='✅ Copied again!';$('#ck',m).disabled=false;$('#bc',m).classList.remove('locked');$('#s1',m).innerHTML='👇 Now check the box.';};
+ $('#ck',m).onchange=e=>{const on=e.target.checked;m.classList.toggle('ok',on);$('#sd',m).hidden=!on;$('#cl',m).disabled=!on;};
+ $('#cl',m).onclick=()=>m.remove();}
+
+window.MAKEUP={S:()=>S,MAX,makeCode};
+idle();welcome();
+})();
+</script>
+</body>
+</html>
