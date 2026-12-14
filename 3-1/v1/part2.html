@@ -484,9 +484,9 @@ function stopIt(w,api){
  L.innerHTML=start();
  w.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{if(busy)return;const t=T.find(x=>x[0]===b.dataset.t);busy=true;
   w.querySelectorAll('[data-t]').forEach(x=>x.disabled=true);
-  L.innerHTML=`<div style="text-align:center;border:5px solid #14213d;border-radius:18px;background:${t[4]};padding:10px 18px"><div style="font-size:40px">${t[1]}</div>${DRAGON(150)}<br><b>${t[2]}</b></div><div style="font-size:22px;font-weight:900" id="stW">⏳ waiting...</div>`;
+  L.innerHTML=`<div style="text-align:center;border:5px solid #14213d;border-radius:18px;background:${t[4]};padding:10px 18px"><div style="font-size:40px">${t[1]}</div><div style="display:flex;align-items:center;justify-content:center;gap:10px">${DRAGON(150)}<div style="text-align:center">${nsym(14,6,'C','',44)}<br><b>Carbon-14</b></div></div><b>${t[2]}</b></div><div style="font-size:22px;font-weight:900" id="stW">⏳ waiting...</div>`;
   F.className='fb';F.innerHTML=`${t[1]} The Carbon-14 dragon is in the <b>${t[2].toLowerCase()}</b>. Watch...`;
-  setTimeout(()=>{L.innerHTML=`<div style="text-align:center;border:5px solid #14213d;border-radius:18px;background:${t[4]};padding:10px 18px" class="fireOn"><div style="font-size:40px">${t[1]}</div>${DRAGON(150,{fire:true})}<br><b>${t[2]}</b></div><div style="font-size:40px">➜</div><div style="text-align:center">${BRICK(130)}<br><b>Nitrogen-14</b> ${nsym(14,7,'N','',44)}<br>7 n° : 7 p⁺ (stable)</div>`;
+  setTimeout(()=>{L.innerHTML=`<div style="text-align:center;border:5px solid #14213d;border-radius:18px;background:${t[4]};padding:10px 18px" class="fireOn"><div style="font-size:40px">${t[1]}</div><div style="display:flex;align-items:center;justify-content:center;gap:10px">${DRAGON(150,{fire:true})}<div style="text-align:center">${nsym(14,6,'C','',44)}<br><b>Carbon-14</b></div></div><b>${t[2]}</b></div><div style="font-size:40px">➜</div><div style="text-align:center">${BRICK(130)}<br><b>Nitrogen-14</b> ${nsym(14,7,'N','',44)}<br>7 n° : 7 p⁺ (stable)</div>`;
    tried.add(t[0]);chipOn(w,t[0]);busy=false;
    w.querySelectorAll('[data-t]').forEach(x=>{x.disabled=tried.has(x.dataset.t);});
    F.className='fb r';F.innerHTML=`😮 It STILL decayed in the ${t[2].toLowerCase()}! It spit out radiation 🔥 and became a stable daughter atom. ${tried.size<3?'Try another test.':''}`;
