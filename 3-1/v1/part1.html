@@ -365,7 +365,7 @@ const css=document.createElement('style');css.textContent=`
 .p31 .stage{display:flex;gap:18px;align-items:flex-end;justify-content:center;flex-wrap:wrap;background:linear-gradient(#e8f1ff,#fff);border:3px solid #14213d;border-radius:16px;padding:14px;min-height:230px;position:relative}
 .p31 .spot{border:3px dashed #94a3b8;border-radius:14px;padding:8px 10px;text-align:center;font-weight:800;min-width:150px;background:#fff;cursor:pointer}
 .p31 .spot.on{border-style:solid;border-color:#2e9e44;background:#f0fdf4}
-.p31 .spot.on>div:last-child{margin-top:26px}
+.p31 .spot.on>div:last-child{margin-top:66px}
 .p31 .spot.off{opacity:.45;cursor:not-allowed}
 .p31 .pkg{position:relative;display:inline-block}
 .p31 .pkg .wrap{position:absolute;inset:6px 2px;background:#111;border-radius:4px;display:none;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:13px}
@@ -373,6 +373,20 @@ const css=document.createElement('style');css.textContent=`
 .p31 .pkg .rk{position:absolute;left:50%;top:-34px;transform:translateX(-50%);display:none}
 .p31 .pkg.rocked .rk{display:block}
 .p31 .sky{font-size:52px;line-height:1}
+.p31 .pkg .rays{position:absolute;left:50%;top:-66px;transform:translateX(-50%);display:none;font-size:40px;line-height:1;text-align:center}
+.p31 .pkg .rays.on{display:block;animation:rayIn 1.2s ease-out}
+@keyframes rayIn{from{transform:translate(-50%,-40px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+.p31 .pkg .beam{position:absolute;left:50%;top:6px;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;z-index:3;pointer-events:none}
+.p31 .pkg .beam.on{display:flex}
+.p31 .pkg .beam span{color:#facc15;font-size:40px;line-height:.9;font-weight:900;text-shadow:0 0 8px #fde047,0 0 2px #000;animation:beamD .8s linear infinite}
+.p31 .pkg .beam span:nth-child(2){animation-delay:.27s}.p31 .pkg .beam span:nth-child(3){animation-delay:.54s}
+@keyframes beamD{0%{opacity:.2;transform:translateY(-8px)}50%{opacity:1}100%{opacity:.2;transform:translateY(8px)}}
+.p31 .pkg .rk.glow svg{filter:drop-shadow(0 0 10px #fde047) drop-shadow(0 0 4px #facc15)}
+.p31 .fw{display:flex;gap:18px;justify-content:center;flex-wrap:wrap}
+.p31 .fw .fc{border:3px solid #14213d;border-radius:14px;background:#fff;padding:8px;text-align:center;width:230px}
+.p31 .fw .lt{height:46px;font-size:26px;color:#eab308;font-weight:900;position:relative}
+.p31 .fw .lt span{position:absolute;animation:waveD 1s ease-in forwards}
+@keyframes waveD{from{transform:translateY(-30px);opacity:0}to{transform:translateY(14px);opacity:1}}
 .p31 .btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
 .p31 .btns button{font-size:17px}
 .p31 .clock{font-size:20px;font-weight:900;color:#6d28d9}
@@ -384,7 +398,27 @@ const css=document.createElement('style');css.textContent=`
 .p31 .anal{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;text-align:center;font-weight:800}
 .p31 .anal div{border:3px solid #14213d;border-radius:14px;background:#fff;padding:8px}
 `;document.head.appendChild(css);
+/* film: clear (unexposed) frame with EXPOSED black image only where energy hit; spots=[[cx,cy,rx,ry]] in a 140x80 box */
+const FILMX=(w,spots=[],lvl=1,cover)=>{const id='fx'+Math.random().toString(36).slice(2,7);return `<svg viewBox="0 0 140 80" style="width:${w}px"><defs><radialGradient id="${id}"><stop offset="0" stop-color="#000"/><stop offset=".75" stop-color="#111"/><stop offset="1" stop-color="#111" stop-opacity="0"/></radialGradient></defs><rect x="2" y="2" width="136" height="76" rx="4" fill="#3a2a1a"/>${Array.from({length:9},(_,i)=>`<rect x="${8+i*15}" y="7" width="8" height="7" rx="1.5" fill="#f5e6c8"/><rect x="${8+i*15}" y="66" width="8" height="7" rx="1.5" fill="#f5e6c8"/>`).join('')}<rect x="10" y="19" width="120" height="42" fill="#f3f6fa"/>${spots.map(([cx,cy,rx,ry])=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#${id})" opacity="${lvl}"/>`).join('')}${cover?`<rect x="70" y="19" width="60" height="42" fill="#111" opacity=".92"/><text x="100" y="44" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">BLACK PAPER</text>`:''}</svg>`;};
+const ROCKSPOT=[[70,40,30,15]];
 const U238=nsym(238,92,'U','',46),TH234=nsym(234,90,'Th','',46),PB206=nsym(206,82,'Pb','',46);
+
+/* ---------- How film works ---------- */
+function filmLab(w,api){
+ const F=[['a','Film A: light hits the middle',[[70,40,12,8]],'↓↓↓'],['b','Film B: light hits two corners',[[28,28,14,8],[112,52,14,8]],'↓ &nbsp; &nbsp; &nbsp; &nbsp; ↓'],['c','Film C: half covered with black paper',[[40,40,28,19]],'↓↓↓↓↓↓',true]];
+ w.innerHTML=`<div class="p31"><p style="font-size:18px">Before phones took digital pictures, cameras used <b>photographic film</b>. Film forms a dark image <b>only</b> in the areas that are <b>exposed</b> to energy from light. The rest stays clear (unexposed).</p>
+ <ol><li>Click <b>💡 Shine light</b> on each film.</li><li>Look at WHERE each image formed.</li></ol>
+ ${chipsHTML(F.map(f=>[f[0],f[1].split(':')[0]]))}
+ <div class="fw">${F.map(f=>`<div class="fc"><b>${f[1]}</b><div class="lt" id="fl${f[0]}"></div><div id="fm${f[0]}">${FILMX(200,[],1,f[4])}</div><button class="go" data-f="${f[0]}">💡 Shine light</button></div>`).join('')}</div>
+ <div class="fb" id="flF">👆 Shine light on each film.</div></div>`;
+ const seen=new Set();
+ w.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const f=F.find(x=>x[0]===b.dataset.f);b.disabled=true;
+  w.querySelector('#fl'+f[0]).innerHTML=`<span style="left:0;right:0">${f[3]}</span>`;
+  setTimeout(()=>{w.querySelector('#fm'+f[0]).innerHTML=FILMX(200,f[2],1,f[4]);seen.add(f[0]);chipOn(w,f[0]);
+   const fb=w.querySelector('#flF');fb.className='fb'+(seen.size===3?' g':'');
+   fb.innerHTML=seen.size===3?'🎉 The image forms ONLY where energy hits the film. Under the black paper, Film C stayed <b>unexposed</b>. That is why film had to be kept in a dark place, even inside a camera! Scroll down.':`✅ Exposed only where the light hit. ${3-seen.size} more to go.`;
+   if(seen.size===3)api.done();},900);});
+}
 
 /* ---------- Becquerel's experiment (shared by Test 1 and Test 2) ---------- */
 function becq(mode){return function(w,api){
@@ -396,7 +430,7 @@ function becq(mode){return function(w,api){
   `<li>It's <b>cloudy</b> ☁️. Wrap the film and put the uranium rock on top, just like before.</li><li>Click the <b>dark drawer</b>. No sunlight can get in!</li><li>Click <b>Wait 3 days</b>, then make a <b>prediction</b>.</li><li>Unwrap the film <b>in the dark</b>.</li><li>Then test a <b>plain rock</b> the same way.</li>`}</ol>
  ${chipsHTML(chips)}
  <div class="stage"><div class="spot ${T1?'':'off'}" id="bqS"><div class="sky">${T1?'☀️':'☁️'}</div>${T1?'Sunny windowsill':'Windowsill<br><small>(too cloudy!)</small>'}</div>
-  <div style="text-align:center"><div class="pkg" id="bqP">${FILM(170,0)}<div class="wrap">BLACK PAPER</div><div class="rk">${ROCK(80,{label:'U'})}</div></div><div style="font-weight:800" id="bqL">Photographic film</div></div>
+  <div style="text-align:center"><div class="pkg" id="bqP">${FILMX(170)}<div class="wrap">BLACK PAPER</div><div class="rays" id="bqY"><span style="font-size:30px;font-weight:900;color:#f59e0b;text-shadow:0 0 6px #fde047">↘ ↓ ↙</span></div><div class="rk" id="bqK">${ROCK(80,{label:'U'})}</div><div class="beam" id="bqE"><span>↓</span><span>↓</span><span>↓</span></div></div><div style="font-weight:800" id="bqL">Photographic film</div></div>
   <div class="spot ${T1?'off':''}" id="bqD"><div class="sky">🗄️</div>Dark drawer</div></div>
  <div class="btns"><button class="go" id="bqW">🖤 Wrap in black paper</button><button class="go" id="bqR" disabled>🪨 Put the uranium rock on top</button><button class="go" id="bqT" disabled>⏳ Wait 3 days</button><button class="go" id="bqU" disabled>🎞️ Unwrap the film</button>${T1?'':'<button id="bqC" disabled>🪨 Test a plain rock</button>'}</div>
  <div id="bqQ"></div><div class="fb" id="bqF">👆 Start with step 1.</div></div>`;
@@ -408,14 +442,15 @@ function becq(mode){return function(w,api){
   if(placed)return;placed=true;$(spot).classList.add('on');$(spot).appendChild(P.parentNode);chipOn(w,T1?'s':'d');$('bqT').disabled=false;say('Click ⏳ Wait 3 days.');};
  $('bqS').onclick=()=>place(T1,'bqS');$('bqD').onclick=()=>place(!T1,'bqD');
  $('bqT').onclick=()=>{waited=true;chipOn(w,'t');$('bqT').disabled=true;
-  if(T1){$('bqU').disabled=false;say('3 days later... Unwrap the film!');return;}
-  $('bqQ').innerHTML=`<div class="pcard" style="margin:8px 0;border:3px solid #6d28d9;border-radius:14px;padding:10px;background:#faf5ff"><b>🤔 Predict:</b> No sunlight reached the drawer. Will the film be exposed (dark)?<div class="btns"><button class="pp" data-v="y">Yes, it will be dark</button><button class="pp" data-v="n">No, it will stay clear</button></div></div>`;
+  if(T1){$('bqY').classList.add('on');say('☀️ Sunlight hits the uranium rock...');
+   setTimeout(()=>{$('bqK').classList.add('glow');$('bqE').classList.add('on');say('☀️ Sunlight hits the rock... ⚡ and energy passes from the rock, through the black paper, into the film! (Becquerel’s idea.) 3 days later... Unwrap the film!');$('bqU').disabled=false;},1400);return;}
+  $('bqQ').innerHTML=`<div class="pcard" style="margin:8px 0;border:3px solid #6d28d9;border-radius:14px;padding:10px;background:#faf5ff"><b>🤔 Predict:</b> No sunlight reached the drawer. Will the film be exposed?<div class="btns"><button class="pp" data-v="y">Yes, it will be exposed</button><button class="pp" data-v="n">No, it will stay unexposed (clear)</button></div></div>`;
   w.querySelectorAll('.pp').forEach(b=>b.onclick=()=>{pred=b.dataset.v;chipOn(w,'p');w.querySelectorAll('.pp').forEach(x=>{x.disabled=true;x.style.opacity=x===b?1:.4;});$('bqU').disabled=false;say('Prediction saved. Now unwrap the film in the dark.');});};
- $('bqU').onclick=()=>{P.classList.remove('wrapped','rocked');P.querySelector('svg').outerHTML=FILM(170,.85);chipOn(w,'u');$('bqU').disabled=true;$('bqL').innerHTML='<b style="color:#b91c1c">The film is EXPOSED (dark)!</b>';
+ $('bqU').onclick=()=>{$('bqY').classList.remove('on');$('bqE').classList.remove('on');$('bqK').classList.remove('glow');P.classList.remove('wrapped','rocked');P.querySelector('svg').outerHTML=FILMX(170,ROCKSPOT);chipOn(w,'u');$('bqU').disabled=true;$('bqL').innerHTML='<b style="color:#b91c1c">The film is EXPOSED right where the rock sat!</b>';
   if(T1){say('🎉 The film was <b>exposed</b>, even though it was wrapped in black paper! Becquerel wondered: where did the film get its energy? Scroll down.','g');api.done();return;}
-  done1=true;say((pred==='y'?'✅ Your prediction was right! ':'😮 Surprise! ')+'The film was exposed AGAIN, with <b>no sunlight</b>. Now try a plain rock to compare.','g');$('bqC').disabled=false;};
+  done1=true;say((pred==='y'?'✅ Your prediction was right! ':'😮 Surprise! ')+'The film was exposed AGAIN, right under the rock, with <b>no sunlight</b>. The energy had to come from the rock itself! Now try a plain rock to compare.','g');$('bqC').disabled=false;};
  if(!T1)$('bqC').onclick=()=>{plain=true;chipOn(w,'c');$('bqC').disabled=true;
-  $('bqQ').innerHTML=`<div class="row" style="justify-content:center;gap:30px;margin:8px 0"><div style="text-align:center">${FILM(150,.85)}<br><b>Uranium rock</b><br>exposed ✅</div><div style="text-align:center">${FILM(150,0)}<br><b>Plain rock</b><br>still clear ❌</div></div>`;
+  $('bqQ').innerHTML=`<div class="row" style="justify-content:center;gap:30px;margin:8px 0"><div style="text-align:center">${FILMX(150,ROCKSPOT)}<br><b>Uranium rock</b><br>exposed ✅</div><div style="text-align:center">${FILMX(150)}<br><b>Plain rock</b><br>unexposed (clear) ❌</div></div>`;
   say('🎉 The plain rock did <b>nothing</b> to the film. Only the uranium did! Look at both films, then scroll down.','g');api.done();};
 };}
 
@@ -424,17 +459,18 @@ function dragonStory(w,api){
  w.innerHTML=`<div class="p31"><p style="font-size:18px">In a famous documentary, <i>Uranium: Twisting the Dragon's Tail</i>, every uranium atom is shown as a <b>dragon</b>. Watch what one uranium dragon does inside Becquerel's drawer.</p>
  <ol><li>Click <b>⏳ Wait...</b> and watch the uranium dragon.</li><li>Keep clicking <b>⏳ Keep waiting...</b> until the dragons stop changing.</li></ol>
  ${chipsHTML([['f','Dragon breathes fire'],['n','A NEW dragon appears'],['b','It ends as a brick']])}
- <div class="dsc" id="dgS"></div><div class="btns"><button class="go" id="dgW">⏳ Wait...</button></div><div class="fb" id="dgF">👆 Click Wait.</div></div>`;
+ <div class="dsc" id="dgS"></div><div id="dgC" style="text-align:center;font-weight:800;font-size:17px;margin-top:8px"></div><div class="btns"><button class="go" id="dgW">⏳ Wait...</button></div><div class="fb" id="dgF">👆 Click Wait.</div></div>`;
  const $=id=>w.querySelector('#'+id),S=$('dgS'),F=$('dgF');let k=0;
- const film=d=>`<div class="who">${FILM(130,d)}<br>Becquerel's film</div>`;
+ const film=d=>`<div class="who">${FILMX(130,ROCKSPOT,d)}<br>Becquerel's film</div>`;
  const scene=[
   ()=>`<div class="who">${DRAGON(190)}<br>Uranium dragon ${U238}</div>${film(0)}`,
   ()=>`<div class="who fireOn">${DRAGON(190,{fire:true})}<br>Uranium dragon breathes FIRE!</div>${film(.5)}`,
-  ()=>`<div class="who">${NEWDRAGON(150)}<br>A NEW dragon: Thorium ${TH234}</div>${film(.6)}`,
+  ()=>`<div class="who">${NEWDRAGON(150)}<br>A NEW dragon (a different, unstable atom)</div>${film(.6)}`,
   ()=>`<div class="who fireOn">${NEWDRAGON(150,{fire:true})}<br>The new dragon breathes fire too...</div>${film(.75)}<div class="who" style="font-size:15px;max-width:180px">...and so does the next dragon, and the next one (14 changes in all)!</div>`,
   ()=>`<div class="who">${BRICK(170)}<br>A BRICK: Lead ${PB206}<br><small>It never changes again.</small></div>${film(.9)}`];
- const msg=['👆 Click Wait.','🔥 The uranium dragon breathed fire onto the film! That fire is <b>radiation</b>.','🐉 The uranium dragon CHANGED into a different, smaller dragon: <b>thorium</b>. A new dragon is still unstable.','🔥 Each new dragon breathes fire and changes into another dragon...','🧱 Finally the last dragon changes into a <b>brick</b>: a stable lead atom. Bricks are boring. They never breathe fire and never change! Scroll down.'];
- const dr=()=>{S.innerHTML=scene[k]();F.innerHTML=msg[k];F.className='fb'+(k===4?' g':'');};
+ const msg=['👆 Click Wait.','🔥 The uranium dragon breathed fire onto the film! That fire is <b>radiation</b>.','🐉 The uranium dragon CHANGED into a <b>new dragon</b>: a different atom that is still unstable.','🔥 Each new dragon breathes fire and changes into another dragon...','🧱 Finally the last dragon changes into a <b>brick</b>: a stable lead atom. Bricks are boring. They never breathe fire and never change! Scroll down.'];
+ const CH=['🐉 Uranium dragon 🔥','🐲 new dragon 🔥','🐲 🐲 🐲 more new dragons 🔥','🧱 a stable brick'];
+ const dr=()=>{S.innerHTML=scene[k]();$('dgC').innerHTML=k?'What happened so far: '+CH.slice(0,k).join(' ➜ '):'';F.innerHTML=msg[k];F.className='fb'+(k===4?' g':'');};
  $('dgW').onclick=()=>{if(k>=4)return;k++;dr();$('dgW').textContent='⏳ Keep waiting...';if(k===1)chipOn(w,'f');if(k===2)chipOn(w,'n');if(k===4){chipOn(w,'b');$('dgW').disabled=true;api.done();}};
  dr();
 }
@@ -445,19 +481,19 @@ const KQ=[
  pk('The waste rock that held uranium was called...',['Pitchblende','Thorium','Black paper','Film']),
  pk('Who discovered radiation in 1896?',['Henri Becquerel','Marie Curie','Albert Einstein','Dmitri Mendeleev']),
  pk('Becquerel wrapped the film in black paper so that...',['no light could reach it','the rock stayed warm','the film stayed dry','the uranium could not move']),
- pk('In Test 1, the film was...',['exposed (dark)','clear','wet','melted']),
+ pk('In Test 1, the film was...',['exposed','unexposed (clear)','wet','melted']),
  pk('In Test 2, everything sat in a...',['dark drawer','sunny window','freezer','box of sand']),
  pk('Film will only develop if it gets...',['energy','water','air','salt']),
  pk('In Test 2, the energy did NOT come from...',['the sun','the uranium','the rock','inside the drawer']),
  pk('Where did the energy really come from?',['The uranium itself','The sunlight','The black paper','The drawer']),
- pk('A plain rock in the drawer left the film...',['clear','dark','burned','broken']),
+ pk('A plain rock in the drawer left the film...',['unexposed (clear)','exposed','burned','broken']),
  pk('The uranium in the drawer was an ___ isotope.',['unstable','stable','invisible','ordinary']),
- pk('U-238 decayed and changed into atoms of...',['thorium','silver','uranium','paper']),
+ pk('Film forms an image only where it is hit by...',['energy','water','air','paper']),
  pk('In the dragon analogy, a DRAGON is...',['an unstable, radioactive atom','a stable atom','radiation','a photographic film']),
  pk('In the dragon analogy, a BRICK is...',['a stable atom','an unstable atom','radiation','a uranium rock']),
  pk('In the dragon analogy, the FIRE is...',['radiation released during decay','a stable atom','a new dragon','sunlight']),
  pk('A NEW dragon is...',['a different unstable atom','a stable atom','radiation','the same atom']),
- pk('Which one will NEVER breathe fire again?',['A brick','A uranium dragon','A thorium dragon','A new dragon']),
+ pk('Which one will NEVER breathe fire again?',['A brick','A uranium dragon','A new dragon','A fire-breathing dragon']),
  pk('What developed Becquerel\'s film?',['Radiation from decaying uranium','Sunlight through the paper','Heat from the drawer','Light from a candle'])];
 
 window.ACT={unit:'3-1',part:1,title:'Discovery of Radiation',ver:'v1',key:'acp31-p1',
@@ -467,6 +503,8 @@ stages:[
 {name:'A Worthless Rock?',goal:'Repeat Becquerel’s first experiment and see what happens to the film.',steps:[
  {t:'info',title:'Uranium: worthless waste?',html:`<div class="row" style="align-items:center;gap:24px;justify-content:center"><div style="flex:1;min-width:280px;font-size:19px"><p>Long ago, miners dug for <b>silver</b>. They kept finding a heavy black rock called <b>“pitchblende.”</b> It held <b>uranium</b>.</p><p>Uranium was considered <b>worthless</b>, a waste product of mining silver. It was dumped in waste piles. 🗑️</p><p>Then, in <b>1896</b>, a French scientist named <b>Henri Becquerel</b> tried an experiment with it.</p></div><div style="text-align:center">${ROCK(170,{label:'U'})}<br><b>Uranium rock (pitchblende)</b></div></div>`},
  {t:'mc',title:'Why the waste pile?',q:'Why was uranium dumped in waste piles?',opts:['Miners thought it was worthless while they mined for silver.','It was too heavy to carry.','It was poisonous to touch.','It was more valuable than silver.']},
+ {t:'explore',title:'How does film work?',mount:filmLab},
+ {t:'mc',title:'Why the black paper?',q:'Becquerel wrapped his film in black paper. Why?',opts:['So no sunlight could reach the film. Only energy that gets THROUGH the paper can expose it.','To make the film warmer.','To make the image brighter.','So the rock would stick to it.']},
  {t:'explore',title:'Test 1: the sunny day',mount:becq(1)},
  {t:'cloze',intro:'Summarize Test 1 like Becquerel would.',text:`Becquerel wrapped photographic film in [[black paper|plastic|aluminum foil]], put a chunk of uranium on top, and left it in the sunlight. He <b>observed</b> that the film was [[exposed|clear|melted]]. He <b>wondered</b> where the film got its [[energy|water|color]]. He <b>concluded</b> that the uranium rock [[absorbed|blocked|created]] the sun’s energy and then transmitted it into the film.`}
 ]},
@@ -477,7 +515,7 @@ stages:[
 ]},
 {name:'Dragons & Bricks',goal:'Find out what really happened inside the drawer.',steps:[
  {t:'explore',title:'What actually happened?',mount:dragonStory},
- {t:'cloze',intro:'Now explain it like a scientist.',text:`The uranium in the drawer was an [[unstable isotope|stable isotope|ordinary rock]] of uranium. The atoms of uranium underwent radioactive [[decay|melting|freezing]] and changed into [[more|less]] stable atoms of [[thorium|silver|uranium]]. As the atoms decayed, they released [[radiation|sunlight|water]], which developed the film.`},
+ {t:'cloze',intro:'Now explain it like a scientist.',text:`The uranium in the drawer was an [[unstable isotope|stable isotope|ordinary rock]] of uranium. The atoms of uranium underwent radioactive [[decay|melting|freezing]] and changed into [[more|less]] stable atoms. As the atoms decayed, they released [[radiation|sunlight|water]], which exposed the film.`},
  {t:'info',title:'The Dragon Analogy',html:`<div class="anal"><div>${DRAGON(150)}<br>DRAGON</div><div>${BRICK(130)}<br>BRICK</div><div>${NEWDRAGON(120)}<br>NEW DRAGON</div><div>${FIRE(120)}<br>FIRE</div></div><p style="font-size:19px;text-align:center">Match each picture to what it stands for in the next step.</p>`},
  {t:'fields',title:'Complete the Dragon Analogy',q:'Pick what each part of the analogy stands for.',fields:[
   {label:'🐉 Dragon = an',ans:'unstable, radioactive atom',opts:['unstable, radioactive atom','stable atom','different unstable atom','radiation released during decay']},
@@ -488,12 +526,12 @@ stages:[
 ]},
 {name:'Review',goal:'Show what you know about the discovery of radiation.',steps:[
  {t:'sort',title:'Observed or Concluded?',scored:6,how:'Scientists OBSERVE what they see, then CONCLUDE what it means. Click a card, then a bin.',buckets:['👀 Becquerel OBSERVED','💡 Becquerel CONCLUDED'],
-  items:[['The film was dark after Test 1.',0,'He could SEE this.'],['The uranium absorbed the sun’s energy.',1,'This was his idea about what it meant.'],['The film was dark after Test 2.',0,'He could SEE this.'],['Sunlight has nothing to do with it.',1,'This is what he figured out.'],['It was a cloudy day.',0,'He could see the clouds.'],['The energy comes from the uranium itself.',1,'This is what he figured out.']]},
+  items:[['The film was exposed after Test 1.',0,'He could SEE this.'],['The uranium absorbed the sun’s energy.',1,'This was his idea about what it meant.'],['The film was exposed after Test 2.',0,'He could SEE this.'],['Sunlight has nothing to do with it.',1,'This is what he figured out.'],['It was a cloudy day.',0,'He could see the clouds.'],['The energy comes from the uranium itself.',1,'This is what he figured out.']]},
  {t:'sort',title:'Dragon or Brick?',scored:6,how:'Click a card, then a bin.',buckets:['🐉 DRAGON (unstable)','🧱 BRICK (stable)'],
-  items:[['Uranium-238',0,'Uranium is unstable. It decays.'],['Will undergo radioactive decay',0,'Only unstable atoms decay.'],['Breathes fire (releases radiation)',0,'Fire = radiation, released by dragons.'],['Lead-206 at the end of the chain',1,'It never changes again.'],['Will never change',1,'Stable atoms stay the same.'],['Thorium-234',0,'Thorium-234 is a new dragon: still unstable.']]},
+  items:[['Uranium-238',0,'Uranium is unstable. It decays.'],['Will undergo radioactive decay',0,'Only unstable atoms decay.'],['Breathes fire (releases radiation)',0,'Fire = radiation, released by dragons.'],['Lead-206 at the end of the chain',1,'It never changes again.'],['Will never change',1,'Stable atoms stay the same.'],['A new dragon',0,'A new dragon is a different atom that is still unstable.']]},
  {t:'mc',title:'Quick 1',q:'What made Becquerel realize uranium is different from a typical rock?',opts:['It exposed film in a dark drawer with no sunlight.','It was heavier than other rocks.','It glowed in the sunlight.','It melted the black paper.']},
  {t:'mc',title:'Quick 2',q:'What exposed the film in the dark drawer?',opts:['Radiation released as uranium atoms decayed','Sunlight stored in the black paper','Heat from the drawer','Light leaking through the paper']},
- {t:'mc',title:'Quick 3',q:'When a uranium-238 “dragon” decays, it...',opts:['changes into a different atom (thorium) and releases radiation','stays uranium forever','turns straight into a brick of silver','absorbs sunlight']},
+ {t:'mc',title:'Quick 3',q:'When a uranium-238 “dragon” decays, it...',opts:['changes into a different, more stable atom and releases radiation','stays uranium forever','turns straight into a brick of silver','absorbs sunlight']},
  {t:'mc',title:'Quick 4',q:'Which statement about bricks is TRUE?',opts:['A brick is a stable atom that will not decay.','A brick is radiation.','A brick is an unstable atom.','A brick breathes fire.']}
 ]}
 ]};
