@@ -4,6 +4,7 @@ Chemistry Explore & Practice activities, lab walkthroughs and teacher widgets, s
 
 - `2-1/` Atomic Structure activities
 - `2-2/` Mole activities
+- `3-1/` Radiation & Nuclear Decay activities
 - `labs/` Lab walkthroughs
 - `teacher/` Teacher animations and widgets
 
