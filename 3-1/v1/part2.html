@@ -386,7 +386,7 @@ const css=document.createElement('style');css.textContent=`
 function NUC(p,n,w=170){const tot=p+n;if(!tot)return `<svg viewBox="0 0 200 200" style="width:${w}px"><circle cx="100" cy="100" r="80" fill="none" stroke="#cbd5e1" stroke-width="3" stroke-dasharray="8 6"/><text x="100" y="106" text-anchor="middle" font-size="16" fill="#94a3b8" font-weight="700">empty nucleus</text></svg>`;
  const seq=[];let a=p,b=n;while(a||b){if(a&&(a>=b||!b)){seq.push(1);a--;}else{seq.push(0);b--;}}
  const r=tot>20?9:tot>8?13:18,gap=r*1.02;let s='';
- seq.forEach((isP,i)=>{const ang=i*2.39996,rad=gap*Math.sqrt(i)*1.05,x=100+rad*Math.cos(ang),y=100+rad*Math.sin(ang);
+ seq.forEach((isP,i)=>{const ang=i*2.39996,rad=(tot<=8?r*1.5:gap*1.05)*Math.sqrt(i),x=100+rad*Math.cos(ang),y=100+rad*Math.sin(ang);
   s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${isP?'#e63946':'#ffd23f'}" stroke="${isP?'#7f1d1d':'#a16207'}" stroke-width="2"/>`+(isP?`<text x="${x.toFixed(1)}" y="${(y+r*.38).toFixed(1)}" text-anchor="middle" font-size="${r*1.1}" font-weight="900" fill="#fff">+</text>`:`<text x="${x.toFixed(1)}" y="${(y+r*.38).toFixed(1)}" text-anchor="middle" font-size="${r*.9}" font-weight="900" fill="#a16207">o</text>`);});
  return `<svg viewBox="0 0 200 200" style="width:${w}px">${s}</svg>`;}
 const nm=(sym,name,mass)=>`${name}-${mass} <span class="sym">(${sym})</span>`;
