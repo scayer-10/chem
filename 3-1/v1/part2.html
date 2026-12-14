@@ -419,7 +419,7 @@ function builder(w,api){
 }
 
 /* ---------- Explore 2: band of stability ---------- */
-const cen=p=>p+0.006*p*p,wid=p=>1.5+0.05*p;
+const cen=p=>p+0.006*p*p,wid=p=>1.2+0.04*p;
 const DOTS=[['He','Helium',2,2,0],['O','Oxygen',8,8,0],['Ca','Calcium',20,20,0],['Fe','Iron',26,30,0],['Ag','Silver',47,60,0],['Au','Gold',79,118,0],['Pb','Lead',82,124,0],
  ['Sr','Strontium',38,52,1],['I','Iodine',53,78,1],['I','Iodine',53,57,-1],['Pb','Lead',82,108,-1]];
 function band(w,api){
@@ -427,7 +427,7 @@ function band(w,api){
  let poly='';for(let p=0;p<=86;p+=2)poly+=`${X(p)},${Y(cen(p)+wid(p))} `;for(let p=86;p>=0;p-=2)poly+=`${X(p)},${Y(Math.max(0,cen(p)-wid(p)))} `;
  let grid='';for(let p=0;p<=90;p+=10)grid+=`<line x1="${X(p)}" y1="${Y(0)}" x2="${X(p)}" y2="${Y(135)}" stroke="#e2e8f0"/><text x="${X(p)}" y="${Y(0)+20}" text-anchor="middle" font-size="13">${p}</text>`;
  for(let n=0;n<=130;n+=20)grid+=`<line x1="${X(0)}" y1="${Y(n)}" x2="${X(90)}" y2="${Y(n)}" stroke="#e2e8f0"/><text x="${X(0)-8}" y="${Y(n)+4}" text-anchor="end" font-size="13">${n}</text>`;
- const dots=DOTS.map((d,i)=>`<g class="dot" data-i="${i}"><circle cx="${X(d[2])}" cy="${Y(d[3])}" r="9" fill="#475569" stroke="#fff" stroke-width="2"/><circle cx="${X(d[2])}" cy="${Y(d[3])}" r="12" fill="transparent"/></g>`).join('');
+ const dots=DOTS.map((d,i)=>`<g class="dot" data-i="${i}"><circle cx="${X(d[2])}" cy="${Y(d[3])}" r="6" fill="#475569" stroke="#fff" stroke-width="1"/><circle cx="${X(d[2])}" cy="${Y(d[3])}" r="12" fill="transparent"/></g>`).join('');
  w.innerHTML=`<div class="p32"><p style="font-size:18px">Scientists plotted every known nucleus on a graph: <b>neutrons</b> (up) vs. <b>protons</b> (across). The stable ones all fall in one green stripe: the <b>“Band of Stability.”</b></p>
  <ol><li>Click <b>every gray dot</b> on the graph.</li><li>Read its n<sup>o</sup>:p<sup>+</sup> and look where it sits: <b>ON</b>, <b>ABOVE</b>, or <b>BELOW</b> the band.</li></ol>
  ${chipsHTML([['on','Click 7 dots ON the band'],['ab','Click 2 dots ABOVE'],['be','Click 2 dots BELOW']])}
@@ -444,8 +444,8 @@ function band(w,api){
  w.querySelectorAll('.dot').forEach(g=>g.onclick=()=>{const i=+g.dataset.i,d=DOTS[i];const mass=d[2]+d[3];
   const where=d[4]===0?'<b style="color:#15803d">ON the band → STABLE (Boring Brick)</b>':d[4]>0?'<b style="color:#b91c1c">ABOVE the band → too MANY neutrons → UNSTABLE (Dragon)</b>':'<b style="color:#b91c1c">BELOW the band → NOT ENOUGH neutrons → UNSTABLE (Dragon)</b>';
   $('bdC').innerHTML=`<div style="text-align:center">${nsym(mass,d[2],d[0],'',54)}<br>${nm(d[0],d[1],mass)}</div><div><div class="ratio">${d[3]} n<sup>o</sup> : ${d[2]} p<sup>+</sup></div>${where}</div><div>${d[4]===0?BRICK(100):DRAGON(110)}</div>`;
-  const c=g.querySelector('circle');c.setAttribute('fill',d[4]===0?'#a8402e':'#d62828');c.setAttribute('r','10');
-  if(d[4]!==0){c.setAttribute('stroke','#ffd23f');c.setAttribute('stroke-width','4');}
+  const c=g.querySelector('circle');c.setAttribute('fill',d[4]===0?'#a8402e':'#d62828');c.setAttribute('r','6');
+  if(d[4]!==0){c.setAttribute('r','4.5');c.setAttribute('stroke','none');}
   if(!seen.has(i)){seen.add(i);const k=d[4]===0?'on':d[4]>0?'ab':'be';cnt[k]++;if((k==='on'&&cnt.on===7)||(k==='ab'&&cnt.ab===2)||(k==='be'&&cnt.be===2))chipOn(w,k);}
   if(seen.size===DOTS.length){$('bdF').className='fb g';$('bdF').innerHTML='🎉 You checked every dot! Notice: small stable atoms sit right on the 1:1 line, but big stable atoms need MORE neutrons (about 1.5:1). Scroll down.';api.done();}
   else $('bdF').innerHTML=`${seen.size} of ${DOTS.length} dots checked.`;});
@@ -453,28 +453,33 @@ function band(w,api){
 
 /* ---------- Explore 3: try to stop a dragon ---------- */
 function stopIt(w,api){
- w.innerHTML=`<div class="p32"><p style="font-size:18px">This <b>Carbon-14</b> nucleus is unstable (8 n<sup>o</sup> : 6 p<sup>+</sup>). Can humans stop it from changing?</p>
- <ol><li>Try <b>all three</b> ways to stop the dragon.</li><li>Then click <b>⏳ Just wait</b>.</li></ol>
- ${chipsHTML([['c','Freeze it'],['h','Heat it'],['l','Lock it in lead'],['w','Wait']])}
+ const T=[['c','❄️','Freezer','Freeze it at −200 °C','#dbeafe'],['h','🔥','Oven','Bake it at 1000 °C','#fee2e2'],['l','📦','Lead box','Lock it in a thick lead box','#cbd5e1']];
+ w.innerHTML=`<div class="p32"><p style="font-size:18px">This <b>Carbon-14</b> dragon is unstable (8 n<sup>o</sup> : 6 p<sup>+</sup>). Can humans STOP it from going through radioactive decay?</p>
+ <ol><li>Put a Carbon-14 dragon in the <b>freezer</b> and watch.</li><li>Put one in the <b>oven</b> and watch.</li><li>Put one in a <b>lead box</b> and watch.</li><li>Then decide what you can conclude.</li></ol>
+ ${chipsHTML([['c','Freezer'],['h','Oven'],['l','Lead box'],['q','Conclusion']])}
  <div class="lab" id="stL"></div>
- <div class="btns"><button id="stC">❄️ Freeze it</button><button id="stH">🔥 Heat it</button><button id="stB">📦 Lock it in a lead box</button><button class="go" id="stW" disabled>⏳ Just wait</button></div>
- <div class="fb" id="stF">👆 Try to stop the dragon.</div></div>`;
- const $=id=>w.querySelector('#'+id),L=$('stL'),F=$('stF');const tried=new Set();
- const sc=(extra='')=>`<div style="text-align:center">${DRAGON(170)}<br><b>Carbon-14</b> ${nsym(14,6,'C','',44)}</div><div style="text-align:center">${NUC(6,8,130)}<br>8 n<sup>o</sup> : 6 p<sup>+</sup></div>${extra}`;
- L.innerHTML=sc();
- const tryIt=(k,emoji,txt)=>{tried.add(k);chipOn(w,k);L.innerHTML=sc(`<div style="font-size:54px">${emoji}</div>`);L.classList.add('shake');setTimeout(()=>L.classList.remove('shake'),400);
-  F.className='fb r';F.innerHTML=`${txt} <b>Nope!</b> The nucleus is still unstable. ${tried.size<3?'Try another way.':'Nothing worked. Click ⏳ Just wait.'}`;if(tried.size===3)$('stW').disabled=false;};
- $('stC').onclick=()=>tryIt('c','❄️','You froze it to −200 °C.');
- $('stH').onclick=()=>tryIt('h','🔥','You heated it to 1000 °C.');
- $('stB').onclick=()=>tryIt('l','📦','You locked it in a thick lead box.');
- $('stW').onclick=()=>{chipOn(w,'w');$('stW').disabled=true;['stC','stH','stB'].forEach(i=>$(i).disabled=true);
-  L.innerHTML=`<div style="text-align:center" class="fireOn">${DRAGON(150,{fire:true})}<br>It decays on its own...</div><div style="font-size:40px">➜</div><div style="text-align:center">${BRICK(130)}<br><b>Nitrogen-14</b> ${nsym(14,7,'N','',44)}</div><div style="text-align:center">${NUC(7,7,120)}<br>7 n<sup>o</sup> : 7 p<sup>+</sup> (1 : 1!)</div>`;
-  F.className='fb g';F.innerHTML='🎉 The dragon <b>changed on its own</b> and spit out <b>radiation</b> 🔥. The new atom (the <b>daughter</b>) is Nitrogen-14: a 1:1 Boring Brick. Scroll down.';api.done();};
+ <div class="btns">${T.map(t=>`<button data-t="${t[0]}">${t[1]} ${t[3]}</button>`).join('')}</div>
+ <div id="stQ"></div><div class="fb" id="stF">👆 Pick a test.</div></div>`;
+ const $=id=>w.querySelector('#'+id),L=$('stL'),F=$('stF');const tried=new Set();let busy=false;
+ const start=()=>`<div style="text-align:center">${DRAGON(170)}<br><b>Carbon-14</b> ${nsym(14,6,'C','',44)}<br>8 n° : 6 p⁺ (unstable)</div>`;
+ L.innerHTML=start();
+ w.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{if(busy)return;const t=T.find(x=>x[0]===b.dataset.t);busy=true;
+  w.querySelectorAll('[data-t]').forEach(x=>x.disabled=true);
+  L.innerHTML=`<div style="text-align:center;border:5px solid #14213d;border-radius:18px;background:${t[4]};padding:10px 18px"><div style="font-size:40px">${t[1]}</div>${DRAGON(150)}<br><b>${t[2]}</b></div><div style="font-size:22px;font-weight:900" id="stW">⏳ waiting...</div>`;
+  F.className='fb';F.innerHTML=`${t[1]} The Carbon-14 dragon is in the <b>${t[2].toLowerCase()}</b>. Watch...`;
+  setTimeout(()=>{L.innerHTML=`<div style="text-align:center;border:5px solid #14213d;border-radius:18px;background:${t[4]};padding:10px 18px" class="fireOn"><div style="font-size:40px">${t[1]}</div>${DRAGON(150,{fire:true})}<br><b>${t[2]}</b></div><div style="font-size:40px">➜</div><div style="text-align:center">${BRICK(130)}<br><b>Nitrogen-14</b> ${nsym(14,7,'N','',44)}<br>7 n° : 7 p⁺ (stable)</div>`;
+   tried.add(t[0]);chipOn(w,t[0]);busy=false;
+   w.querySelectorAll('[data-t]').forEach(x=>{x.disabled=tried.has(x.dataset.t);});
+   F.className='fb r';F.innerHTML=`😮 It STILL decayed in the ${t[2].toLowerCase()}! It spit out radiation 🔥 and became a stable daughter atom. ${tried.size<3?'Try another test.':''}`;
+   if(tried.size===3){$('stQ').innerHTML=`<div class="card2" style="flex-direction:column;gap:6px"><b>What can you conclude?</b><div class="btns"><button data-c="1">We can't stop it. Cooling it, heating it, or surrounding it with lead does nothing. Radioactive decay is NATURAL.</button><button data-c="0">Cold slows it down, so a freezer would stop it eventually.</button><button data-c="0">A lead box stops the decay.</button></div></div>`;
+    w.querySelectorAll('[data-c]').forEach(c=>c.onclick=()=>{if(c.dataset.c!=='1'){c.style.background='#fecaca';F.className='fb r';F.innerHTML='Look at your three tests again. Did ANY of them stop the dragon?';return;}
+     c.style.background='#bbf7d0';w.querySelectorAll('[data-c]').forEach(x=>x.disabled=true);chipOn(w,'q');F.className='fb g';F.innerHTML='🎉 Right! You can’t cool it, heat it, or even surround it with lead. Radioactive decay is a <b>natural process</b>. It happens no matter what humans do. Scroll down.';api.done();});}
+  },1800);});
 }
 
 const KQ=[
  pk('A STABLE nucleus has a n°:p⁺ ratio close to...',['1 : 1','3 : 1','1 : 3','0 : 1']),
- pk('Large stable atoms have a ratio closer to...',['1.5 : 1','1 : 1.5','3 : 1','0 : 1']),
+ pk('Large stable atoms have a ratio closer to...',['1.5 : 1','3 : 1','0 : 1','5 : 1']),
  pk('Stable atoms are called "Boring..."',['Bricks','Dragons','Blocks','Rocks']),
  pk('Helium-4 has a n°:p⁺ ratio of...',['2 : 2','4 : 2','2 : 4','4 : 4']),
  pk('Oxygen-16 has a n°:p⁺ ratio of...',['8 : 8','16 : 8','8 : 16','16 : 16']),
@@ -518,6 +523,9 @@ stages:[
  {t:'game',id:'w2',name:'Dragon Hunt',kind:'whack',target:'🐉 Click only the DRAGONS (unstable nuclei)!',items:WH,every:850,stay:3200,secs:35,goal:8,how:'Click every unstable nucleus before it hides. Leave the bricks alone!'}
 ]},
 {name:'Nuclear Decay',goal:'Find out what an unstable nucleus does, and whether we can stop it.',steps:[
+ {t:'info',title:'What is radioactive decay?',html:`<div class="row" style="align-items:center;gap:18px;justify-content:center;font-size:19px"><div style="text-align:center">${DRAGON(150)}<br><b>Unstable atom</b><br>(dragon)</div><div style="font-size:40px">➜</div><div style="text-align:center">${FIRE(110)}<br><b>RADIATION</b><br>(the fire it spits out)</div><div style="font-size:40px">+</div><div style="text-align:center">${BRICK(130)}<br><b>DAUGHTER atom</b><br>(more stable)</div></div>
+ <div style="font-size:19px;max-width:900px;margin:10px auto"><p>An unstable nucleus does not stay the same. It goes through <b>RADIOACTIVE DECAY</b> (also called <b>nuclear decay</b>): a <b>change</b> in its nucleus that makes it more stable, closer to a 1 : 1 ratio and closer to the Band of Stability.</p><ul><li>The particles and/or energy it “spits out” are called <b>RADIATION</b> (the dragon's fire 🔥).</li><li>The new, more stable atom it becomes is called the <b>DAUGHTER atom</b> (the brick 🧱).</li></ul></div>`},
+ {t:'mc',title:'Vocabulary check',q:'In the dragon picture, the brick that is left after the dragon spits out fire is the...',opts:['daughter atom','radiation','band of stability','unstable atom']},
  {t:'explore',title:'Can you stop a dragon?',mount:stopIt},
  {t:'cloze',intro:'Write the definition like a scientist.',text:`NUCLEAR (RADIOACTIVE) DECAY is the “[[change|freezing|mixing]]” that an UNSTABLE nucleus undergoes to become more stable. Unstable nuclei will [[ALWAYS|NEVER|sometimes]] undergo radioactive decay and become more stable [[daughter|parent|brick-shaped]] atoms. This is a [[natural|man-made]] process, and humans can't do anything to [[stop|speed up]] it from happening! The change involves “spitting out” subatomic particles and/or energy, called [[RADIATION|bricks|daughters]].`},
  {t:'info',title:'Helpful or harmful?',html:`<div class="row" style="align-items:center;gap:24px;justify-content:center"><div style="flex:1;min-width:280px;font-size:19px"><p>Sometimes radiation is <b style="color:#15803d">HELPFUL</b> to humans, and sometimes it is <b style="color:#b91c1c">HARMFUL</b>.</p><p><b>Helpful: the medical field.</b> Doctors can inject radioactive atoms into a patient. The atoms decay inside the body, and the radiation they release can:</p><ul><li>kill unwanted <b>tumor</b> cells, AND</li><li>collect in certain spots in the body, so doctors can pinpoint their <b>location</b> and take <b>scans</b> (images).</li></ul></div><div style="text-align:center;font-size:90px">🏥</div></div>`},
@@ -530,7 +538,7 @@ stages:[
   items:[['Carbon-12<br>6 n° : 6 p⁺',0,'6:6 is 1:1. Stable.'],['Hydrogen-3<br>2 n° : 1 p⁺',1,'2:1 is not 1:1. Unstable.'],['Neon-20<br>10 n° : 10 p⁺',0,'10:10 is 1:1. Stable.'],['A dot BELOW the band',1,'Below the band = not enough neutrons = unstable.'],['Lead-206, ON the band',0,'ON the band = stable.'],['Strontium-90, ABOVE the band',1,'Above the band = too many neutrons = unstable.']]},
  {t:'mc',title:'Quick 1',q:'Why does an unstable nucleus decay?',opts:['To get closer to a 1:1 ratio and the Band of Stability','To get farther from the band','Because a scientist heats it','To make more neutrons than protons']},
  {t:'mc',title:'Quick 2',q:'Which statement about radioactive decay is TRUE?',opts:['It is natural and cannot be stopped.','It only happens in a lab.','Freezing an atom stops it.','Stable atoms decay the fastest.']},
- {t:'mc',title:'Quick 3',q:'Silver-107 has 60 n° : 47 p⁺ and sits ON the band. Silver-107 is...',opts:['stable, because larger atoms need more neutrons than protons','unstable, because 60:47 is not exactly 1:1','radiation','a daughter that is still a dragon']}
+ {t:'mc',title:'Quick 3',q:'Silver-107 is STABLE, even though it has 60 n° : 47 p⁺ (not 1:1). This is because...',opts:['it is a larger atom, so a stable nucleus can have up to about a 1.5 : 1 ratio','it has more protons than neutrons','all atoms are stable','it is a dragon that already decayed']}
 ]}
 ]};
 })();
