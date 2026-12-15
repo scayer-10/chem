@@ -345,6 +345,13 @@ const css=document.createElement('style');css.textContent=`
 .strip41 figure{margin:0;text-align:center;font-weight:900}
 .badge41{display:inline-block;margin-top:4px;background:#14213d;color:#fff;border-radius:999px;padding:2px 12px;font-size:20px;font-weight:900}
 .hint41{background:#fff4c2;border:3px solid #14213d;border-radius:12px;padding:8px 12px;font-weight:800;font-size:18px;margin:8px 0}
+.zm41{position:absolute;left:2px;bottom:2px;z-index:6;width:24px;height:24px;opacity:.9;border-radius:50%;border:2px solid #14213d;background:#fff;font-size:12px;line-height:1;padding:0;cursor:zoom-in;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.zm41:hover{background:#ffd23f}
+img.c41.zz41{cursor:zoom-in}
+.big41{position:fixed;inset:0;background:rgba(20,33,61,.65);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:2147483000;cursor:zoom-out}
+.big41 img{background:#fff;border:4px solid #14213d;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:big41 .18s ease-out}
+.big41 .bt{margin-top:10px;color:#fff;font:800 17px Nunito}
+@keyframes big41{from{transform:scale(.5);opacity:.3}to{transform:none;opacity:1}}
 .steps41{margin:4px 0 8px 22px;font-size:18px;font-weight:700}.steps41 li{margin:2px 0}
 `;document.head.appendChild(css);
 
@@ -362,7 +369,7 @@ function matHTML(o){o=o||{};const k=o.scale||1,cw=Math.round(CW*k);
       const s=at(p,gr);if(!s){g+='<div></div>';return;}
       const cl=['mc'];if(D[s][4]==='SM'&&o.shade!==false)cl.push('sm');if(ZZ[s]&&o.zz!==false)cl.push(ZZ[s]);if(o.hot&&o.hot.includes(s))cl.push('hot');
       let inner='';
-      if(fill.includes(s))inner=cardImg(s,SC*k);
+      if(fill.includes(s))inner=cardImg(s,SC*k)+`<button class="zm41" type="button" data-zs="${s}" title="Enlarge this card" aria-label="Enlarge this card">🔍</button>`;
       else if(o.covers!==false&&MISSING.includes(s)&&o.fill==='all')inner=covHTML(s==='Mg'?'b':'r',Math.round(Math.min(cw,RH[p]*k)*.8));
       if(o.q&&o.q.includes(s))inner=`<div style="font:900 ${Math.round(48*k)}px Nunito;color:#f59e0b">?</div>`;
       const lab=(o.labels===true||(Array.isArray(o.labels)&&o.labels.includes(s)))?`<span class="lab">${s}</span>`:'';
@@ -395,7 +402,19 @@ function modelSVG(shells,o){o=o||{};const n=shells.length,R=34+n*30,W=2*R+20,c=W
   s+=`<circle cx="${c}" cy="${c}" r="20" fill="#eee" stroke="#555" stroke-width="${bw}"/><text x="${c}" y="${c+6}" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="17">p<tspan dy="-7" font-size="12">+</tspan></text>`;
   return s+'</svg>';}
 
-window.PT41={D,NAME,GROUPS,MISSING,ALL,at,SC,CW,RH,cardImg,covHTML,matHTML,dragify,modelSVG,
+
+/* click-to-enlarge: plain cards enlarge on click; cards that already do something on click get a 🔍 button (mat) or double-click */
+function bigCard(sym){if(document.querySelector('.big41'))return;const w=Math.min(window.innerWidth*.9,window.innerHeight*.8,Math.round(window.CARDW[sym]*2.6));
+  const o=document.createElement('div');o.className='big41';o.innerHTML=`<img alt="enlarged atom model card" src="${window.CARDIMG[sym]}" style="width:${Math.round(w)}px"><div class="bt">Click anywhere to shrink it back</div>`;
+  const close=()=>{o.remove();document.removeEventListener('keydown',esc,true);};const esc=e=>{if(e.key==='Escape'){e.stopPropagation();close();}};
+  o.addEventListener('click',e=>{e.stopPropagation();close();});document.addEventListener('keydown',esc,true);document.body.appendChild(o);}
+const BUSY='.drag41,.pickable,.vs41,.zoom41,.big41,.board41,#mt41,[data-z],.chip,.chips,.bucket,.game,.prompt,.opts,button,a,label';
+document.addEventListener('click',e=>{const z=e.target.closest&&e.target.closest('.zm41');
+  if(z){e.preventDefault();e.stopPropagation();bigCard(z.dataset.zs);return;}
+  const im=e.target.closest&&e.target.closest('img.c41');if(!im||im.closest(BUSY))return;e.preventDefault();e.stopPropagation();bigCard(im.dataset.s);},true);
+document.addEventListener('dblclick',e=>{const im=e.target.closest&&e.target.closest('img.c41');if(!im||im.closest('.board41,.big41,.zoom41,.game'))return;e.preventDefault();e.stopPropagation();bigCard(im.dataset.s);},true);
+document.addEventListener('pointerover',e=>{const im=e.target.closest&&e.target.closest('img.c41');if(im&&!im.closest(BUSY))im.classList.add('zz41');},true);
+window.PT41={D,NAME,GROUPS,MISSING,ALL,at,SC,CW,RH,cardImg,covHTML,matHTML,dragify,modelSVG,bigCard,
   name:s=>`${NAME[s]} (<span class="sym">${s}</span>)`};
 })();
 </script>
@@ -522,6 +541,7 @@ window.ACT={
   ['nucleus','núcleo','原子核'],['pull','atracción','拉力'],['block','bloquear','阻挡'],['period','período','周期'],['group','grupo','族'],['trend','tendencia','趋势'],['ones place','lugar de las unidades','个位']]),
  intro:`<p>You have probably noticed that some dots on the cards are <b>black</b> and some are <b style="color:#1e6fe0">blue</b>, <b style="color:#2e9e44">green</b> or <b style="color:#e53935">red</b>. Today you find out why! 🔵🟢🔴</p>
   <p>You will count <b>core</b> and <b>valence</b> electrons on every card and discover which atoms are <b>happy</b> (stable).</p>
+  <p>🔍 <b>Click any card to enlarge it</b> and see the details. Click again to shrink it. (On the mat, click the 🔍 button. Cards you drag: double-click.)</p>
   <p>⏱ About 30 minutes. 📄 Keep your <b>Notes to Self</b> page and your periodic table nearby.</p>`,
  stages:[
  {name:'Core vs Valence',goal:'Tell core electrons from valence electrons and see how core electrons shield.',steps:[
