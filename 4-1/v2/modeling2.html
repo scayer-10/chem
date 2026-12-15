@@ -445,6 +445,7 @@ const css=document.createElement('style');css.textContent=`
 .zoom41{position:fixed;inset:0;background:rgba(20,33,61,.6);display:flex;align-items:center;justify-content:center;z-index:9000}
 .zoom41 .zb{background:#fff;border:4px solid #14213d;border-radius:18px;padding:16px;text-align:center;max-width:560px}
 .zoom41 .nb{font:900 28px Nunito;width:64px;height:64px;margin:4px;border-radius:14px}
+.mat41 .mc .lvin41{position:absolute;right:3px;top:3px;z-index:4;width:40px;height:36px;font:900 22px Nunito;text-align:center;border:3px solid #14213d;border-radius:8px;background:#fffbe6}.mat41 .mc .lvin41.ok{border-color:#2e9e44;background:#dff5e3}.mat41 .mc .lvin41.bad{border-color:#e53935;background:#fdecea}
 .mat41 .mc .ringb{position:absolute;right:3px;top:3px;z-index:3;background:#14213d;color:#fff;border-radius:999px;min-width:30px;height:30px;font:900 19px Nunito;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px #ffd23f}
 .ord41{display:flex;gap:26px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
 .ord41 .slots{display:flex;flex-direction:column;gap:6px}
@@ -469,7 +470,19 @@ const css=document.createElement('style');css.textContent=`
 .hb41 .giv{color:#555}
 .lineup41{display:flex;gap:6px;align-items:flex-end;justify-content:center;flex-wrap:wrap;margin:8px 0}
 .lineup41 figure{margin:0;text-align:center;font:800 13px Nunito}
-.strip41img{max-width:100%;border-radius:6px}
+.strip41img{height:150px;width:auto;border-radius:6px;flex:none}.striprow41{display:flex;gap:0;overflow-x:auto;padding-bottom:6px;border:2px solid #14213d;border-radius:8px;background:#fff}
+.tl41{border:3px solid #14213d;border-radius:12px;background:#fff;padding:8px 14px;margin:8px 0}.tl41 .tlh{font-weight:900;font-size:17px}.tl41 ol{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.tl41 li{font-size:18px;font-weight:700;padding:4px 10px;border-radius:8px;color:#6b7280;border:2px solid transparent}.tl41 li.cur{color:#14213d;background:#fff4c2;border-color:#f59e0b;font-size:20px}.tl41 li.done{color:#2e9e44}.tl41 li.done .tx{text-decoration:line-through}
+.nt41{background:#e53935;color:#fff;border-radius:6px;padding:0 8px;display:inline-block;animation:nt41 .6s ease-in-out 3}@keyframes nt41{50%{transform:scale(1.15)}}
+.tc41 li{font-size:15px;padding:1px 10px}.tc41 li.cur{font-size:20px;padding:4px 10px}.tc41 .more{color:#2e9e44;font-weight:800;font-size:14px;margin-left:10px}
+.rows41{display:flex;gap:14px;align-items:flex-start;justify-content:center;flex-wrap:wrap}.rows41 .mdl{text-align:center}.rows41 .mdl .who{font:900 24px Nunito;margin:4px 0}
+.rows41 svg .hit{cursor:pointer}.rows41 svg .hit:hover+.ringv,.rows41 svg .ringv.hov{stroke:#f59e0b!important}
+.ptb41{display:grid;grid-template-columns:28px repeat(18,41px);grid-auto-rows:46px;gap:2px;margin:6px auto;width:max-content}
+.ptb41 .pl{font:900 16px Nunito;display:flex;align-items:center;justify-content:center;color:#14213d}.ptb41 .gl{font:900 12px Nunito;display:flex;align-items:flex-end;justify-content:center;line-height:1}
+.ptb41 .bx{border:2px solid #14213d;border-radius:5px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;line-height:1}
+.ptb41 .bx .zn{font:700 11px Nunito;color:#555}.ptb41 .bx .sy{font:700 19px Georgia,serif}.ptb41 .bx.mid{background:#d3d3d3;cursor:default;opacity:.7}.ptb41 .bx:hover:not(.mid){background:#fff4c2}
+.ptb41 .bx.done{background:#dff3ff}.ptb41 .bx.lit{background:#ffe6b8;box-shadow:0 0 0 3px #ff8c00}.ptb41 .bx.cur{background:#ffd23f;box-shadow:0 0 0 4px #f59e0b}.ptb41 .bx.bad{background:#fdecea;box-shadow:0 0 0 3px #e53935}
+.ptb41 .em{border:2px dashed transparent;border-radius:5px;cursor:pointer}.ptb41 .em.bad{border-color:#e53935;background:#fdecea}
 `;document.head.appendChild(css);
 
 function zoomBox(html){const z=document.createElement('div');z.className='zoom41';z.innerHTML=`<div class="zb">${html}</div>`;document.body.appendChild(z);return z;}
@@ -477,28 +490,32 @@ const chip=(w,k,t)=>{const c=w.querySelector(`[data-c="${k}"]`);if(c&&!c.dataset
 
 /* ---------- Stage 1: count the energy levels on EVERY card ---------- */
 function mountCount(w,api){
-  w.innerHTML=`<ol class="steps41"><li>Click a card. It zooms in.</li><li>Count its <b>energy levels</b> and click the number.</li><li>Do it for <b>every</b> card. Watch the numbers fill the mat!</li></ol>`+
+  w.innerHTML=`<ol class="steps41"><li>Count the <b>energy levels</b> on each card. (🔍 enlarges a card.)</li><li>Type the number in the box on the card. Press <b>Tab</b> to jump to the next box.</li><li>A box turns <b style="color:#2e9e44">green</b> when it is right. Fill in <b>every</b> card!</li></ol>`+
    chipsHTML([1,2,3,4].map(p=>['p'+p,`Period ${p} counted (0/${ALL.filter(s=>D[s][1]===p).length})`]))+
-   `<div class="mat41wrap">${matHTML({fill:'all',covers:false,cls:'pickable'})}</div><div class="fb"></div>`;
+   `<div class="mat41wrap">${matHTML({fill:'all',covers:false})}</div><div class="fb"></div>`;
   const got=new Set(),fb=w.querySelector('.fb');
   const upd=()=>{[1,2,3,4].forEach(p=>{const all=ALL.filter(s=>D[s][1]===p),n=all.filter(s=>got.has(s)).length;chip(w,'p'+p,`Period ${p} counted (${n}/${all.length})`);if(n===all.length)chipOn(w,'p'+p);});
     if(got.size===ALL.length){fb.className='fb g';fb.innerHTML='🎉 Every card is counted! Look at the numbers <b>across each row</b> and <b>down each column</b>. What do you notice? Then scroll down.';api.done();}};
-  w.querySelectorAll('.mc').forEach(c=>{c.onclick=()=>{const s=c.dataset.s;if(got.has(s))return;const n=D[s][3].length;
-    const z=zoomBox(`${cardImg(s,1.7)}<div style="font:900 21px Nunito;margin:8px 0">How many energy levels does this atom have?</div>
-      <div>${[1,2,3,4].map(k=>`<button class="nb" data-k="${k}"${TEST&&k===n?' data-ok="1"':''}>${k}</button>`).join('')}</div><div class="zm" style="min-height:26px;font-weight:800;color:#c62828"></div><button class="x" style="margin-top:6px">Close ✕</button>`);
-    z.onclick=e=>{if(e.target===z||e.target.classList.contains('x'))z.remove();};
-    z.querySelectorAll('.nb').forEach(b=>b.onclick=()=>{if(+b.dataset.k!==n){z.querySelector('.zm').textContent='Count again. Put your finger on the nucleus and move OUT, one energy level at a time. (Labels say 1st, 2nd, 3rd…)';return;}
-      z.remove();got.add(s);c.insertAdjacentHTML('beforeend',`<span class="ringb">${n}</span>`);fb.className='fb g';fb.textContent=`${got.size} of ${ALL.length} cards counted.`;upd();});};});
+  w.querySelectorAll('.mc').forEach(c=>{const s=c.dataset.s,n=D[s][3].length;
+    c.insertAdjacentHTML('beforeend',`<input class="lvin41" inputmode="numeric" maxlength="1" aria-label="energy levels" ${TEST?`data-ans="${n}"`:''}>`);
+    c.querySelectorAll('.zm41').forEach(b=>b.tabIndex=-1);const inp=c.querySelector('.lvin41');
+    inp.oninput=()=>{const v=inp.value.trim();inp.classList.remove('ok','bad');if(!v){got.delete(s);upd();return;}
+      if(+v===n){inp.classList.add('ok');got.add(s);const all=[...w.querySelectorAll('.lvin41')],nx=all.slice(all.indexOf(inp)+1).find(x=>!x.classList.contains('ok'));if(nx)nx.focus();fb.className='fb g';fb.textContent=`${got.size} of ${ALL.length} cards counted.`;}
+      else{inp.classList.add('bad');got.delete(s);fb.className='fb r';fb.textContent='Count again. Start at the nucleus and move OUT, one energy level at a time (1st, 2nd, 3rd…).';}
+      upd();};});
 }
 
+const taskList=(items)=>`<div class="tl41"><div class="tlh">📋 Your ${items.length} tasks (they all happen right here):</div><ol>${items.map((t,i)=>`<li data-i="${i}"><span class="bx">⬜</span> <span class="tx">${t}</span></li>`).join('')}</ol></div>`;
+const taskMark=(w,ti)=>w.querySelectorAll('.tl41 li').forEach((li,i)=>{li.className=i<ti?'done':i===ti?'cur':'';li.querySelector('.bx').textContent=i<ti?'✅':i===ti?'👉':'⬜';});
 /* ---------- Stage 1: put a Group in order (prove: more energy levels going DOWN) ---------- */
 function orderMount(rounds){return (w,api)=>{let ri=0;
   w.innerHTML=`<ol class="steps41"><li>Drag each card into a box (or click a card, then click a box).</li><li>Put the card with the <b>FEWEST energy levels on TOP</b>.</li><li>Click <b>Check</b>.</li></ol>`+
-    chipsHTML(rounds.map((r,i)=>['r'+i,`Group ${r.g} in order`]))+`<div class="hint41" id="ob41"></div><div class="ord41"><div class="slots" id="os41"></div><div class="tray41" id="ot41" style="width:280px;flex-direction:column"></div></div>
+    (rounds.length>1?taskList(rounds.map(r=>`Line up <b>Group ${r.g}</b> from TOP to BOTTOM`)):'')+`<div class="hint41" id="ob41"></div><div class="ord41"><div class="slots" id="os41"></div><div class="tray41" id="ot41" style="width:280px;flex-direction:column"></div></div>
     <div style="margin-top:8px"><button class="pri" id="oc41">Check ✓</button></div><div class="fb"></div>`;
   const fb=w.querySelector('.fb');let pieces=[],sel=null;
   const start=()=>{const r=rounds[ri],os=w.querySelector('#os41'),ot=w.querySelector('#ot41');
-    w.querySelector('#ob41').innerHTML=`${rounds.length>1?`Round ${ri+1} of ${rounds.length}: `:''}Line up <b style="font-size:22px">Group ${r.g}</b> from TOP to BOTTOM.`;
+    if(rounds.length>1)taskMark(w,ri);
+    w.querySelector('#ob41').innerHTML=`${rounds.length>1?`${ri?'<span class="nt41">NEW TASK!</span> ':''}Task ${ri+1} of ${rounds.length}: `:''}Line up <b style="font-size:22px">Group ${r.g}</b> from TOP to BOTTOM.`;
     os.innerHTML=r.cards.map((s,i)=>`<div class="slot" data-i="${i}"><span class="sl">${i===0?'TOP':i===r.cards.length-1?'BOTTOM':''}</span></div>`).join('');ot.innerHTML='';pieces=[];
     shf(r.cards).forEach(s=>{const d=document.createElement('div');d.innerHTML=cardImg(s,.55);const el=d.firstChild;el.dataset.card=s;ot.appendChild(el);pieces.push(el);
       dragify(el,{click(el){if(el.dataset.lock)return;if(sel&&sel!==el&&el.parentNode.classList.contains('slot')){const t=el.parentNode;const s0=sel;sel.classList.remove('sel');sel=null;put(s0,t);return;}pieces.forEach(x=>x.classList.remove('sel'));if(sel===el){sel=null;return;}sel=el;el.classList.add('sel');},
@@ -512,28 +529,30 @@ function orderMount(rounds){return (w,api)=>{let ri=0;
     let bad=0;sl.forEach((t,i)=>{const s=t.querySelector('[data-card]').dataset.card;if(s===r.cards[i]){t.classList.add('ok');t.classList.remove('bad');const e=t.querySelector('[data-card]');e.dataset.lock=1;e.classList.remove('drag41','sel');}else{t.classList.add('bad');bad++;}});
     if(bad){fb.className='fb r';fb.innerHTML=`${bad} card${bad>1?'s are':' is'} in the wrong box (red). Count the ENERGY LEVELS on each card. Fewest energy levels go on top.`;return;}
     sl.forEach((t,i)=>t.insertAdjacentHTML('beforeend',`<span class="rb">${i+1}<br>energy level${i?'s':''}</span>`));
-    chipOn(w,'r'+ri);w.querySelector('#oc41').disabled=true;ri++;
+    w.querySelector('#oc41').disabled=true;ri++;if(rounds.length>1)taskMark(w,ri);
     if(ri<rounds.length){fb.className='fb g';fb.innerHTML=`✅ Proved it! Going DOWN Group ${r.g}: ${r.cards.map((s,i)=>i+1).join(' → ')} energy levels. Next round in a moment…`;setTimeout(start,2600);}
     else{fb.className='fb g';fb.innerHTML=`✅ Proved it again! Going DOWN a Group, each atom has <b>one more energy level</b> than the atom above it. Scroll down.`;api.done();}};
   start();};}
 
 /* ---------- Stage 1 scored: click every atom with N energy levels ---------- */
 function pickLevels(rounds){return (w,api)=>{
-  w.innerHTML=`<div class="hint41" id="pl41"></div><div class="mat41wrap">${matHTML({fill:'all',covers:false,cls:'pickable'})}</div><div class="fb"></div>`;
+  w.innerHTML=taskList(rounds.map(n=>`Click every atom with <b>${n} energy level${n>1?'s':''}</b>`))+`<div class="hint41" id="pl41"></div><div class="mat41wrap">${matHTML({fill:'all',covers:false,cls:'pickable'})}</div><div class="fb"></div>`;
   const ban=w.querySelector('#pl41'),fb=w.querySelector('.fb');let ri=0,lit=new Set(),q=null;
   const need=n=>ALL.filter(s=>D[s][3].length===n);
   const start=()=>{lit.clear();w.querySelectorAll('.mc').forEach(c=>c.classList.remove('lit'));q=api.Q();
-    ban.innerHTML=`Round ${ri+1} of ${rounds.length}: 👉 Click <u>every</u> atom that has <b style="font-size:24px">${rounds[ri]} energy level${rounds[ri]>1?'s':''}</b> (${rounds[ri]} energy level${rounds[ri]>1?'s':''}).`;};
+    taskMark(w,ri);ban.innerHTML=`${ri?'<span class="nt41">NEW TASK!</span> ':''}Task ${ri+1} of ${rounds.length}: 👉 Click <u>every</u> atom that has <b style="font-size:24px">${rounds[ri]} energy level${rounds[ri]>1?'s':''}</b>.`;};
   w.querySelectorAll('.mc').forEach(c=>{if(TEST)c.dataset.n=D[c.dataset.s][3].length;c.onclick=()=>{if(ri>=rounds.length)return;const s=c.dataset.s,n=rounds[ri];if(lit.has(s))return;
     if(D[s][3].length!==n){q.attempt(false);c.classList.add('bad');setTimeout(()=>c.classList.remove('bad'),600);fb.className='fb r';fb.innerHTML=`Not that one. Count its energy levels: it has <b>${D[s][3].length}</b>. Wrong clicks cost points!`;return;}
     lit.add(s);c.classList.add('lit');const all=need(n);
     if(lit.size<all.length){fb.className='fb g';fb.textContent=`${lit.size} of ${all.length} found. Keep going!`;return;}
-    const r=q.attempt(true);fb.className='fb g';fb.innerHTML=`${api.ptsTag(+r)} 🎉 All ${all.length} found. Look where they are: <b>all in Period ${n}</b>, the same ROW!`;ri++;
+    const r=q.attempt(true);fb.className='fb g';fb.innerHTML=`${api.ptsTag(+r)} 🎉 All ${all.length} found. Look where they are: <b>all in Period ${n}</b>, the same ROW!`;ri++;taskMark(w,ri);
     if(ri<rounds.length)setTimeout(start,2200);else{ban.innerHTML='✅ Done! Every atom with the same number of energy levels sits in the same <b>Period (row)</b>.';api.done();}};});
   start();};}
 
 /* ---------- Stages 2-3: add electrons one at a time ---------- */
-function fillSVG(cur,zNext,flash){const n=Math.max(cur.length+(cur.length<4?1:0),1),W=2*(34+n*34)+24,c=W/2;
+const KIND={};ALL.forEach(s=>KIND[s]=D[s][4]);['Sc','Ti','V','Cr','Mn','Fe','Co','Ni','Cu','Zn'].forEach(s=>KIND[s]='M');
+const KCOL={M:'#1e6fe0',SM:'#2e9e44',NM:'#e53935'};const colZ=z=>z?KCOL[KIND[symZ(z)]]:'#111';
+function fillSVG(cur,zNext,flash,outCol){const n=Math.max(cur.length+(cur.length<4?1:0),1),W=2*(34+n*34)+24,c=W/2;
   let s=`<svg viewBox="0 0 ${W} ${W}" width="${Math.min(440,W)}" height="${Math.min(440,W)}" style="background:#fff;border:3px solid #111;border-radius:6px;touch-action:manipulation">`;
   const ok=zNext?conf(zNext).findIndex((v,i)=>v>(cur[i]||0)):-1;
   for(let i=0;i<n;i++){const r=34+(i+1)*34-6,isNew=i>=cur.length;
@@ -542,8 +561,9 @@ function fillSVG(cur,zNext,flash){const n=Math.max(cur.length+(cur.length<4?1:0)
     s+=`<text x="${c+(r-16)*Math.cos(-.35)}" y="${c+(r-16)*Math.sin(-.35)+4}" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="12" fill="${isNew?'#9aa8c7':'#555'}" pointer-events="none">${isNew?'new':ORD[i]}</text>`;
     const e=cur[i]||0,slots=Math.ceil(e/2);
     for(let k=0;k<slots;k++){const a=-Math.PI/2+k*2*Math.PI/Math.max(slots,1),x=c+r*Math.cos(a),y=c+r*Math.sin(a),two=(k*2+1<e),dx=-Math.sin(a)*5.5,dy=Math.cos(a)*5.5;
-      const last=flash&&flash[0]===i&&(k===slots-1),col2=last&&two?'#ffb000':'#111',col1=last&&!two?'#ffb000':'#111';
-      if(two)s+=`<circle cx="${x+dx}" cy="${y+dy}" r="5" fill="#111" pointer-events="none"/><circle cx="${x-dx}" cy="${y-dy}" r="5.6" fill="${col2}" pointer-events="none"/>`;else s+=`<circle cx="${x}" cy="${y}" r="5.6" fill="${col1}" pointer-events="none"/>`;}}
+      const base=(outCol&&i===cur.length-1)?outCol:'#111';
+      const last=flash&&flash[0]===i&&(k===slots-1),col2=last&&two?'#ffb000':base,col1=last&&!two?'#ffb000':base;
+      if(two)s+=`<circle cx="${x+dx}" cy="${y+dy}" r="5" fill="${base}" pointer-events="none"/><circle cx="${x-dx}" cy="${y-dy}" r="5.6" fill="${col2}" pointer-events="none"/>`;else s+=`<circle cx="${x}" cy="${y}" r="5.6" fill="${col1}" pointer-events="none"/>`;}}
   s+=`<circle cx="${c}" cy="${c}" r="22" fill="#eee" stroke="#555" stroke-width="3" pointer-events="none"/><text x="${c}" y="${c+6}" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="17" pointer-events="none">p<tspan dy="-7" font-size="12">+</tspan></text>`;
   return s+'</svg>';}
 function pt18HTML(z0,zc){let g='<div class="pt18">';for(let p=1;p<=4;p++)for(let col=1;col<=18;col++){let z=0;for(let k=1;k<=36;k++){const q=pos(k);if(q[0]===p&&q[1]===col){z=k;break;}}
@@ -554,11 +574,10 @@ const capOf=(i,z)=>i===0?2:i===1?8:i===2?(z>=21?18:8):8;
 function fillMount(o){return (w,api)=>{let z=o.z0,cur=conf(z).slice();if(o.z0===0)cur=[];
   w.innerHTML=`<ol class="steps41">${o.steps.map(x=>`<li>${x}</li>`).join('')}</ol>`+chipsHTML(o.chips.map(([k,t])=>[k,t]))+
    `<div class="fill41"><div id="fs41"></div><div class="side"><div>Protons: <b id="fz41" style="font-size:24px"></b></div><div class="who" id="fw41"></div><div id="fl41"></div>
-   <div style="margin-top:8px;font-size:17px">👉 Next: click the energy level where electron <b>#<span id="fn41"></span></b> goes.</div>
    <div class="fb" style="font-size:17px;min-height:30px"></div><div class="ban41" id="fb41" style="display:none"></div><div id="fp41"></div></div></div>`;
   const fb=w.querySelector('.fb'),ban=w.querySelector('#fb41');let flash=null;
-  const draw=()=>{const zn=z<o.z1?z+1:0;w.querySelector('#fs41').innerHTML=fillSVG(cur,zn,flash);w.querySelector('#fz41').textContent=z||'0';
-    w.querySelector('#fw41').innerHTML=z?nameZ(z):'(no atom yet)';w.querySelector('#fn41').parentNode.innerHTML=zn?`👉 Next: click the energy level where electron <b>#<span id="fn41">${zn}</span></b> goes.`:'<span id="fn41"></span>✅ All electrons placed!';
+  const draw=()=>{const zn=z<o.z1?z+1:0;w.querySelector('#fs41').innerHTML=fillSVG(cur,zn,flash,colZ(z));w.querySelector('#fz41').textContent=z||'0';
+    w.querySelector('#fw41').innerHTML=z?nameZ(z):'(no atom yet)';
     w.querySelector('#fl41').innerHTML=cur.map((e,i)=>{const cap=capOf(i,z),full=e>=cap&&!(o.paused&&i===3);return `<div class="lv${full?' full':''}"><span>${ORD[i]} level</span><span>${e} e⁻${full?' ✅ FULL':''}</span></div>`;}).join('');
     w.querySelector('#fp41').innerHTML=pt18HTML(o.z0,z);
     w.querySelectorAll('#fs41 .hit').forEach(h=>{h.onclick=()=>click(+h.dataset.ring);h.onmouseenter=()=>h.nextElementSibling.classList.add('hov');h.onmouseleave=()=>h.nextElementSibling.classList.remove('hov');});};
@@ -586,25 +605,90 @@ const FILL1={z0:0,z1:20,steps:['Each click adds <b>1 electron</b> (and the atom 
    20:'🛑 Calcium (20) is the last atom on the LEFT side. Next come the <b>10 atoms in the gray middle block</b>. That is the next part!'},
   onZ:(w,z)=>{if(z>=2)chipOn(w,'a');if(z>=10)chipOn(w,'b');if(z>=18)chipOn(w,'c');if(z>=20)chipOn(w,'d');},
   end:'Scroll down.'};
-const FILL2={z0:20,z1:36,paused:true,steps:['Start at Calcium (20). Each click adds <b>1 electron</b>.','Click the energy level where the new electron goes.','Go all the way to Krypton (36). Watch for the <b>PAUSE</b> and the <b>RESUME</b>!'],
-  chips:[['a','The PAUSE (Sc to Zn)'],['b','RESUME (Ga to Kr)']],
+const FILL2={z0:18,z1:36,paused:true,steps:['At Argon (18) you just put <b>8</b> electrons in the 3rd energy level. Keep the <b>same pattern</b>. Each click adds <b>1 electron</b>.','Potassium (19) is the FIRST element in a new row, so it needs <b>one more energy level</b>. Then Calcium (20).','Click the energy level where each new electron goes. Go all the way to Krypton (36). Watch for the <b>PAUSE</b> and the <b>RESUME</b>!'],
+  chips:[['k','Potassium & Calcium'],['a','The PAUSE (Sc to Zn)'],['b','RESUME (Ga to Kr)']],
   wrong:(i,ok,zn,cur)=>{if(zn>=21&&zn<=30&&i===3)return `⏸ <b>PAUSED!</b> For the 10 atoms in the middle block, the outermost (4th) level stays at <b>2</b>. The new electron goes into the <b>3rd level</b>, which can now hold up to <b>18</b>.`;
     if(zn>=31&&i===2)return `The <b>3rd level is FULL at 18</b> now. ▶ <b>RESUME</b> the old pattern: add the new electron to the <b>outermost (4th) level</b>.`;
     if(zn>=31&&i<2)return wrongA(i,ok,zn,cur);
     if(i<2)return `The <b>${P1[i]} level is FULL</b> (${cur[i]} electrons). Try an energy level farther out.`;
     if(i===4||i>=cur.length)return `No new level yet! There is still room inside.`;return wrongA(i,ok,zn,cur);},
-  events:{21:'⏸ <b>PAUSE!</b> Scandium has one more electron than Calcium, but it did NOT go in the outermost (4th) level. It went into the <b>3rd level</b>.',
+  events:{19:'➡ Potassium is the FIRST element in <b>Period 4</b>, so it starts a NEW energy level: <b>1</b> electron in the 4th level.',20:'Calcium: <b>2</b> electrons in the 4th level. Same pattern so far… now watch what happens next!',
+   21:'⏸ <b>PAUSE!</b> Scandium has one more electron than Calcium, but it did NOT go in the outermost (4th) level. It went into the <b>3rd level</b>.',
    30:'🎉 Zinc: the <b>3rd level now holds 18</b> (8 + 10). The 4th level still has just 2.',
    31:'▶ <b>RESUME!</b> Gallium is right after Zinc. Its new electron goes back into the <b>outermost (4th) level</b>: now 3.',
    36:'🎉 Krypton: <b>8 in the outermost level</b>. Period 4 is complete!'},
-  onZ:(w,z)=>{if(z>=30)chipOn(w,'a');if(z>=36)chipOn(w,'b');},end:'Scroll down.'};
+  onZ:(w,z)=>{if(z>=20)chipOn(w,'k');if(z>=30)chipOn(w,'a');if(z>=36)chipOn(w,'b');},end:'Scroll down.'};
+
+
+/* ---------- Stage 2: build the rows on the periodic table (her flow: first, last, next level, next row) ---------- */
+function rowSVG(cur,o){o=o||{};const n=cur.length+(o.dashed?1:0),W=2*(34+Math.max(n,1)*34)+24,c=W/2;
+  let s=`<svg viewBox="0 0 ${W} ${W}" width="${Math.min(330,W)}" height="${Math.min(330,W)}" style="background:#fff;border:3px solid #111;border-radius:6px">`;
+  for(let i=0;i<n;i++){const r=34+(i+1)*34-6,isNew=i>=cur.length;
+    if(o.hits)s+=`<circle class="hit" data-lv="${i}"${TEST&&i===o.ok?' data-ok="1"':''} cx="${c}" cy="${c}" r="${r}" fill="none" stroke="rgba(0,0,0,0)" stroke-width="30" pointer-events="stroke"/>`;
+    s+=`<circle class="ringv" cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${isNew?'#9aa8c7':'#111'}" stroke-width="2.6" ${isNew?'stroke-dasharray="8 7"':''} pointer-events="none"/>`;
+    s+=`<text x="${c+(r-16)*Math.cos(-.35)}" y="${c+(r-16)*Math.sin(-.35)+4}" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="12" fill="${isNew?'#9aa8c7':'#555'}" pointer-events="none">${isNew?'new':ORD[i]}</text>`;
+    const e=cur[i]||0,slots=Math.ceil(e/2),col=i===cur.length-1?(o.col||'#111'):(o.oldCol&&i===cur.length-2?o.oldCol:'#111');
+    for(let k=0;k<slots;k++){const a=-Math.PI/2+k*2*Math.PI/Math.max(slots,1),x=c+r*Math.cos(a),y=c+r*Math.sin(a),two=(k*2+1<e),dx=-Math.sin(a)*5.5,dy=Math.cos(a)*5.5;
+      if(two)s+=`<circle cx="${x+dx}" cy="${y+dy}" r="5.6" fill="${col}"/><circle cx="${x-dx}" cy="${y-dy}" r="5.6" fill="${col}"/>`;else s+=`<circle cx="${x}" cy="${y}" r="5.6" fill="${col}"/>`;}}
+  s+=`<circle cx="${c}" cy="${c}" r="22" fill="#eee" stroke="#555" stroke-width="3"/><text x="${c}" y="${c+6}" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="17">p<tspan dy="-7" font-size="12">+</tspan></text>`;
+  return s+'</svg>';}
+function ptBigHTML(){let g='<div class="ptb41"><div></div>';for(let col=1;col<=18;col++)g+=`<div class="gl">${col<=2||col>=13?P.gNum(col<=2?col:col):col}</div>`;
+  for(let p=1;p<=4;p++){g+=`<div class="pl">${p}</div>`;for(let col=1;col<=18;col++){let z=0;for(let k=1;k<=36;k++){const q=pos(k);if(q[0]===p&&q[1]===col){z=k;break;}}
+    if(!z){g+=`<div class="em" data-p="${p}" data-col="${col}"></div>`;continue;}
+    g+=`<div class="bx${z>=21&&z<=30?' mid':''}" data-z="${z}"><span class="zn">${z}</span><span class="sy">${symZ(z)}</span></div>`;}}
+  return g+'</div>';}
+const ROWS=[{p:1,f:1,l:2},{p:2,f:3,l:10},{p:3,f:11,l:18},{p:4,f:19}];
+function rowsMount(w,api){
+  const T=[{k:'first',z:1,t:'Click the <b>FIRST</b> element in <b>Period 1</b>.'}];
+  [0,1,2].forEach(r=>{const R0=ROWS[r],nz=R0.l+1;T.push({k:'last',r,z:R0.l,t:`Click the <b>LAST</b> element in <b>Period ${R0.p}</b>.`},
+    {k:'level',z:nz,t:`${nameZ(nz)} (#${nz}) has <b>one more electron</b>. Click the energy level on the model where it goes.`},
+    {k:'where',z:nz,t:`Where is ${nameZ(nz)} on the table? Click its box.`});});
+  T.push({k:'next',z:20,t:`${nameZ(20)} (#20) has one more electron than Potassium. Click its box.`});
+  w.innerHTML=`<p style="font-size:18px;margin:4px 0">Let's see how the <b>energy levels</b> build the <b>rows</b> of the periodic table. New tasks show up in the list one at a time.</p>
+   <div class="tl41 tc41"><div class="tlh">📋 Your tasks:</div><div class="more" id="rm41"></div><ol id="rt41"></ol></div><div id="rb41" style="display:none"></div>
+   <div class="rows41"><div class="mdl"><div class="who" id="rw41">(no atom yet)</div><div id="rs41"></div><div id="rl41" style="font-weight:800;font-size:17px;margin-top:4px"></div></div><div>${ptBigHTML()}</div></div><div class="fb" style="font-size:18px"></div>`;
+  const fb=w.querySelector('.fb'),ban=w.querySelector('#rb41'),ol=w.querySelector('#rt41');let ti=-1,z=0,cur=[],busy=false;
+  const box=k=>w.querySelector(`.ptb41 .bx[data-z="${k}"]`);
+  const draw=(o)=>{o=o||{};const t=T[ti]||{};const lvl=t.k==='level'&&!o.noHits;
+    w.querySelector('#rs41').innerHTML=rowSVG(cur,{col:colZ(z),oldCol:o.oldCol,dashed:lvl,hits:lvl,ok:cur.length});
+    w.querySelector('#rw41').innerHTML=z?`${nameZ(z)} · ${z} e⁻`:'(no atom yet)';
+    w.querySelector('#rl41').innerHTML=cur.map((e,i)=>`${ORD[i]}: ${e}`).join(' &nbsp;·&nbsp; ');
+    if(lvl)w.querySelectorAll('#rs41 .hit').forEach(h=>{h.onclick=()=>clickLevel(+h.dataset.lv);h.onmouseenter=()=>h.nextElementSibling.classList.add('hov');h.onmouseleave=()=>h.nextElementSibling.classList.remove('hov');});
+    w.querySelectorAll('.ptb41 .bx').forEach(b=>{const k=+b.dataset.z;b.classList.toggle('done',k<=z&&k!==z&&!(k>=21));b.classList.toggle('cur',k===z);});};
+  const next=()=>{ti++;w.querySelectorAll('.ptb41 .lit').forEach(x=>{if(+x.dataset.z!==z)x.classList.remove('lit');});if(ti>=T.length){[...ol.children].forEach(li=>{li.className='done';li.querySelector('.bx').textContent='✅';});ban.innerHTML='✅ All tasks done! Scroll down.';api.done();return;}
+    ol.insertAdjacentHTML('beforeend',`<li data-i="${ti}"><span class="bx">⬜</span> ${ti?'<span class="nt41">NEW TASK!</span> ':''}<span class="tx">${T[ti].t}</span></li>`);taskMark(w,ti);
+    ol.querySelectorAll('li.done .nt41').forEach(x=>x.remove());const lis=[...ol.children];lis.forEach((li,i)=>li.style.display=i<lis.length-3?'none':'');
+    w.querySelector('#rm41').textContent=lis.length>3?`✅ ${lis.length-3} earlier task${lis.length-3>1?'s':''} done`:'';ban.textContent=T[ti].t;
+    w.querySelectorAll('.ptb41 [data-ok]').forEach(x=>delete x.dataset.ok);const t=T[ti];if(TEST&&t.k!=='level')box(t.z).dataset.ok='1';draw();};
+  const say=(c,h)=>{fb.className='fb '+c;fb.innerHTML=h;};
+  const finishTask=(h,delay)=>{say('g',h);busy=true;setTimeout(()=>{busy=false;next();},delay||900);};
+  const clickLevel=i=>{if(busy)return;const t=T[ti];
+    if(i<cur.length){say('r',`🤔 The <b>${ORD[i]} energy level is FULL</b> (${cur[i]} electrons). Electrons push each other away, so a full level can't fit one more. Try the <b>dashed</b> one!`);return;}
+    const old=colZ(z);z=t.z;cur=conf(z).slice();draw({oldCol:old,noHits:true});
+    say('g',`✅ Yes! The new electron starts a <b>NEW energy level</b>, the ${ORD[cur.length-1]}.`);busy=true;
+    setTimeout(()=>{draw({noHits:true});finishTask(`✅ The new electron starts the <b>${ORD[cur.length-1]}</b> energy level. See the colored electrons turn <b>BLACK</b>? They are not the outermost anymore. The <b>colored</b> electron is now in the NEW outermost energy level.`,2600);},1100);};
+  w.querySelectorAll('.ptb41 .em').forEach(e=>e.onclick=()=>{if(busy||ti<0)return;const t=T[ti];if(t.k==='where'&&+e.dataset.p===pos(t.z-1)[0]){e.classList.add('bad');setTimeout(()=>e.classList.remove('bad'),700);
+      say('r',`🚫 No room there! Period ${pos(t.z-1)[0]} ENDED because its outermost energy level is FULL. One more energy level = one Period <b>LOWER</b>.`);}});
+  w.querySelectorAll('.ptb41 .bx').forEach(b=>b.onclick=()=>{if(busy||ti<0||b.classList.contains('mid'))return;const t=T[ti],k=+b.dataset.z;if(t.k==='level'){say('r','First click the energy level on the <b>model</b> where the new electron goes.');return;}
+    if(k!==t.z){b.classList.add('bad');setTimeout(()=>b.classList.remove('bad'),700);
+      say('r',t.k==='first'?'Not that one. The FIRST element in a row is on the far LEFT (Group 1).':t.k==='last'?'Not that one. The LAST element in a row is on the far RIGHT (Group 18).':
+        t.k==='where'?`Not there. ${nameZ(t.z)} has one more energy level than ${nameZ(t.z-1)}, so it goes one Period <b>LOWER</b>. It has just 1 electron in its outermost level, so it is the FIRST element of that row (Group 1).`:'Not that one. Calcium is right after Potassium.');return;}
+    if(t.k==='first'){z=1;cur=[1];draw();finishTask('✅ Hydrogen (#1) is the first element. It has <b>1 colored electron</b> in its outermost energy level.',1600);return;}
+    if(t.k==='where'){draw();box(k).classList.add('lit');finishTask(`✅ One Period LOWER = one more energy level! ${nameZ(k)} STARTS Period ${pos(k)[0]} with <b>1 electron</b> in its outermost energy level.`,2200);return;}
+    if(t.k==='next'){z=20;cur=conf(20).slice();draw();finishTask(`✅ Calcium has <b>2</b> electrons in its 4th energy level. Next come the 10 atoms in the gray middle block. That is the next part!`,1500);return;}
+    /* last: fill across the row one electron at a time */
+    busy=true;const R0=ROWS[t.r];let k2=z;const step=()=>{k2++;z=k2;cur=conf(z).slice();draw({noHits:true});box(z).classList.add('lit');
+      if(k2<R0.l){setTimeout(step,TEST?40:320);return;}
+      busy=false;finishTask(`🎉 ${nameZ(R0.l)} has <b>${cur[cur.length-1]}</b> electrons in its outermost energy level. The <b>${ORD[cur.length-1]} energy level is FULL</b>, so the row <b>ENDS</b> here!`,2000);};
+    say('g','Watch the electrons fill the outermost energy level across the row…');step();});
+  next();}
 
 /* handout-style "first / last element in the Period" boxes */
 const cell=(v,wd)=>`<input class="cell${/^[A-Z]/.test(v)?' sym':''}" style="width:${wd||58}px" data-v="${v}">`;
 function periodBox(p,first,last,firstE,lastE,next,nextG,nextP,extra){return `<table class="hb41" style="margin:6px auto;border-collapse:collapse">
   <tr><td colspan="3" style="text-align:left">Number of elements in Period ${p}: ${cell(p===1?'2':'8')} ${extra||''}</td></tr>
-  <tr><td>${cardImg(first,.5)}<br>First element: ${cell(first)}<br>has ${cell(String(firstE))} e⁻ in its ${ORD[p-1]} level</td><td style="font:900 20px Nunito">PERIOD ${p}<br>➡</td>
-  <td>${cardImg(last,.5)}<br>Last element: ${cell(last)}<br>has ${cell(String(lastE))} e⁻ in its ${ORD[p-1]} level</td></tr>
+  <tr><td>${cardImg(first,.8)}<br>First element: ${cell(first)}<br>has ${cell(String(firstE))} e⁻ in its ${ORD[p-1]} level</td><td style="font:900 20px Nunito">PERIOD ${p}<br>➡</td>
+  <td>${cardImg(last,.8)}<br>Last element: ${cell(last)}<br>has ${cell(String(lastE))} e⁻ in its ${ORD[p-1]} level</td></tr>
   <tr><td colspan="3" style="text-align:left">${next} has one more electron than ${P.NAME[last]}, but it is NOT next to ${P.NAME[last]}. Where is it? Group # ${cell(String(nextG),50)} Period # ${cell(String(nextP),50)}</td></tr></table>`;}
 
 /* configuration tables (the strip and the end of Period 4) */
@@ -629,7 +713,7 @@ window.ACT={
   ['maximum','máximo','最大'],['capacity','capacidad','容量'],['outermost','más externo','最外层'],['pause','pausa','暂停'],['resume','reanudar','继续'],['repel','repeler','排斥'],
   ['attract','atraer','吸引'],['nucleus','núcleo','原子核'],['electron','electrón','电子'],['pattern','patrón','规律'],['trend','tendencia','趋势'],['strip','tira','条']]),
  intro:`<p>Yesterday you sorted the atom cards like <b>Mendeleev</b>. Today you will find out <b>WHY</b> the table has rows, and why the rows are the lengths they are. ⚡</p>
-  <p>You will count energy levels, then <b>build atoms one electron at a time</b> and watch the periodic table fill in.</p>
+  <p>You will count energy levels, then build atoms on the periodic table and see where each row <b>starts</b> and <b>ends</b>.</p>
   <p>🔍 <b>Click any card to enlarge it</b> and see the details. Click again to shrink it. (On the mat, click the 🔍 button. Cards you drag: double-click.)</p>
   <p>⏱ About 30 minutes. 📄 Keep your <b>Notes to Self</b> page and your periodic table nearby.</p>`,
  stages:[
@@ -639,17 +723,17 @@ window.ACT={
    <p>On your cards, each energy level is drawn as a <b>circle</b> around the nucleus. The energy levels are labeled <b>1st, 2nd, 3rd, 4th</b>, starting closest to the nucleus.</p></div><div style="text-align:center">${cardImg('Na',1.25)}<div style="font-weight:800">This atom has <b>3</b> energy levels.</div></div></div>`},
   {t:'explore',title:'Count the energy levels on EVERY card',mount:mountCount},
   {t:'explore',title:'Prove it: going DOWN a Group',mount:orderMount([{g:1,cards:['H','Li','Na','K']},{g:18,cards:['He','Ne','Ar','Kr']}])},
-  {t:'explore',title:'⭐ Prove it: same number of levels (scored)',scored:3,html:'<p style="font-size:18px"><b>3 rounds.</b> Click every atom with the number of energy levels shown. <b>Wrong clicks cost points</b>, so count first!</p>',mount:pickLevels([2,4,3])},
+  {t:'explore',title:'⭐ Prove it: same number of levels (scored)',scored:3,html:'<p style="font-size:18px"><b>3 tasks.</b> Watch the task list: it changes after each task! Click every atom with the number of energy levels shown. <b>Wrong clicks cost points</b>, so count first!</p>',mount:pickLevels([2,4,3])},
   {t:'cloze',intro:'<b>📝 Trends in energy levels</b> (copy these onto your Notes to Self page)',text:'As you move from left to right ACROSS a Period (row), the number of energy levels [[stays the same|increases|decreases]]. As you move from top to bottom DOWN a Group (column), the number of energy levels [[increases|decreases|stays the same]].'},
   {t:'cloze',intro:'<b>Quick connection to the periodic table</b>',text:'The number of energy levels in an atom is equal to the number of the [[Period (row)|Group (column)]] it is found in.'},
   {t:'fields',title:'Use the connection',q:'Use the rule you just wrote. (Your periodic table has 7 Periods!)',fields:[{label:'An element with 3 energy levels is found in Period #',ans:'3',opts:['1','2','3','4','5','6','7']},{label:'An element in Period 6 has this many energy levels:',ans:'6',opts:['1','2','3','4','5','6','7','8']}],hint:'Number of energy levels = Period number.'}
  ]},
- {name:'Full Rows',goal:'Build atoms one electron at a time to find out how many electrons fit in each energy level.',steps:[
+ {name:'Full Rows',goal:'Use energy levels to find where each row of the periodic table starts and ends.',steps:[
   {t:'info',title:'Why can\'t every electron crowd near the nucleus?',html:`<div style="font-size:20px"><p>⚡ Electrons are <b>negative</b>, so they are <b>attracted</b> to the positive nucleus.</p>
    <p>↔ But electrons also <b>repel</b> (push away) each other! So they can't ALL crowd in close.</p>
    <p>🎯 That means each energy level can only hold a <b>certain number</b> of electrons. When a level is <b>FULL</b>, the next electron has to start a <b>new</b> level.</p>
    <p>Let's build atoms <b>one electron at a time</b> and see what happens!</p></div>`},
-  {t:'explore',title:'Build atoms 1 to 20',mount:fillMount(FILL1)},
+  {t:'explore',title:'Build the rows of the periodic table',mount:rowsMount},
   {t:'boxes',title:'📝 Period 1',q:'Use your models and your periodic table. Fill in every box.',html:periodBox(1,'H','He',1,2,'Lithium (3 e⁻)',1,2)},
   {t:'boxes',title:'📝 Period 2',q:'Fill in every box. (Each element in Period 2 has 2 energy levels.)',html:periodBox(2,'Li','Ne',1,8,'Sodium (11 e⁻)',1,3,`&nbsp; Most electrons the 2nd level can hold: ${cell('8')}`)},
   {t:'boxes',title:'📝 Period 3',q:'Fill in every box. (Each element in Period 3 has 3 energy levels.)',html:periodBox(3,'Na','Ar',1,8,'Potassium (19 e⁻)',1,4,`&nbsp; Most electrons the 3rd level can hold <i>for now</i>: ${cell('8')}*`),hint:'Count the electrons in the outermost energy level of the first and last cards.'},
@@ -658,7 +742,7 @@ window.ACT={
  {name:'The Pause',goal:'Find out what happens to the 10 atoms in the gray middle block (Scandium to Zinc).',steps:[
   {t:'info',title:'Things get a little more complicated in Period 4',html:`<div style="font-size:19px"><p>Remember the <b>dark gray block</b> on your mat? It stands for <b>10 elements</b> that come right after Calcium (#20): <b>Scandium (#21) to Zinc (#30)</b>.</p>
    <p>Here is your teacher's strip of their models. Look closely at the <b>4th</b> energy level and the <b>3rd</b> energy level.</p>
-   <img class="strip41img" src="${window.STRIPIMG.a}" alt="models of elements 21 to 25"><img class="strip41img" src="${window.STRIPIMG.b}" alt="models of elements 26 to 30"></div>`},
+   <div class="striprow41"><img class="strip41img" src="${window.STRIPIMG.a}" alt="models of elements 21 to 25"><img class="strip41img" src="${window.STRIPIMG.b}" alt="models of elements 26 to 30"></div><p style="font-size:15px;margin:4px 0">(Scroll sideways to see all 10. It is ONE long row, Scandium to Zinc.)</p></div>`},
   {t:'boxes',title:'📝 Before the strip: Potassium & Calcium',q:'Up to now, the number of electrons in the outermost level goes up by 1 across a Period. How many electrons are in the <b>4th</b> level of each?',
    html:`<div class="lineup41">${['K','Ca'].map(s=>`<figure>${cardImg(s,.6)}<div>${P.name(s)}<br>4th level: ${cell(String(D[s][3][3]),50)} e⁻</div></figure>`).join('')}</div>`},
   {t:'explore',title:'Keep building: Scandium (21) to Krypton (36)',mount:fillMount(FILL2)},
