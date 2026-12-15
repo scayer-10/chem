@@ -447,12 +447,12 @@ const css=document.createElement('style');css.textContent=`
 .zoom41 .nb{font:900 28px Nunito;width:64px;height:64px;margin:4px;border-radius:14px}
 .mat41 .mc .lvin41{position:absolute;right:3px;top:3px;z-index:4;width:40px;height:36px;font:900 22px Nunito;text-align:center;border:3px solid #14213d;border-radius:8px;background:#fffbe6}.mat41 .mc .lvin41.ok{border-color:#2e9e44;background:#dff5e3}.mat41 .mc .lvin41.bad{border-color:#e53935;background:#fdecea}
 .mat41 .mc .ringb{position:absolute;right:3px;top:3px;z-index:3;background:#14213d;color:#fff;border-radius:999px;min-width:30px;height:30px;font:900 19px Nunito;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px #ffd23f}
-.ord41{display:flex;gap:26px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+.ord41{display:flex;gap:130px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
 .ord41 .slots{display:flex;flex-direction:column;gap:6px}
-.ord41 .slot{width:230px;min-height:120px;border:3px dashed #9aa8c7;border-radius:12px;display:flex;align-items:center;justify-content:center;position:relative;background:#fbfcff}
+.ord41 .slot{width:230px;height:150px;border:3px dashed #9aa8c7;border-radius:12px;display:flex;align-items:center;justify-content:center;position:relative;background:#fbfcff}
 .ord41 .slot .sl{position:absolute;left:6px;top:4px;font:900 13px Nunito;color:#5a6a8a}
 .ord41 .slot.ok{border:4px solid #2e9e44;background:#eaf8ee}.ord41 .slot.bad{border:4px solid #e53935;background:#fdecec}
-.ord41 .slot .rb{position:absolute;right:-56px;top:50%;transform:translateY(-50%);background:#14213d;color:#fff;border-radius:12px;padding:4px 8px;font:900 15px Nunito;text-align:center;line-height:1.1}
+.ord41 .slot .rb{position:absolute;right:-118px;top:50%;transform:translateY(-50%);background:#14213d;color:#fff;border-radius:12px;padding:4px 8px;font:900 15px Nunito;text-align:center;line-height:1.1}
 .fill41{display:flex;gap:20px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
 .fill41 svg .hit{cursor:pointer}.fill41 svg .hit:hover+.ringv,.fill41 svg .ringv.hov{stroke:#f59e0b!important}
 .fill41 .side{min-width:330px;max-width:700px;flex:1;font-size:18px;font-weight:800}
@@ -509,17 +509,19 @@ const taskList=(items)=>`<div class="tl41"><div class="tlh">📋 Your ${items.le
 const taskMark=(w,ti)=>w.querySelectorAll('.tl41 li').forEach((li,i)=>{li.className=i<ti?'done':i===ti?'cur':'';li.querySelector('.bx').textContent=i<ti?'✅':i===ti?'👉':'⬜';});
 /* ---------- Stage 1: put a Group in order (prove: more energy levels going DOWN) ---------- */
 function orderMount(rounds){return (w,api)=>{let ri=0;
-  w.innerHTML=`<ol class="steps41"><li>Drag each card into a box (or click a card, then click a box).</li><li>Put the card with the <b>FEWEST energy levels on TOP</b>.</li><li>Click <b>Check</b>.</li></ol>`+
-    (rounds.length>1?taskList(rounds.map(r=>`Line up <b>Group ${r.g}</b> from TOP to BOTTOM`)):'')+`<div class="hint41" id="ob41"></div><div class="ord41"><div class="slots" id="os41"></div><div class="tray41" id="ot41" style="width:280px;flex-direction:column"></div></div>
+  w.innerHTML=`<ol class="steps41"><li>Drag each card into a box (or click a card, then click a box). To move a card again, click it, then click another box.</li><li>Put the card with the <b>FEWEST energy levels on TOP</b>.</li><li>Click <b>Check</b>.</li></ol>`+
+    (rounds.length>1?taskList(rounds.map(r=>`Line up <b>Group ${r.g}</b> from TOP to BOTTOM`)):'')+`<div class="hint41" id="ob41"></div><div class="ord41"><div class="slots" id="os41"></div><div class="tray41" id="ot41" style="width:560px;align-self:center"></div></div>
     <div style="margin-top:8px"><button class="pri" id="oc41">Check ✓</button></div><div class="fb"></div>`;
   const fb=w.querySelector('.fb');let pieces=[],sel=null;
   const start=()=>{const r=rounds[ri],os=w.querySelector('#os41'),ot=w.querySelector('#ot41');
     if(rounds.length>1)taskMark(w,ri);
     w.querySelector('#ob41').innerHTML=`${rounds.length>1?`${ri?'<span class="nt41">NEW TASK!</span> ':''}Task ${ri+1} of ${rounds.length}: `:''}Line up <b style="font-size:22px">Group ${r.g}</b> from TOP to BOTTOM.`;
     os.innerHTML=r.cards.map((s,i)=>`<div class="slot" data-i="${i}"><span class="sl">${i===0?'TOP':i===r.cards.length-1?'BOTTOM':''}</span></div>`).join('');ot.innerHTML='';pieces=[];
-    shf(r.cards).forEach(s=>{const d=document.createElement('div');d.innerHTML=cardImg(s,.55);const el=d.firstChild;el.dataset.card=s;ot.appendChild(el);pieces.push(el);
+    let mix=shf(r.cards);for(let t=0;t<20&&(mix.join()===r.cards.join()||mix.join()===r.cards.slice().reverse().join());t++)mix=shf(r.cards);
+    mix.forEach(s=>{const d=document.createElement('div');d.innerHTML=cardImg(s,.5);const el=d.firstChild;el.dataset.card=s;ot.appendChild(el);pieces.push(el);
       dragify(el,{click(el){if(el.dataset.lock)return;if(sel&&sel!==el&&el.parentNode.classList.contains('slot')){const t=el.parentNode;const s0=sel;sel.classList.remove('sel');sel=null;put(s0,t);return;}pieces.forEach(x=>x.classList.remove('sel'));if(sel===el){sel=null;return;}sel=el;el.classList.add('sel');},
         drop(el,ts){const t=ts.find(x=>x.classList&&x.classList.contains('slot'));if(t)put(el,t);else if(ts.some(x=>x===ot||ot.contains(x)))ot.appendChild(el);}});});
+    ot.onclick=e=>{if(e.target.closest('.drag41'))return;if(sel&&sel.parentNode.classList.contains('slot')){const f=sel.parentNode;ot.appendChild(sel);f.classList.remove('bad');sel.classList.remove('sel');sel=null;}};
     os.querySelectorAll('.slot').forEach(t=>t.onclick=e=>{if(e.target.closest('.drag41'))return;if(sel){put(sel,t);sel.classList.remove('sel');sel=null;}});
     w.querySelector('#oc41').disabled=false;};
   const put=(el,t)=>{if(t.classList.contains('ok'))return;const old=t.querySelector('[data-card]');const from=el.parentNode;
