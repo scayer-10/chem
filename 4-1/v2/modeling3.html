@@ -393,7 +393,7 @@ function dragify(el,opts){let sx,sy,ox,oy,moved=false,ph=null,down=false;
     if(opts.free){opts.end&&opts.end(el);return;}
     el.classList.remove('lifted41');el.style.left=el.style.top='';el.style.width=el._w0||'';if(ph){ph.remove();ph=null;}
     const t=document.elementsFromPoint(e.clientX,e.clientY);opts.drop(el,t,e.clientX,e.clientY);};
-  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',e=>{down=false;if(ph){el.classList.remove('lifted41');el.style.left=el.style.top='';el.style.width=el._w0||'';ph.remove();ph=null;}});}
+  el.addEventListener('pointerup',up);el.addEventListener('lostpointercapture',e=>{if(down&&moved&&!opts.free){down=false;el.classList.remove('lifted41');el.style.left=el.style.top='';el.style.width=el._w0||'';if(ph){ph.remove();ph=null;}}else if(down&&!moved)down=false;});el.addEventListener('pointercancel',e=>{down=false;if(ph){el.classList.remove('lifted41');el.style.left=el.style.top='';el.style.width=el._w0||'';ph.remove();ph=null;}});}
 
 /* energy levels + dots drawn like her cards: concentric energy levels, nucleus with border, dots in pairs */
 function modelSVG(shells,o){o=o||{};const n=shells.length,R=34+n*30,W=2*R+20,c=W/2,bw=o.bw||3;
@@ -413,7 +413,7 @@ function bigCard(sym){if(document.querySelector('.big41'))return;const w=Math.mi
   const o=document.createElement('div');o.className='big41';o.innerHTML=`<img alt="enlarged atom model card" src="${window.CARDIMG[sym]}" style="width:${Math.round(w)}px"><div class="bt">Click anywhere to shrink it back</div>`;
   const close=()=>{o.remove();document.removeEventListener('keydown',esc,true);};const esc=e=>{if(e.key==='Escape'){e.stopPropagation();close();}};
   o.addEventListener('click',e=>{e.stopPropagation();close();});document.addEventListener('keydown',esc,true);document.body.appendChild(o);}
-const BUSY='.drag41,.bk41,.ch41,.cur41,.pickable,.vs41,.zoom41,.big41,.board41,#mt41,[data-z],.chip,.chips,.bucket,.game,.prompt,.opts,button,a,label';
+const BUSY='.drag41,.ord41,.bk41,.ch41,.cur41,.pickable,.vs41,.zoom41,.big41,.board41,#mt41,[data-z],.chip,.chips,.bucket,.game,.prompt,.opts,button,a,label';
 document.addEventListener('click',e=>{const z=e.target.closest&&e.target.closest('.zm41');
   if(z){e.preventDefault();e.stopPropagation();bigCard(z.dataset.zs);return;}
   const im=e.target.closest&&e.target.closest('img.c41');if(!im||im.closest(BUSY))return;e.preventDefault();e.stopPropagation();bigCard(im.dataset.s);},true);
