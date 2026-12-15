@@ -387,7 +387,7 @@ function dragify(el,opts){let sx,sy,ox,oy,moved=false,ph=null,down=false;
     if(!moved){opts.click&&opts.click(el);return;}
     if(opts.free){opts.end&&opts.end(el);return;}
     el.classList.remove('lifted41');el.style.left=el.style.top='';el.style.width=el._w0||'';if(ph){ph.remove();ph=null;}
-    const t=document.elementsFromPoint(e.clientX,e.clientY);opts.drop(el,t);};
+    const t=document.elementsFromPoint(e.clientX,e.clientY);opts.drop(el,t,e.clientX,e.clientY);};
   el.addEventListener('pointerup',up);el.addEventListener('pointercancel',e=>{down=false;if(ph){el.classList.remove('lifted41');el.style.left=el.style.top='';el.style.width=el._w0||'';ph.remove();ph=null;}});}
 
 /* rings + dots drawn like her cards: concentric rings, nucleus with border, dots in pairs */
@@ -412,7 +412,7 @@ const BUSY='.drag41,.pickable,.vs41,.zoom41,.big41,.board41,#mt41,[data-z],.chip
 document.addEventListener('click',e=>{const z=e.target.closest&&e.target.closest('.zm41');
   if(z){e.preventDefault();e.stopPropagation();bigCard(z.dataset.zs);return;}
   const im=e.target.closest&&e.target.closest('img.c41');if(!im||im.closest(BUSY))return;e.preventDefault();e.stopPropagation();bigCard(im.dataset.s);},true);
-document.addEventListener('dblclick',e=>{const im=e.target.closest&&e.target.closest('img.c41');if(!im||im.closest('.board41,.big41,.zoom41,.game'))return;e.preventDefault();e.stopPropagation();bigCard(im.dataset.s);},true);
+document.addEventListener('dblclick',e=>{const im=e.target.closest&&e.target.closest('img.c41');if(!im||im.closest('.big41,.zoom41,.game'))return;e.preventDefault();e.stopPropagation();bigCard(im.dataset.s);},true);
 document.addEventListener('pointerover',e=>{const im=e.target.closest&&e.target.closest('img.c41');if(im&&!im.closest(BUSY))im.classList.add('zz41');},true);
 window.PT41={D,NAME,GROUPS,MISSING,ALL,at,SC,CW,RH,cardImg,covHTML,matHTML,dragify,modelSVG,bigCard,
   name:s=>`${NAME[s]} (<span class="sym">${s}</span>)`};
@@ -426,7 +426,8 @@ const shf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.
 const sym=s=>`<span class="sym">${s}</span>`;
 const SORTABLE=ALL.filter(s=>!MISSING.includes(s)); /* 24 cards in the bag */
 const css=document.createElement('style');css.textContent=`
-.board41{position:relative;height:660px;border:4px solid #14213d;border-radius:16px;background:repeating-linear-gradient(0deg,#f3efe4,#f3efe4 38px,#efe9da 38px,#efe9da 40px);overflow:hidden;touch-action:none}
+.bag41{border:3px dashed #9aa8c7;border-radius:14px;background:#f6f8ff;padding:8px 10px;margin:8px 0}.bag41 .bagt{font-size:17px;margin-bottom:6px}.bag41 .bagc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:40px}.bag41.empty{opacity:.55}.bag41 .c41.sel{outline:5px solid #ffd23f}
+.board41{position:relative;height:760px;border:4px solid #14213d;border-radius:16px;background:repeating-linear-gradient(0deg,#f3efe4,#f3efe4 38px,#efe9da 38px,#efe9da 40px);overflow:hidden;touch-action:none}
 .board41 .fc{position:absolute;cursor:grab}.board41 .fc.top{z-index:50}
 .note41{position:absolute;background:#ffe66d;border:2px solid #b08900;border-radius:8px;box-shadow:0 3px 6px rgba(0,0,0,.25);padding:0;z-index:60;min-width:150px}
 .note41 .bar{background:#f5c400;cursor:grab;font:900 12px Nunito;padding:2px 6px;display:flex;justify-content:space-between;touch-action:none;border-radius:6px 6px 0 0}
@@ -464,24 +465,31 @@ function mountBoard(w,api){
    <li>Click <b>+ Add a label</b> to name your piles. Use <b>your own words</b>!</li>
    <li>Then line up the cards inside each pile and fit the piles together into a <b>table</b>.</li></ol>
    <div class="hint41">⚠️ Expect some STRUGGLE TIME. That is normal! <b>COLOR is NOT the best clue</b> right now.</div>`+
-   chipsHTML([['mv','Move every card (0/24)'],['lb','Name at least 2 piles (0/2)']])+
-   `<div class="tools41"><button class="go" id="bd41n">+ Add a label</button><button id="bd41h">💡 I'm stuck: give me a hint</button><span id="bd41ht" style="font-weight:800"></span></div>
+   chipsHTML([['mv','Take every card out of the bag (0/24)'],['lb','Name at least 2 piles (0/2)']])+
+   `<div class="bag41"><div class="bagt">🎒 <b>Bag of cards: <span id="bg41n">24</span> left.</b> Drag each card down onto the table (or click a card, then click a spot on the table).</div><div class="bagc" id="bg41"></div></div>
+   <div class="tools41"><button class="go" id="bd41n">+ Add a label</button><button id="bd41h">💡 I'm stuck: give me a hint</button><span id="bd41ht" style="font-weight:800"></span></div>
    <div class="board41" id="bd41"></div>
    <div style="margin-top:10px"><button class="pri" id="bd41d" disabled>✅ I think my table is done: give me the MAT</button> <span class="fb" id="bd41f"></span></div>`;
-  const bd=w.querySelector('#bd41'),moved=new Set();let notes=0,named=new Set();
-  const BW=()=>bd.clientWidth||1240,BH=660;
-  const upd=()=>{const c=w.querySelector('[data-c="mv"]');if(!c.dataset.on)c.innerHTML=`⬜ Move every card (${moved.size}/24)`;if(moved.size>=24)chipOn(w,'mv');
+  const bd=w.querySelector('#bd41'),bag=w.querySelector('#bg41'),moved=new Set();let notes=0,named=new Set(),selB=null;
+  const BW=()=>bd.clientWidth||1240,BH=()=>bd.clientHeight||760;
+  /* table-top scale: the 8 biggest cards (Period 4) fill one row of the table */
+  const SCB=()=>Math.max(.5,Math.min(.7,(BW()-30)/(8*243+8*12)));
+  const upd=()=>{const c=w.querySelector('[data-c="mv"]');if(!c.dataset.on)c.innerHTML=`⬜ Take every card out of the bag (${moved.size}/24)`;if(moved.size>=24)chipOn(w,'mv');
+    w.querySelector('#bg41n').textContent=24-moved.size;if(moved.size>=24)w.querySelector('.bag41').classList.add('empty');
     const l=w.querySelector('[data-c="lb"]');if(!l.dataset.on)l.innerHTML=`⬜ Name at least 2 piles (${Math.min(named.size,2)}/2)`;if(named.size>=2)chipOn(w,'lb');
     w.querySelector('#bd41d').disabled=!(moved.size>=24&&named.size>=2);};
   let zTop=10;
-  shf(SORTABLE).forEach((s,i)=>{const d=document.createElement('div');d.className='fc';d.innerHTML=cardImg(s,.5);d.dataset.card=s;bd.appendChild(d);
-    const cw=Math.round(window.CARDW[s]*.5);
-    requestAnimationFrame(()=>{d.style.left=Math.round(Math.random()*(BW()-cw-10))+'px';d.style.top=Math.round(Math.random()*(BH-cw-10))+'px';});
+  const toTable=(s,x,y)=>{const sc=SCB(),cw=Math.round(window.CARDW[s]*sc);const d=document.createElement('div');d.className='fc';d.innerHTML=cardImg(s,sc);d.dataset.card=s;bd.appendChild(d);
+    d.style.left=Math.round(Math.max(0,Math.min(BW()-cw,x-cw/2)))+'px';d.style.top=Math.round(Math.max(0,Math.min(BH()-cw,y-cw/2)))+'px';d.style.zIndex=++zTop;
     let bx,by;
     dragify(d,{free:true,start(el){const r=bd.getBoundingClientRect();bx=r.left;by=r.top;el.style.zIndex=++zTop;},
-      move(el,x,y){const nx=Math.max(0,Math.min(BW()-cw,x-bx)),ny=Math.max(0,Math.min(BH-cw,y-by));el.style.left=nx+'px';el.style.top=ny+'px';},
-      end(el){moved.add(el.dataset.card);upd();},click(){}});
-    d.addEventListener('dblclick',()=>zoomCard(s));});
+      move(el,x,y){const nx=Math.max(0,Math.min(BW()-cw,x-bx)),ny=Math.max(0,Math.min(BH()-cw,y-by));el.style.left=nx+'px';el.style.top=ny+'px';},
+      end(){},click(){}});
+    moved.add(s);upd();};
+  shf(SORTABLE).forEach(s=>{const d=document.createElement('div');d.innerHTML=cardImg(s,.3);const el=d.firstChild;el.dataset.card=s;bag.appendChild(el);
+    dragify(el,{click(el){bag.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));if(selB===el){selB=null;return;}selB=el;el.classList.add('sel');},
+      drop(el,ts,x,y){if(ts.includes(bd)||ts.some(t=>bd.contains(t))){const r=bd.getBoundingClientRect();if(selB===el)selB=null;el.remove();toTable(el.dataset.card,x-r.left,y-r.top);}}});});
+  bd.addEventListener('click',e=>{if(!selB||e.target.closest('.fc,.note41'))return;const r=bd.getBoundingClientRect(),s=selB.dataset.card;selB.remove();selB=null;toTable(s,e.clientX-r.left,e.clientY-r.top);});
   w.querySelector('#bd41n').onclick=()=>{notes++;const n=document.createElement('div');n.className='note41';n.style.left=(20+(notes*190)%900)+'px';n.style.top=(10+Math.floor(notes/5)*50)+'px';
     n.innerHTML=`<div class="bar"><span>✥ drag</span><span class="x" title="Delete">✕</span></div><input placeholder="Name this pile…" maxlength="28">`;bd.appendChild(n);
     const inp=n.querySelector('input');inp.focus();const id='n'+notes;inp.oninput=()=>{if(inp.value.trim().length>=2)named.add(id);else named.delete(id);upd();};

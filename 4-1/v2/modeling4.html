@@ -387,7 +387,7 @@ function dragify(el,opts){let sx,sy,ox,oy,moved=false,ph=null,down=false;
     if(!moved){opts.click&&opts.click(el);return;}
     if(opts.free){opts.end&&opts.end(el);return;}
     el.classList.remove('lifted41');el.style.left=el.style.top='';el.style.width=el._w0||'';if(ph){ph.remove();ph=null;}
-    const t=document.elementsFromPoint(e.clientX,e.clientY);opts.drop(el,t);};
+    const t=document.elementsFromPoint(e.clientX,e.clientY);opts.drop(el,t,e.clientX,e.clientY);};
   el.addEventListener('pointerup',up);el.addEventListener('pointercancel',e=>{down=false;if(ph){el.classList.remove('lifted41');el.style.left=el.style.top='';el.style.width=el._w0||'';ph.remove();ph=null;}});}
 
 /* rings + dots drawn like her cards: concentric rings, nucleus with border, dots in pairs */
@@ -412,7 +412,7 @@ const BUSY='.drag41,.pickable,.vs41,.zoom41,.big41,.board41,#mt41,[data-z],.chip
 document.addEventListener('click',e=>{const z=e.target.closest&&e.target.closest('.zm41');
   if(z){e.preventDefault();e.stopPropagation();bigCard(z.dataset.zs);return;}
   const im=e.target.closest&&e.target.closest('img.c41');if(!im||im.closest(BUSY))return;e.preventDefault();e.stopPropagation();bigCard(im.dataset.s);},true);
-document.addEventListener('dblclick',e=>{const im=e.target.closest&&e.target.closest('img.c41');if(!im||im.closest('.board41,.big41,.zoom41,.game'))return;e.preventDefault();e.stopPropagation();bigCard(im.dataset.s);},true);
+document.addEventListener('dblclick',e=>{const im=e.target.closest&&e.target.closest('img.c41');if(!im||im.closest('.big41,.zoom41,.game'))return;e.preventDefault();e.stopPropagation();bigCard(im.dataset.s);},true);
 document.addEventListener('pointerover',e=>{const im=e.target.closest&&e.target.closest('img.c41');if(im&&!im.closest(BUSY))im.classList.add('zz41');},true);
 window.PT41={D,NAME,GROUPS,MISSING,ALL,at,SC,CW,RH,cardImg,covHTML,matHTML,dragify,modelSVG,bigCard,
   name:s=>`${NAME[s]} (<span class="sym">${s}</span>)`};
