@@ -573,17 +573,19 @@ function pairSortMount(w,api){
 
 /* Groups & Periods: which card is in the same GROUP? (one choice = same energy levels, other = same outer dots) */
 const SG=[['Na','Li','Cl'],['O','Se','N'],['Ca','Be','K'],['Ga','Al','As']];
-function sameGroupMount(w,api){
-  w.innerHTML=`<ol class="steps41"><li>Look at the atom on the left.</li><li>Which atom would be in the same <b>GROUP</b> (column)? Click it.</li></ol>`+
-   SG.map((r,i)=>{const ch=shf([r[1],r[2]]);return `<div class="sg41" data-i="${i}"><div class="row41"><figure style="margin:0;text-align:center">${cardImg(r[0],.75)}<div style="font-weight:900">This atom…</div></figure>
-    <div style="font-size:20px;font-weight:900;max-width:200px;text-align:center">would be in the same <span style="font-size:26px">GROUP</span> as:</div>
+const SP=[['Na','S','Li'],['N','B','P'],['K','Se','Na'],['Cl','Al','F']];
+function sameMount(per){return (w,api)=>{const L=per?SP:SG,word=per?'PERIOD':'GROUP',dir=per?'row':'column';
+  w.innerHTML=`<ol class="steps41"><li>Look at the atom on the left.</li><li>Which atom would be in the same <b>${word}</b> (${dir})? Click it.</li></ol>`+
+   L.map((r,i)=>{const ch=shf([r[1],r[2]]);return `<div class="sg41" data-i="${i}"><div class="row41"><figure style="margin:0;text-align:center">${cardImg(r[0],.75)}<div style="font-weight:900">This atom…</div></figure>
+    <div style="font-size:20px;font-weight:900;max-width:200px;text-align:center">would be in the same <span style="font-size:26px">${word}</span> as:</div>
     ${ch.map(c=>`<div class="ch41" data-c="${c}"${TEST&&c===r[1]?' data-ok="1"':''}>${cardImg(c,.75)}</div>`).join('<div style="font-weight:900">or</div>')}</div><div class="fb"></div></div>`;}).join('');
-  let left=SG.length;
-  w.querySelectorAll('.sg41').forEach(box=>{const r=SG[+box.dataset.i],q=api.Q(),fb=box.querySelector('.fb');let fin=false;
+  let left=L.length;
+  w.querySelectorAll('.sg41').forEach(box=>{const r=L[+box.dataset.i],q=api.Q(),fb=box.querySelector('.fb');let fin=false;
     box.querySelectorAll('.ch41').forEach(c=>c.onclick=e=>{if(fin)return;const ok=c.dataset.c===r[1];const pts=q.attempt(ok);
-      if(!ok){c.classList.add('bad');fb.className='fb r';fb.innerHTML='Not that one. Those two have the same number of <b>energy levels</b>. That puts them in the same PERIOD (row), not the same Group. Try the other one!';return;}
-      fin=true;c.classList.remove('bad');c.classList.add('ok');fb.className='fb g';fb.innerHTML=`${api.ptsTag(+pts)} Yes! Both have <b>${D[r[0]][3].slice(-1)[0]}</b> colored dot${D[r[0]][3].slice(-1)[0]>1?'s':''} in the outermost energy level = same GROUP.`;
-      if(--left===0)api.done();});});}
+      if(!ok){c.classList.add('bad');fb.className='fb r';fb.innerHTML=per?'Not that one. Those two have the same number of <b>colored dots in the outermost energy level</b>. That puts them in the same GROUP (column), not the same Period. Try the other one!':'Not that one. Those two have the same number of <b>energy levels</b>. That puts them in the same PERIOD (row), not the same Group. Try the other one!';return;}
+      fin=true;c.classList.remove('bad');c.classList.add('ok');fb.className='fb g';const n=per?D[r[0]][3].length:D[r[0]][3].slice(-1)[0];
+      fb.innerHTML=per?`${api.ptsTag(+pts)} Yes! Both have <b>${n}</b> energy levels = same PERIOD.`:`${api.ptsTag(+pts)} Yes! Both have <b>${n}</b> colored dot${n>1?'s':''} in the outermost energy level = same GROUP.`;
+      if(--left===0)api.done();});});};}
 
 /* 30-second practice banks */
 const PQ=ALL.map(s=>()=>({q:`<div style="display:flex;align-items:center;gap:16px;justify-content:center">${cardImg(s,1)}<span>Which <b>PERIOD</b>?<br><small>Count the energy levels.</small></span></div>`,opts:[1,2,3,4].map(n=>`Period ${n}`),a:`Period ${D[s][1]}`}));
@@ -635,7 +637,8 @@ window.ACT={
   {t:'cloze',intro:'<b>Summarize what you found.</b>',text:'A GROUP is a [[column|row]] of the periodic table. Every model in the same Group has the same number of [[colored dots in the outermost energy level|energy levels]]. A PERIOD is a [[row|column]]. Every model in the same Period has the same number of [[energy levels|colored dots in the outermost energy level]].'}
   ,{t:'game',id:'pp',name:'Period Picker',kind:'pick',theme:'launch',secs:30,goal:7,fixed:true,optsCls:'vert41',how:'An atom pops up. <b>Count its energy levels</b>, then click its <b>PERIOD</b>. Period 1 is at the top, Period 4 is at the bottom, just like on the mat.',bank:PQ}
   ,{t:'game',id:'gp',name:'Group Picker',kind:'pick',theme:'blast',secs:30,goal:9,fixed:true,optsCls:'hz41',how:'An atom pops up. <b>Count the colored dots in its outermost energy level</b>, then click its <b>GROUP</b>. Look at the <u>underlined</u> digit in each Group number!',bank:GPQ}
-  ,{t:'explore',title:'Which one is in the same GROUP?',scored:4,mount:sameGroupMount}
+  ,{t:'explore',title:'Which one is in the same GROUP?',scored:4,mount:sameMount(false)}
+  ,{t:'explore',title:'Which one is in the same PERIOD?',scored:4,mount:sameMount(true)}
  ]},
  {name:'Predict the Missing 2',goal:'Use patterns to predict the 2 missing atoms, just like Mendeleev did.',steps:[
   {t:'info',title:'Mendeleev\'s superpower',html:`<p style="font-size:19px">Mendeleev left <b>blank spaces</b> in his table. Then he used the patterns around each blank to <b>predict</b> what those elements would be like, before anyone had ever seen them! 🔮</p>
@@ -646,7 +649,7 @@ window.ACT={
   {t:'fields',title:'Missing element #2',q:'Look at the spot that is covered by a <b style="color:#e53935">RED</b> card. What Group and Period is it in?',img:matHTML({fill:'all',scale:.45}),
    fields:[{label:'Group #',ans:'17',opts:['1','2','13','14','15','16','17','18']},{label:'Period #',ans:'4',opts:['1','2','3','4']}],hint:'Group = read the label at the TOP of the column. Period = read the label at the LEFT of the row.'},
   {t:'explore',title:'Build missing element #2',scored:1,mount:buildMount('Br')},
-  {t:'cloze',intro:'<b>How did you know?</b>',text:'I knew how many energy levels to draw because every atom in the same [[Period (row)|Group (column)]] has the same number of energy levels. I knew how many dots go in the outermost energy level because every atom in the same [[Group (column)|Period (row)]] has the same number of colored dots there. I used the cards [[around the missing spot|that were the biggest|with the same color]] as clues.'}
+  {t:'cloze',intro:'<b>How did you know?</b>',text:'I knew how many energy levels it had because every atom in the same [[Period (row)|Group (column)]] has the same number of energy levels. I knew how many dots go in the outermost energy level because every atom in the same [[Group (column)|Period (row)]] has the same number of colored dots there. I used the cards [[around the missing spot|that were the biggest|with the same color]] as clues.'}
  ]},
  {name:'Review',goal:'Show you can read a card and find its spot on the mat.',steps:[
   {t:'explore',title:'Same Group or same Period?',scored:8,html:'<p style="font-size:18px">Each pair has 2 cards. Do they belong in the same <b>GROUP</b> (column) or the same <b>PERIOD</b> (row)?</p>',mount:pairSortMount},
