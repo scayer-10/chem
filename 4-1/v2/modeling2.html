@@ -513,7 +513,7 @@ function orderMount(rounds){return (w,api)=>{let ri=0;
   w.innerHTML=`<ol class="steps41"><li><b>Click a card</b> (it turns yellow), then <b>click a box</b>. Or drag it.</li><li>Change your mind? Click a card in a box, then click a different box (they swap) or the tray.</li><li>Put the card with the <b>FEWEST energy levels on TOP</b>. Then click <b>Check</b>.</li></ol>`+
     (rounds.length>1?taskList(rounds.map(r=>`Line up <b>Group ${r.g}</b> from TOP to BOTTOM`)):'')+`<div class="hint41" id="ob41"></div><div class="ord41"><div class="slots" id="os41"></div><div class="tray41" id="ot41" style="width:560px;align-self:center"></div></div>
     <div style="margin-top:8px"><button class="pri" id="oc41">Check ✓</button> <button id="or41">↺ Reset</button></div><div class="fb"></div>`;
-  const fb=w.querySelector('.fb'),os=w.querySelector('#os41'),ot=w.querySelector('#ot41');let sel=null,ghost=null,drag=null;
+  const fb=w.querySelector('.fb'),os=w.querySelector('#os41'),ot=w.querySelector('#ot41');let sel=null,ghost=null,drag=null,justDropped=0;
   const clearSel=()=>{if(sel)sel.classList.remove('sel');sel=null;};
   const select=el=>{if(!el||el.dataset.lock)return;if(sel===el){clearSel();return;}clearSel();sel=el;el.classList.add('sel');};
   const put=(el,t)=>{if(!el||el.dataset.lock)return;if(t===ot){const f=el.parentNode;ot.appendChild(el);if(f.classList)f.classList.remove('bad');return;}
@@ -522,16 +522,16 @@ function orderMount(rounds){return (w,api)=>{let ri=0;
     t.appendChild(el);t.classList.remove('bad');if(from&&from.classList)from.classList.remove('bad');};
   /* one click handler for the whole area: the whole box is the target */
   const target=e=>e.target.closest('#os41 .slot')||e.target.closest('#ot41');
-  w.querySelector('.ord41').addEventListener('click',e=>{if(drag&&drag.moved)return;const t=target(e);if(!t)return;const card=e.target.closest('[data-card]');
+  w.querySelector('.ord41').addEventListener('click',e=>{if(Date.now()-justDropped<300)return;const t=target(e);if(!t)return;const card=e.target.closest('[data-card]');
     if(sel){if(card===sel){clearSel();return;}const s0=sel;clearSel();if(t===ot&&s0.parentNode===ot){select(card);return;}put(s0,t);return;}
     if(card)select(card);else if(t!==ot){const c=t.querySelector('[data-card]');if(c)select(c);}});
   /* drag with a floating copy; the real card never gets stuck */
   w.querySelector('.ord41').addEventListener('pointerdown',e=>{const c=e.target.closest('[data-card]');if(!c||c.dataset.lock)return;e.preventDefault();drag={c,x:e.clientX,y:e.clientY,moved:false};});
-  const endDrag=(e,drop)=>{if(!drag)return;const d=drag;if(ghost){ghost.remove();ghost=null;d.c.style.opacity='';}
-    if(drop&&d.moved){const t=document.elementsFromPoint(e.clientX,e.clientY).map(x=>x.closest&&(x.closest('#os41 .slot')||x.closest('#ot41'))).find(Boolean);if(t){clearSel();put(d.c,t);}setTimeout(()=>{drag=null;},0);}else drag=null;};
+  const endDrag=(e,drop)=>{if(!drag)return;const d=drag;drag=null;if(ghost){ghost.remove();ghost=null;d.c.style.opacity='';}
+    if(drop&&d.moved){const t=document.elementsFromPoint(e.clientX,e.clientY).map(x=>x.closest&&(x.closest('#os41 .slot')||x.closest('#ot41'))).find(Boolean);if(t){clearSel();put(d.c,t);}justDropped=Date.now();}drag=null;};
   document.addEventListener('pointermove',e=>{if(!drag)return;if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;
     if(!drag.moved){drag.moved=true;const r=drag.c.getBoundingClientRect();ghost=drag.c.cloneNode(true);ghost.classList.remove('sel');ghost.style.cssText=`position:fixed;z-index:9999;pointer-events:none;width:${r.width}px;opacity:.9;filter:drop-shadow(0 8px 10px rgba(0,0,0,.35))`;document.body.appendChild(ghost);drag.c.style.opacity='.35';drag.ox=e.clientX-r.left;drag.oy=e.clientY-r.top;}
-    ghost.style.left=(e.clientX-drag.ox)+'px';ghost.style.top=(e.clientY-drag.oy)+'px';});
+    if(!ghost)return;ghost.style.left=(e.clientX-drag.ox)+'px';ghost.style.top=(e.clientY-drag.oy)+'px';});
   document.addEventListener('pointerup',e=>endDrag(e,true));document.addEventListener('pointercancel',e=>endDrag(e,false));
   window.addEventListener('scroll',()=>{if(drag&&drag.moved)endDrag(null,false);},true);window.addEventListener('blur',()=>endDrag(null,false));
   const start=()=>{const r=rounds[ri];if(rounds.length>1)taskMark(w,ri);
