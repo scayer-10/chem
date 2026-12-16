@@ -517,10 +517,10 @@ const KQ=[
  pk('A STABLE nucleus has a n°:p⁺ ratio close to...',['1 : 1','3 : 1','1 : 3','0 : 1']),
  pk('Large stable atoms have a ratio closer to...',['1.5 : 1','3 : 1','0 : 1','5 : 1']),
  pk('Stable atoms are called "Boring..."',['Bricks','Dragons','Blocks','Rocks']),
- pk('Helium-4 has a n°:p⁺ ratio of...',['2 : 2','4 : 2','2 : 4','4 : 4']),
- pk('Oxygen-16 has a n°:p⁺ ratio of...',['8 : 8','16 : 8','8 : 16','16 : 16']),
- pk('Hydrogen-3 has a n°:p⁺ ratio of...',['2 : 1','1 : 2','3 : 1','1 : 1']),
- pk('Carbon-14 has a n°:p⁺ ratio of...',['8 : 6','6 : 8','14 : 6','6 : 6']),
+ pk('Helium-4 has a n°:p⁺ ratio of...'+'<br><small style="font-size:.75em;font-weight:600;opacity:.85">(2 p⁺, 2 n°)</small>',['2 : 2','4 : 2','2 : 4','4 : 4']),
+ pk('Oxygen-16 has a n°:p⁺ ratio of...'+'<br><small style="font-size:.75em;font-weight:600;opacity:.85">(8 p⁺, 8 n°)</small>',['8 : 8','16 : 8','8 : 16','16 : 16']),
+ pk('Hydrogen-3 has a n°:p⁺ ratio of...'+'<br><small style="font-size:.75em;font-weight:600;opacity:.85">(1 p⁺, 2 n°)</small>',['2 : 1','1 : 2','3 : 1','1 : 1']),
+ pk('Carbon-14 has a n°:p⁺ ratio of...'+'<br><small style="font-size:.75em;font-weight:600;opacity:.85">(6 p⁺, 8 n°)</small>',['8 : 6','6 : 8','14 : 6','6 : 6']),
  pk('Nitrogen-14 (7 n° : 7 p⁺) is...',['stable (a brick)','unstable (a dragon)','radiation','a new dragon']),
  pk('Dots ON the band of stability are...',['stable','unstable','radiation','always decaying']),
  pk('Nuclei ABOVE the band have...',['too many neutrons','not enough neutrons','no protons','a 1:1 ratio']),
@@ -535,8 +535,8 @@ const KQ=[
  pk('A nucleus decays to get closer to...',['a 1:1 ratio and the band of stability','more neutrons','the sun','a 3:1 ratio'])];
 
 const WH=[
- [`<span class="sym">C</span>-14<br>8 n° : 6 p⁺`,1],[`<span class="sym">H</span>-3<br>2 n° : 1 p⁺`,1],[`<span class="sym">Sr</span>-90<br>ABOVE the band`,1],[`<span class="sym">Cu</span>-58<br>BELOW the band`,1],[`<span class="sym">N</span>-16<br>9 n° : 7 p⁺`,1],[`<span class="sym">O</span>-14<br>6 n° : 8 p⁺`,1],[`<span class="sym">I</span>-131<br>ABOVE the band`,1],[`Will ALWAYS decay`,1],
- [`<span class="sym">He</span>-4<br>2 n° : 2 p⁺`,0,'2:2 is 1:1. That is a brick.'],[`<span class="sym">O</span>-16<br>8 n° : 8 p⁺`,0,'8:8 is 1:1. That is a brick.'],[`<span class="sym">Ca</span>-40<br>20 n° : 20 p⁺`,0,'20:20 is 1:1. That is a brick.'],[`<span class="sym">N</span>-14<br>7 n° : 7 p⁺`,0,'7:7 is 1:1. That is a brick.'],[`<span class="sym">Pb</span>-206<br>ON the band`,0,'ON the band = stable brick.'],[`<span class="sym">Au</span>-197<br>ON the band`,0,'ON the band = stable brick.'],[`No reason to change`,0,'That describes a Boring Brick.']];
+ [`<span class="sym">C</span>-14<br>8 n° : 6 p⁺`,1],[`<span class="sym">H</span>-3<br>2 n° : 1 p⁺`,1],[`<span class="sym">Sr</span>-90<br>ABOVE the band<br><small style="font-size:.75em;font-weight:600;opacity:.85">(38 p⁺, 52 n°)</small>`,1],[`<span class="sym">F</span>-17<br>BELOW the band<br><small style="font-size:.75em;font-weight:600;opacity:.85">(9 p⁺, 8 n°)</small>`,1],[`<span class="sym">N</span>-16<br>9 n° : 7 p⁺`,1],[`<span class="sym">O</span>-14<br>6 n° : 8 p⁺`,1],[`<span class="sym">I</span>-131<br>ABOVE the band<br><small style="font-size:.75em;font-weight:600;opacity:.85">(53 p⁺, 78 n°)</small>`,1],[`Will ALWAYS decay`,1],
+ [`<span class="sym">He</span>-4<br>2 n° : 2 p⁺`,0,'2:2 is 1:1. That is a brick.'],[`<span class="sym">O</span>-16<br>8 n° : 8 p⁺`,0,'8:8 is 1:1. That is a brick.'],[`<span class="sym">Ca</span>-40<br>20 n° : 20 p⁺`,0,'20:20 is 1:1. That is a brick.'],[`<span class="sym">N</span>-14<br>7 n° : 7 p⁺`,0,'7:7 is 1:1. That is a brick.'],[`<span class="sym">Pb</span>-206<br>ON the band<br><small style="font-size:.75em;font-weight:600;opacity:.85">(82 p⁺, 124 n°)</small>`,0,'ON the band = stable brick.'],[`<span class="sym">Au</span>-197<br>ON the band<br><small style="font-size:.75em;font-weight:600;opacity:.85">(79 p⁺, 118 n°)</small>`,0,'ON the band = stable brick.'],[`No reason to change`,0,'That describes a Boring Brick.']];
 
 const prac=(id,sym,name,z,mass,stable,why)=>({t:'fields',title:`Brick or Dragon? ${name}-${mass}`,q:`<div class="row" style="align-items:center;gap:20px">${nsym(mass,z,sym,'',60)}<span style="font-size:18px">Fill in the ratio for <b>${name}-${mass}</b>, then decide.</span></div>`,
  fields:[{label:'neutrons (n°)',ans:String(mass-z),w:70},{label:'protons (p⁺)',ans:String(z),w:70},{label:'This nucleus is a',ans:stable?'stable Brick':'unstable Dragon',opts:['stable Brick','unstable Dragon']}]});
