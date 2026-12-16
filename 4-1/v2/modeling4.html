@@ -539,8 +539,8 @@ function mountHappy(w,api){const q=api.Q();
 const GQ=[];
 ALL.forEach(s=>GQ.push(()=>({q:`<div style="display:flex;align-items:center;gap:14px;justify-content:center">${cardImg(s,1)}<span>How many VALENCE electrons?</span></div>`,opts:shf(['1','2','3','4','5','6','7','8']).filter(x=>x!==String(val(s))).slice(0,3).concat(String(val(s))),a:String(val(s))})));
 [1,2,13,14,15,16,17].forEach(g=>GQ.push(()=>({q:`Every element in <b>Group ${g}</b> has how many valence electrons?`,opts:shf([g%10,(g%10)+1,g,Math.max(1,(g%10)-1)].map(String)).filter((x,i,a)=>a.indexOf(x)===i),a:String(g%10)})));
-['Ne','Ar','Kr','He'].forEach(s=>GQ.push(()=>({q:`Is ${P.NAME[s]} (${s}) a happy (stable) atom?`,opts:['Yes, its outermost level is full','No, it needs more electrons'],a:'Yes, its outermost level is full'})));
-['Na','O','Cl','Mg','C'].forEach(s=>GQ.push(()=>({q:`Is ${P.NAME[s]} (${s}) a happy (stable) atom?`,opts:['Yes, its outermost level is full','No, its outermost level is not full'],a:'No, its outermost level is not full'})));
+['Ne','Ar','Kr','He'].forEach(s=>GQ.push(()=>({q:`Is ${P.NAME[s]} (${s}) in <b>Group ${D[s][2]}</b> a happy (stable) atom?`,opts:['Yes, its outermost level is full','No, it needs more electrons'],a:'Yes, its outermost level is full'})));
+['Na','O','Cl','Mg','C'].forEach(s=>GQ.push(()=>({q:`Is ${P.NAME[s]} (${s}) in <b>Group ${D[s][2]}</b> a happy (stable) atom?`,opts:['Yes, its outermost level is full','No, its outermost level is not full'],a:'No, its outermost level is not full'})));
 GQ.push(()=>({q:'Valence electrons are drawn in which colors?',opts:['Blue, green or red','Black','Gray','Yellow'],a:'Blue, green or red'}),()=>({q:'Core electrons are drawn in which color?',opts:['Black','Blue','Red','Green'],a:'Black'}));
 const cardTile=s=>`<span class="pair41">${cardImg(s,.34)}</span>`;
 
