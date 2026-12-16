@@ -427,6 +427,8 @@ window.PT41={gNum,D,NAME,GROUPS,MISSING,ALL,at,SC,CW,RH,cardImg,covHTML,matHTML,
 <script>(function(){
 /* ===== 4-1 Modeling with Electrons 4 (CP v2): Core, Valence & Happy Atoms (handout Parts 6-7) ===== */
 const P=window.PT41,{D,ALL,cardImg,matHTML,dragify,modelSVG}=P;
+{const c=document.createElement('style');c.textContent=`.mat41 .mc .lvin41{position:absolute;right:3px;top:3px;z-index:4;width:48px;height:36px;font:900 22px Nunito;text-align:center;border:3px solid #14213d;border-radius:8px;background:#fffbe6}.mat41 .mc .lvin41.ok{border-color:#2e9e44;background:#dff5e3}.mat41 .mc .lvin41.bad{border-color:#e53935;background:#fdecea}
+`;document.head.appendChild(c);}
 const TEST=location.hash==='#test';
 const shf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 const val=s=>D[s][3][D[s][3].length-1];
@@ -479,16 +481,18 @@ function mountLabel(w,api){
 /* ---------- count something on every card of the mat ---------- */
 function countMount(o){return (w,api)=>{const need=ALL.filter(o.use);
   w.innerHTML=`<ol class="steps41">${o.steps.map(x=>`<li>${x}</li>`).join('')}</ol>`+chipsHTML([1,2,3,4].map(p=>['p'+p,`Period ${p} (0/${need.filter(s=>D[s][1]===p).length})`]))+
-   `<div class="mat41wrap">${matHTML({fill:'all',covers:false,cls:'pickable'})}</div><div class="fb"></div>`;
+   `<div class="mat41wrap">${matHTML({fill:'all',covers:false})}</div><div class="fb"></div>`;
   const got=new Set(),fb=w.querySelector('.fb');
-  w.querySelectorAll('.mc').forEach(c=>{const s=c.dataset.s;if(!o.use(s)){c.classList.add('dim');return;}
-    c.onclick=()=>{if(got.has(s))return;const n=o.val(s);
-      const z=zoomBox(`${cardImg(s,1.7)}<div style="font:900 21px Nunito;margin:8px 0">${o.ask}</div><div>${o.opts.map(k=>`<button class="nb" data-k="${k}"${TEST&&k===n?' data-ok="1"':''}>${k}</button>`).join('')}</div><div class="zm" style="min-height:26px;font-weight:800;color:#c62828"></div><button class="x" style="margin-top:6px">Close ✕</button>`);
-      z.onclick=e=>{if(e.target===z||e.target.classList.contains('x'))z.remove();};
-      z.querySelectorAll('.nb').forEach(b=>b.onclick=()=>{if(+b.dataset.k!==n){z.querySelector('.zm').innerHTML=o.tip(s);return;}
-        z.remove();got.add(s);c.insertAdjacentHTML('beforeend',`<span class="ringb ${o.cls||''}">${n}</span>`);fb.className='fb g';fb.textContent=`${got.size} of ${need.length} cards done.`;
-        [1,2,3,4].forEach(p=>{const all=need.filter(x=>D[x][1]===p),k=all.filter(x=>got.has(x)).length;const ch=w.querySelector(`[data-c="p${p}"]`);if(!ch.dataset.on)ch.innerHTML=`⬜ Period ${p} (${k}/${all.length})`;if(k===all.length)chipOn(w,'p'+p);});
-        if(got.size===need.length){fb.className='fb g';fb.innerHTML=o.win;api.done();}});};});};}
+  const upd=()=>{[1,2,3,4].forEach(p=>{const all=need.filter(x=>D[x][1]===p),k=all.filter(x=>got.has(x)).length;const ch=w.querySelector(`[data-c="p${p}"]`);if(!ch.dataset.on)ch.innerHTML=`⬜ Period ${p} (${k}/${all.length})`;if(k===all.length)chipOn(w,'p'+p);});
+    if(got.size===need.length&&!w.dataset.d){w.dataset.d=1;fb.className='fb g';fb.innerHTML=o.win;api.done();}};
+  w.querySelectorAll('.mc').forEach(c=>{const s=c.dataset.s;if(!o.use(s)){c.classList.add('dim');return;}const n=o.val(s),ns=String(n);
+    c.insertAdjacentHTML('beforeend',`<input class="lvin41 ${o.cls||''}" inputmode="numeric" maxlength="2" aria-label="electrons" ${TEST?`data-ans="${n}"`:''}>`);
+    c.querySelectorAll('.zm41').forEach(b=>b.tabIndex=-1);const inp=c.querySelector('.lvin41');
+    inp.oninput=()=>{const v=inp.value.trim();inp.classList.remove('ok','bad');if(!v){got.delete(s);upd();return;}
+      if(v===ns){inp.classList.add('ok');got.add(s);const all=[...w.querySelectorAll('.lvin41')],nx=all.slice(all.indexOf(inp)+1).find(x=>!x.classList.contains('ok'));if(nx)nx.focus();fb.className='fb g';fb.textContent=`${got.size} of ${need.length} cards done.`;}
+      else if(v.length<ns.length&&ns.startsWith(v)){got.delete(s);}
+      else{inp.classList.add('bad');got.delete(s);fb.className='fb r';fb.innerHTML=`${P.name(s)}: ${o.tip(s)}`;}
+      upd();};});};}
 
 /* ---------- Shield Lab: down Group 1 ---------- */
 const G1=['H','Li','Na','K'];
@@ -563,7 +567,7 @@ window.ACT={
   {t:'explore',title:'Count the CORE electrons',mount:countMount({use:s=>D[s][1]<4||['K','Ca'].includes(s),val:core,opts:[0,2,10,18],
    ask:'How many CORE (black) electrons? Add up ALL the black dots. (Use the numbers by the energy levels!)',
    tip:s=>D[s][3].length===1?'Count only the BLACK dots. This atom has only one level, so all its electrons are valence electrons.':`Add the numbers on the inner energy level${D[s][3].length>2?'s':''}: ${D[s][3].slice(0,-1).join(' + ')}. Skip the colored ones.`,
-   steps:['Click a card. Add up its <b>black</b> (core) electrons.','Do every card in Periods 1-3, plus Potassium and Calcium. (Skip the faded right side of Period 4.)'],
+   steps:['Add up the <b>black</b> (core) electrons on each card. Type the number in the box on the card.','Press <b>Tab</b> to jump to the next box. A box turns <b style="color:#2e9e44">green</b> when it is right.','Do every card in Periods 1-3, plus Potassium and Calcium. (Skip the faded right side of Period 4.) 🔍 enlarges a card.'],
    win:'🎉 All counted! Compare the numbers <b>across each row</b> and <b>down each column</b>. Then scroll down.'})},
   {t:'explore',title:'Shield Lab: down Group 1',mount:mountShield},
   {t:'cloze',intro:'<b>📝 Trends in core electrons and shielding</b>',text:'As you move from left to right ACROSS a Period, the number of core electrons [[stays the same|increases|decreases]], so the shielding [[stays the same|increases|decreases]]. As you move DOWN a Group, the number of core electrons [[increases|decreases|stays the same]], so there is [[more|less]] shielding.'}
@@ -571,7 +575,7 @@ window.ACT={
  {name:'Valence Electrons',goal:'Count valence electrons and connect them to the Group number.',steps:[
   {t:'explore',title:'Count the VALENCE electrons',mount:countMount({use:()=>true,val:val,opts:[1,2,3,4,5,6,7,8],cls:'v',
    ask:'How many VALENCE (colored) electrons are in the outermost energy level?',tip:()=>'Count only the <b>colored</b> dots in the OUTERMOST energy level (the colored number on the card helps).',
-   steps:['Click a card. Count its <b>colored</b> (valence) electrons.','Do <b>every</b> card. Watch the numbers fill the mat!'],win:'🎉 All counted! What do you notice going ACROSS a row? DOWN a column? Scroll down.'})},
+   steps:['Count the <b>colored</b> (valence) electrons on each card. Type the number in the box on the card.','Press <b>Tab</b> to jump to the next box. A box turns <b style="color:#2e9e44">green</b> when it is right.','Do <b>every</b> card. 🔍 enlarges a card.'],win:'🎉 All counted! What do you notice going ACROSS a row? DOWN a column? Scroll down.'})},
   {t:'explore',title:'⭐ Prove it: same valence electrons (scored)',scored:3,html:'<p style="font-size:18px"><b>3 rounds.</b> Click every atom with the number of valence electrons shown. <b>Wrong clicks cost points!</b></p>',mount:pickVal([1,6,2])},
   {t:'cloze',intro:'<b>📝 Quick connection to the periodic table</b>',text:'The number of valence electrons an atom has is equal to the number in the ones place of its [[Group|Period]] number. The one exception is [[Helium (He)|Hydrogen (H)|Neon (Ne)]], which has [[2|8|1]] valence electrons but is found in Group 18.'},
   {t:'fields',title:'Use the connection',q:'📋 Use the rule and your periodic table.',fields:[{label:'Every element in Group 13 has this many valence e⁻:',ans:'3',opts:['1','3','5','13']},{label:'Every element in Group 17 has this many valence e⁻:',ans:'7',opts:['1','7','8','17']},
