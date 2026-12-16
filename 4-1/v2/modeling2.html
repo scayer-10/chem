@@ -559,16 +559,16 @@ function orderMount(rounds){return (w,api)=>{let ri=0;
 /* ---------- Stage 1 scored: click every atom with N energy levels ---------- */
 function pickLevels(rounds){return (w,api)=>{
   w.innerHTML=taskList(rounds.map(n=>`Click every atom with <b>${n} energy level${n>1?'s':''}</b>`))+`<div class="hint41" id="pl41"></div><div class="mat41wrap">${matHTML({fill:'all',covers:false,cls:'pickable'})}</div><div class="fb"></div>`;
-  const ban=w.querySelector('#pl41'),fb=w.querySelector('.fb');let ri=0,lit=new Set(),q=null;
+  const ban=w.querySelector('#pl41'),fb=w.querySelector('.fb');let ri=0,lit=new Set(),q=null,wait=false;
   const need=n=>ALL.filter(s=>D[s][3].length===n);
-  const start=()=>{lit.clear();w.querySelectorAll('.mc').forEach(c=>c.classList.remove('lit'));q=api.Q();
+  const start=()=>{wait=false;lit.clear();w.querySelectorAll('.mc').forEach(c=>c.classList.remove('lit'));q=api.Q();
     taskMark(w,ri);ban.innerHTML=`${ri?'<span class="nt41">NEW TASK!</span> ':''}Task ${ri+1} of ${rounds.length}: 👉 Click <u>every</u> atom that has <b style="font-size:24px">${rounds[ri]} energy level${rounds[ri]>1?'s':''}</b>.`;};
-  w.querySelectorAll('.mc').forEach(c=>{if(TEST)c.dataset.n=D[c.dataset.s][3].length;c.onclick=()=>{if(ri>=rounds.length)return;const s=c.dataset.s,n=rounds[ri];if(lit.has(s))return;
+  w.querySelectorAll('.mc').forEach(c=>{if(TEST)c.dataset.n=D[c.dataset.s][3].length;c.onclick=()=>{if(ri>=rounds.length||wait)return;const s=c.dataset.s,n=rounds[ri];if(lit.has(s))return;
     if(D[s][3].length!==n){q.attempt(false);c.classList.add('bad');setTimeout(()=>c.classList.remove('bad'),600);fb.className='fb r';fb.innerHTML=`Not that one. Count its energy levels: it has <b>${D[s][3].length}</b>. Wrong clicks cost points!`;return;}
     lit.add(s);c.classList.add('lit');const all=need(n);
     if(lit.size<all.length){fb.className='fb g';fb.textContent=`${lit.size} of ${all.length} found. Keep going!`;return;}
     const r=q.attempt(true);fb.className='fb g';fb.innerHTML=`${api.ptsTag(+r)} 🎉 All ${all.length} found. Look where they are: <b>all in Period ${n}</b>, the same ROW!`;ri++;taskMark(w,ri);
-    if(ri<rounds.length)setTimeout(start,2200);else{ban.innerHTML='✅ Done! Every atom with the same number of energy levels sits in the same <b>Period (row)</b>.';api.done();}};});
+    if(ri<rounds.length){wait=true;setTimeout(start,2200);}else{ban.innerHTML='✅ Done! Every atom with the same number of energy levels sits in the same <b>Period (row)</b>.';api.done();}};});
   start();};}
 
 /* ---------- Stages 2-3: add electrons one at a time ---------- */
@@ -1016,7 +1016,7 @@ R.fields=(c,st,done)=>{
   st.fields.forEach(f=>{const wrap=h('label',{style:'font-weight:800'},f.label+' ');let inp;
     if(f.opts){inp=h('select',f.serif?{style:'font-family:Georgia,serif;font-weight:700'}:{},`<option value="">choose…</option>`+f.opts.map(x=>`<option>${x}</option>`).join(''));}
     else inp=h('input',{style:`width:${f.w||110}px`,inputmode:f.text?'text':'numeric',autocomplete:'off'});
-    if(TEST)inp.dataset.ans=[].concat(f.ans)[0];wrap.appendChild(inp);box.appendChild(wrap);qs.push({f,inp,q:Q()});});
+    if(TEST)inp.dataset.ans=[].concat(f.ans)[0];wrap.appendChild(inp);if(f.after)wrap.appendChild(h('span',{},' '+f.after));box.appendChild(wrap);qs.push({f,inp,q:Q()});});
   const b=h('button',{class:'pri'},'Check ✓'),fb=h('div',{class:'fb'});c.appendChild(h('div',{style:'margin-top:10px'})).appendChild(b);c.appendChild(fb);
   b.onclick=()=>{let miss=0,empty=0;qs.forEach(o=>{if(o.q.locked)return;const v=o.inp.value;if(!String(v).trim()){empty++;return;}
       const ok=[].concat(o.f.ans).some(a=>normal(a)===normal(v));const r=o.q.attempt(ok);

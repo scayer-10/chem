@@ -508,11 +508,11 @@ const tName=t=>t.k==='g'?`Group ${t.n}`:`Period ${t.n}`;
 function lightMount(targets,scored){return (w,api)=>{
   const multi=targets.length>1;
   w.innerHTML=`${multi?`<div class="tl41"><div class="tlh">📋 Your ${targets.length} tasks (they all happen on this same mat):</div><ol>${targets.map((t,i)=>`<li data-i="${i}"><span class="bx">⬜</span> Click <u>every</u> card in <b>${tName(t)}</b></li>`).join('')}</ol></div>`:''}<div class="hint41" id="lt41"></div><div class="mat41wrap">${matHTML({fill:'all',cls:'pickable'})}</div><div class="fb"></div><div id="ln41"></div>`;
-  const mat=w.querySelector('.mat41'),fb=w.querySelector('.fb'),ban=w.querySelector('#lt41');let ti=0,q=null,lit=new Set(),miss=0;
-  const start=()=>{const t=targets[ti];lit.clear();miss=0;mat.querySelectorAll('.mc').forEach(c=>c.classList.remove('lit'));q=scored?api.Q():null;
+  const mat=w.querySelector('.mat41'),fb=w.querySelector('.fb'),ban=w.querySelector('#lt41');let ti=0,q=null,lit=new Set(),miss=0,wait=false;
+  const start=()=>{wait=false;const t=targets[ti];lit.clear();miss=0;mat.querySelectorAll('.mc').forEach(c=>c.classList.remove('lit'));q=scored?api.Q():null;
     if(multi)w.querySelectorAll('.tl41 li').forEach((li,i)=>{li.className=i<ti?'done':i===ti?'cur':'';li.querySelector('.bx').textContent=i<ti?'✅':i===ti?'👉':'⬜';});
     ban.innerHTML=`${multi?`<span class="nt41">NEW TASK! </span>Task ${ti+1} of ${targets.length}: `:''}👉 Click <u>every</u> card in <b style="font-size:24px">${tName(t)}</b>. ${t.k==='g'?'(GROUP = column, top to bottom ⬇)':'(PERIOD = row, left to right ➡)'}`;};
-  mat.querySelectorAll('.mc').forEach(c=>{if(TEST)c.dataset.m='1';c.onclick=()=>{const t=targets[ti];if(!t)return;const s=c.dataset.s;
+  mat.querySelectorAll('.mc').forEach(c=>{if(TEST)c.dataset.m='1';c.onclick=()=>{const t=targets[ti];if(!t||wait)return;const s=c.dataset.s;
     if(lit.has(s))return;
     if(!MEMB(t).includes(s)){miss++;if(q)q.attempt(false);fb.className='fb r';fb.innerHTML=`Not that one. That card is in <b>Period ${D[s][1]}, Group ${D[s][2]}</b>. ${t.k==='g'?'A Group runs straight DOWN a column.':'A Period runs straight ACROSS a row.'}`;c.classList.add('bad');setTimeout(()=>c.classList.remove('bad'),600);return;}
     lit.add(s);c.classList.add('lit');const need=MEMB(t).length;
@@ -520,7 +520,7 @@ function lightMount(targets,scored){return (w,api)=>{
     let pt='';if(q){const r=q.attempt(true);pt=api.ptsTag(+r)+' ';}
     fb.className='fb g';fb.innerHTML=`${pt}🎉 You lit up all of ${tName(t)}!`;ti++;
     if(multi){const li=w.querySelector(`.tl41 li[data-i="${ti-1}"]`);li.className='done';li.querySelector('.bx').textContent='✅';}
-    if(ti<targets.length)setTimeout(start,1300);else{ban.innerHTML='✅ All done! Look at the lit-up cards, then scroll down.';api.done();}};});
+    if(ti<targets.length){wait=true;setTimeout(start,1300);}else{ban.innerHTML='✅ All done! Look at the lit-up cards, then scroll down.';api.done();}};});
   start();};}
 
 /* ---------- Stage 3: build the missing atoms ---------- */
@@ -895,7 +895,7 @@ R.fields=(c,st,done)=>{
   st.fields.forEach(f=>{const wrap=h('label',{style:'font-weight:800'},f.label+' ');let inp;
     if(f.opts){inp=h('select',f.serif?{style:'font-family:Georgia,serif;font-weight:700'}:{},`<option value="">choose…</option>`+f.opts.map(x=>`<option>${x}</option>`).join(''));}
     else inp=h('input',{style:`width:${f.w||110}px`,inputmode:f.text?'text':'numeric',autocomplete:'off'});
-    if(TEST)inp.dataset.ans=[].concat(f.ans)[0];wrap.appendChild(inp);box.appendChild(wrap);qs.push({f,inp,q:Q()});});
+    if(TEST)inp.dataset.ans=[].concat(f.ans)[0];wrap.appendChild(inp);if(f.after)wrap.appendChild(h('span',{},' '+f.after));box.appendChild(wrap);qs.push({f,inp,q:Q()});});
   const b=h('button',{class:'pri'},'Check ✓'),fb=h('div',{class:'fb'});c.appendChild(h('div',{style:'margin-top:10px'})).appendChild(b);c.appendChild(fb);
   b.onclick=()=>{let miss=0,empty=0;qs.forEach(o=>{if(o.q.locked)return;const v=o.inp.value;if(!String(v).trim()){empty++;return;}
       const ok=[].concat(o.f.ans).some(a=>normal(a)===normal(v));const r=o.q.attempt(ok);

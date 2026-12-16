@@ -462,16 +462,16 @@ function mountKinds(w,api){
 /* ---------- light up a kind (scored) ---------- */
 function lightKind(rounds){return (w,api)=>{
   w.innerHTML=`<div class="hint41" id="lk41"></div><div class="mat41wrap">${matHTML({fill:'all',covers:false,cls:'pickable'})}</div><div class="fb"></div>`;
-  const ban=w.querySelector('#lk41'),fb=w.querySelector('.fb');let ri=0,lit=new Set(),q=null;
-  const start=()=>{lit.clear();w.querySelectorAll('.mc').forEach(c=>c.classList.remove('lit'));q=api.Q();const k=rounds[ri];
+  const ban=w.querySelector('#lk41'),fb=w.querySelector('.fb');let ri=0,lit=new Set(),q=null,wait=false;
+  const start=()=>{wait=false;lit.clear();w.querySelectorAll('.mc').forEach(c=>c.classList.remove('lit'));q=api.Q();const k=rounds[ri];
     ban.innerHTML=`Round ${ri+1} of ${rounds.length}: 👉 Click <u>every</u> <b style="font-size:24px;color:${KCOL[k]}">${KIND[k].toUpperCase()}</b>. Wrong clicks cost points!`;};
-  w.querySelectorAll('.mc').forEach(c=>{const s=c.dataset.s;if(TEST)c.dataset.k=D[s][4];c.onclick=()=>{if(ri>=rounds.length)return;const k=rounds[ri];if(lit.has(s))return;
+  w.querySelectorAll('.mc').forEach(c=>{const s=c.dataset.s;if(TEST)c.dataset.k=D[s][4];c.onclick=()=>{if(ri>=rounds.length||wait)return;const k=rounds[ri];if(lit.has(s))return;
     if(D[s][4]!==k){q.attempt(false);c.classList.add('bad');setTimeout(()=>c.classList.remove('bad'),600);fb.className='fb r';
       fb.innerHTML=s==='Al'?'Careful! Aluminum (Al) touches the zig-zag line, but its valence electrons are <b style="color:#1e6fe0">BLUE</b>. It is a <b>METAL</b>, the one exception!':s==='H'?'Careful! Hydrogen (H) sits on the LEFT, but its valence electron is <b style="color:#e53935">RED</b>. It is a <b>NONMETAL</b>.':`Not that one. Its valence electrons are ${KCN[D[s][4]].toLowerCase()}: it is a ${KIND[D[s][4]].toLowerCase()}.`;return;}
     lit.add(s);c.classList.add('lit');const all=ALL.filter(x=>D[x][4]===k);
     if(lit.size<all.length){fb.className='fb g';fb.textContent=`${lit.size} of ${all.length} found.`;return;}
     const r=q.attempt(true);fb.className='fb g';fb.innerHTML=`${api.ptsTag(+r)} 🎉 All ${all.length} ${KIND[k].toLowerCase()}s found!${k==='SM'?' Every one shares a side with the zig-zag line.':' Look how they line up LEFT of the zig-zag line.'}`;ri++;
-    if(ri<rounds.length)setTimeout(start,2400);else{ban.innerHTML='✅ Done! Metals LEFT of the line, nonmetals RIGHT, semi-metals ON the line.';api.done();}};});
+    if(ri<rounds.length){wait=true;setTimeout(start,2400);}else{ban.innerHTML='✅ Done! Metals LEFT of the line, nonmetals RIGHT, semi-metals ON the line.';api.done();}};});
   start();};}
 
 /* ---------- Putting it all together: rows of her Part 9 table ---------- */
@@ -777,7 +777,7 @@ R.fields=(c,st,done)=>{
   st.fields.forEach(f=>{const wrap=h('label',{style:'font-weight:800'},f.label+' ');let inp;
     if(f.opts){inp=h('select',f.serif?{style:'font-family:Georgia,serif;font-weight:700'}:{},`<option value="">choose…</option>`+f.opts.map(x=>`<option>${x}</option>`).join(''));}
     else inp=h('input',{style:`width:${f.w||110}px`,inputmode:f.text?'text':'numeric',autocomplete:'off'});
-    if(TEST)inp.dataset.ans=[].concat(f.ans)[0];wrap.appendChild(inp);box.appendChild(wrap);qs.push({f,inp,q:Q()});});
+    if(TEST)inp.dataset.ans=[].concat(f.ans)[0];wrap.appendChild(inp);if(f.after)wrap.appendChild(h('span',{},' '+f.after));box.appendChild(wrap);qs.push({f,inp,q:Q()});});
   const b=h('button',{class:'pri'},'Check ✓'),fb=h('div',{class:'fb'});c.appendChild(h('div',{style:'margin-top:10px'})).appendChild(b);c.appendChild(fb);
   b.onclick=()=>{let miss=0,empty=0;qs.forEach(o=>{if(o.q.locked)return;const v=o.inp.value;if(!String(v).trim()){empty++;return;}
       const ok=[].concat(o.f.ans).some(a=>normal(a)===normal(v));const r=o.q.attempt(ok);
@@ -877,7 +877,7 @@ R.game=(c,st,done)=>{
         if(TH==='toss'){if(ok){const p=streak>=3?30:streak===2?20:10,r=p===30?0:p===20?45:65,a=Math.random()*6.28;ball.style.left=`calc(50% + ${Math.cos(a)*r*1.1}px - 17px)`;ball.style.top=`calc(50% + ${Math.sin(a)*r*1.1}px - 20px)`;shout(`+${p}!`);setTimeout(()=>{ball.style.left='8%';ball.style.top='70%';},700);return[p,`🎯 Bullseye zone! +${p}`];}
           ball.style.left='92%';ball.style.top='8%';shout('MISS!','#ff9d96');setTimeout(()=>{ball.style.left='8%';ball.style.top='70%';},700);return[0,'❌ Missed the target!'];}
         if(TH==='launch'){const mv=()=>{ball.style.left=(8+yd*.78)+'%';const k=$('.km',ar);if(k)k.textContent=Math.round(yd*3844).toLocaleString('en-US')+' km traveled · '+(384400-Math.round(yd*3844)).toLocaleString('en-US')+' km left';const tr=$('.trail',ar);if(tr)tr.style.width=(yd*.78)+'%';};
-          if(ok){const g=streak>=3?30:20;yd+=g;if(yd>=100){yd=100;mv();shout('MOON LANDING! +7');setTimeout(()=>{yd=0;mv();},800);return[7,'🌕 MOON LANDING! +7 points'];}mv();return[0,`${streak>=3?'🔥 Boosters! ':''}+${g}% of the way!`];}
+          if(ok){const g=streak>=3?30:20;yd+=g;if(yd>=100){yd=100;mv();shout('MOON LANDING! +6');setTimeout(()=>{yd=0;mv();},800);return[6,'🌕 MOON LANDING! +1 and +5 bonus!'];}mv();shout('+1');return[1,`+1 point! ${streak>=3?'🔥 Boosters! ':''}+${g}% of the way to the Moon!`];}
           yd=Math.max(0,yd-10);mv();shout('ENGINE STALL!','#ff9d96');return[0,'💥 Engine stall! Back 10%.'];}
         if(TH==='blast'){ball.className='ball';void ball.offsetWidth;const rk=$('.rock',ar);if(ok){ball.classList.add('good');fg++;setTimeout(()=>{if(rk)rk.textContent='💥';},250);shout('DIRECT HIT! +3');setTimeout(()=>{ball.className='ball';if(rk){rk.textContent='🪨';rk.style.fontSize=Math.min(90,48+fg*6)+'px';}const dd=$('.dist',ar);if(dd)dd.textContent='Asteroid '+(fg+1);},700);return[3,`☄️ Asteroid ${fg} blasted! +3`];}
           ball.classList.add(Math.random()<.5?'wideL':'wideR');shout('MISSED!','#ff9d96');setTimeout(()=>ball.className='ball',650);return[0,'❌ Missed the asteroid!'];}
