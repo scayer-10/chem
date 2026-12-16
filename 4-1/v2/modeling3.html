@@ -511,33 +511,38 @@ function mountPull(w,api){const seen=new Set();
    chipsHTML([['l','Lithium (left end)'],['n','Neon (right end)'],['f','5 atoms (0/5)']])+
    `<div class="pull41"><div id="pv41"></div><div class="side"><input type="range" min="0" max="7" step="1" value="0" id="pr41"><div style="display:flex;justify-content:space-between;font:700 15px Georgia">${P2.map(s=>`<span>${s}</span>`).join('')}</div>
    <div class="who" id="pw41" style="font:900 26px Nunito;margin:8px 0"></div><div>Protons: <b id="pp41"></b></div><div>💪 Pull on the outer electrons: <span id="pm41"></span></div>
-   <div style="margin-top:6px">Size of the atom:</div><div style="background:#eee;border-radius:999px"><div class="bar41" id="ps41"></div></div><div id="pc41" style="margin-top:8px"></div></div></div><div class="fb"></div>`;
+   <div style="margin-top:6px">Size of the atom:</div><div style="background:#eee;border-radius:999px"><div class="bar41" id="ps41"></div></div></div></div><div style="font:900 18px Nunito;margin:12px 0 4px">The atom cards, lined up as you slide right ➡</div><div id="pc41" style="display:flex;gap:10px;align-items:flex-end;justify-content:center;flex-wrap:nowrap;overflow-x:auto;padding:6px"></div><div class="fb"></div>`;
   const sl=w.querySelector('#pr41'),fb=w.querySelector('.fb');
   const draw=()=>{const s=P2[+sl.value],z=D[s][0];w.querySelector('#pv41').innerHTML=pullSVG(s);w.querySelector('#pw41').innerHTML=P.name(s);w.querySelector('#pp41').textContent=z;
-    w.querySelector('#pm41').textContent='💪'.repeat(z-2);w.querySelector('#ps41').style.width=Math.round(100*W(s)/W('Li'))+'%';w.querySelector('#pc41').innerHTML=`Her card: ${cardImg(s,.5)}`;
+    w.querySelector('#pm41').textContent='💪'.repeat(z-2);w.querySelector('#ps41').style.width=Math.round(100*W(s)/W('Li'))+'%';w.querySelector('#pc41').innerHTML=P2.map((t,i)=>`<figure style="margin:0;text-align:center;visibility:${i<=+sl.value?'visible':'hidden'}"><div style="border-radius:8px;padding:3px;${t===s?'outline:4px solid #f59e0b':''}">${cardImg(t,.55)}</div><div style="font:700 16px Georgia">${t}</div></figure>`).join('');
     seen.add(s);if(seen.has('Li'))chipOn(w,'l');if(seen.has('Ne'))chipOn(w,'n');const c=w.querySelector('[data-c="f"]');if(!c.dataset.on)c.innerHTML=`⬜ 5 atoms (${Math.min(5,seen.size)}/5)`;if(seen.size>=5)chipOn(w,'f');
     if(seen.has('Li')&&seen.has('Ne')&&seen.size>=5&&!w.dataset.d){w.dataset.d=1;fb.className='fb g';fb.innerHTML='🎉 Every atom in Period 2 has the SAME number of energy levels, yet more protons pull the electrons in CLOSER. Scroll down.';api.done();}};
   sl.oninput=draw;if(TEST)sl.dataset.test=1;draw();}
 
 /* ---------- predict, then prove with the cards (scored) ---------- */
-function predictMount(pairs){return (w,api)=>{let ri=0,q=null;
+function predictMount(pairs,small){const WD=small?'SMALLER':'LARGER';return (w,api)=>{let ri=0,q=null;
   w.innerHTML=`<div class="hint41" id="qb41"></div><div class="mat41wrap" id="qm41"></div><div class="proof41" id="qp41"></div><div class="fb"></div>`;
   const fb=w.querySelector('.fb');
   const start=()=>{const [a,b]=pairs[ri];q=api.Q();w.querySelector('#qp41').innerHTML='';
-    w.querySelector('#qb41').innerHTML=`Round ${ri+1} of ${pairs.length}: 🔮 PREDICT! Which atom is <b>LARGER</b>: ${P.name(a)} or ${P.name(b)}? Click its box on the mat.`;
+    w.querySelector('#qb41').innerHTML=`Round ${ri+1} of ${pairs.length}: 🔮 PREDICT! Which atom is <b>${WD}</b>: ${P.name(a)} or ${P.name(b)}? Click its box on the mat.`;
     const m=w.querySelector('#qm41');m.innerHTML=matHTML({fill:'none',covers:false,labels:[a,b],hot:[a,b],scale:.62,cls:'pickable'});
     m.querySelectorAll('.mc.hot').forEach(c=>{if(TEST&&c.dataset.s===a)c.dataset.ok=1;c.onclick=()=>{if(c.dataset.done)return;const s=c.dataset.s;const ok=s===a;const r=q.attempt(ok);
-      if(!ok){fb.className='fb r';fb.innerHTML=`Not quite. ${D[a][1]!==D[b][1]&&D[a][2]===D[b][2]?'They are in the same GROUP. Which one has MORE energy levels (lower down)?':D[a][1]===D[b][1]?'They are in the same PERIOD. Which one has FEWER protons (farther left), so a weaker pull?':'Lower AND farther left means larger.'} Try again.`;return;}
+      if(!ok){fb.className='fb r';fb.innerHTML=`Not quite. ${D[a][1]!==D[b][1]&&D[a][2]===D[b][2]?(small?'They are in the same GROUP. Which one has FEWER energy levels (higher up)?':'They are in the same GROUP. Which one has MORE energy levels (lower down)?'):D[a][1]===D[b][1]?(small?'They are in the same PERIOD. Which one has MORE protons (farther right), so a stronger pull?':'They are in the same PERIOD. Which one has FEWER protons (farther left), so a weaker pull?'):'Lower AND farther left means larger.'} Try again.`;return;}
       m.querySelectorAll('.mc.hot').forEach(x=>x.dataset.done=1);
       fb.className='fb g';fb.innerHTML=`${api.ptsTag(+r)} Here is the PROOF from the cards:`;
-      w.querySelector('#qp41').innerHTML=[a,b].map(s=>`<figure>${cardImg(s,.8)}<div>${P.name(s)}${s===a?' ✅ larger':''}</div></figure>`).join('');ri++;
+      w.querySelector('#qp41').innerHTML=[a,b].map(s=>`<figure>${cardImg(s,.8)}<div>${P.name(s)}${s===a?' ✅ '+WD.toLowerCase():''}</div></figure>`).join('');ri++;
       if(ri<pairs.length)setTimeout(start,2600);else{w.querySelector('#qb41').innerHTML='✅ All predictions done! Scroll down.';api.done();}};});};
   start();};}
 
 /* ---------- Review game bank ---------- */
 const bigger=(a,b)=>W(a)>W(b)?a:b;
 const PAIRS=[];ALL.forEach(a=>ALL.forEach(b=>{if(a<b&&(D[a][1]===D[b][1]||D[a][2]===D[b][2]))PAIRS.push([a,b]);}));
-const GQ=PAIRS.map(([a,b])=>()=>({q:`Which atom is <b>LARGER</b>? ${D[a][1]===D[b][1]?'(same Period)':'(same Group)'}`,opts:shf([a,b]).map(s=>P.NAME[s]+' ('+s+')'),a:P.NAME[bigger(a,b)]+' ('+bigger(a,b)+')'}));
+const GQ=PAIRS.map(([a,b])=>()=>{const sp=D[a][1]===D[b][1],lab=s=>`${P.NAME[s]} (${s}) · ${sp?D[s][0]+' protons':D[s][3].length+' energy levels'}`;return {q:`Which atom is <b>LARGER</b>? ${sp?'(same Period: compare protons)':'(same Group: compare energy levels)'}`,opts:shf([a,b]).map(lab),a:lab(bigger(a,b))};});
+{const c=document.createElement('style');c.textContent=`.nts41{border:4px solid #14213d;border-radius:16px;background:#fffdf3;padding:12px 16px}.nts41 .nh{font-size:21px;font-weight:900;margin-bottom:8px}
+.nb41{display:flex;gap:14px;align-items:flex-start;border:3px solid #14213d;border-radius:12px;background:#fff;padding:10px 12px;margin:8px 0}.nb41 .bn{flex:none;background:#14213d;color:#fff;font:900 20px Nunito;border-radius:10px;padding:6px 12px}
+.nb41 .wh{font-size:19px;font-weight:800}.nb41 .wr{font-size:17px;color:#1e4fa0;margin-top:4px;font-weight:700}.nts41 .nf{font-size:16px;font-weight:700;margin-top:6px}
+`;document.head.appendChild(c);}
+const NTS=items=>`<div class="nts41"><div class="nh">📝 Take out your <b>NOTES TO SELF</b> sheet. Fill in these boxes now.</div>${items.map(([b,what,where])=>`<div class="nb41"><div class="bn">Box ${b}</div><div><div class="wh">${what}</div><div class="wr">👀 Where to find it: ${where}</div></div></div>`).join('')}<div class="nf">✏️ Write in your own words. When your boxes are filled in, click <b>Got it</b>.</div></div>`;
 const tTile=t=>`<span style="font-weight:800">${t}</span>`;
 
 window.ACT={
@@ -560,8 +565,9 @@ window.ACT={
    {chip:'Group 1 lined up',col:true,cards:['H','Li','Na','K'],first:'SMALLEST',last:'LARGEST',rule:'Put the <b>SMALLEST</b> card on top and the <b>LARGEST</b> on the bottom.',ban:'Line up <b style="font-size:22px">Group 1</b> by size: smallest on TOP.',tip:'Compare the size of the whole card.',badge:s=>`${D[s][3].length} energy level${D[s][3].length>1?'s':''}`,win:'✅ Smallest to largest is the SAME as top to bottom! Look at the energy levels.'},
    {chip:'Group 17 lined up',col:true,cards:['F','Cl','Br'],first:'SMALLEST',last:'LARGEST',ban:'Line up <b style="font-size:22px">Group 17</b> by size: smallest on TOP.',tip:'Compare the size of the whole card.',badge:s=>`${D[s][3].length} energy levels`,win:'✅ Proved it again! Going DOWN a Group, atoms get LARGER. Scroll down.'}])},
   {t:'fields',title:'Label the Group',q:'Use your lined-up cards. Label the TOP and the BOTTOM of a Group.',img:`<div class="strip41" style="align-items:center">${cardImg('Li',.5)}<span style="font:900 30px Nunito">⬇</span>${cardImg('K',.5)}</div>`,
-   fields:[{label:'TOP of a Group: energy levels',ans:'less',opts:['more','less']},{label:'TOP of a Group: size',ans:'smaller',opts:['larger','smaller']},{label:'BOTTOM of a Group: energy levels',ans:'more',opts:['more','less']},{label:'BOTTOM of a Group: size',ans:'larger',opts:['larger','smaller']}],hint:'Count the energy levels on Li and K. Which card is bigger?'},
+   cols:2,fields:[{label:'TOP of a Group:',ans:'less',opts:['more','less'],after:'energy levels'},{label:'and',ans:'smaller',opts:['larger','smaller'],after:'size'},{label:'BOTTOM of a Group:',ans:'more',opts:['more','less'],after:'energy levels'},{label:'and',ans:'larger',opts:['larger','smaller'],after:'size'}],hint:'Count the energy levels on Li and K. Which card is bigger?'},
   {t:'cloze',intro:'<b>📝 Trend summary: down a Group</b>',text:'As you move from the top to the bottom of a Group, the size of the atoms [[increases|decreases|stays the same]]. Atoms at the bottom have [[more|less|the same number of]] energy levels than atoms at the top. The more energy levels an atom has, the [[larger|smaller]] its electron cloud is.'}
+  ,{t:'info',title:'📝 Notes to Self: Box 10',html:NTS([[10,'<b>SIZE DOWN A GROUP:</b> as you move from top to bottom down a Group, what happens to the SIZE of the atoms, and <b>because</b> why?','Look just ABOVE this card at your <b>"Trend summary: down a Group"</b> sentences (the "because" is in the last 2 sentences). Want proof? Scroll up to your Group 1 and Group 17 line-ups.']])}
  ]},
  {name:'Across a Period',goal:'Prove how atom size changes across a Period, and find out why.',steps:[
   {t:'explore',title:'Prove it: size going ACROSS a Period',html:'<p style="font-size:18px">The sizes are close, so use the <b>📏 ruler number</b> under each card.</p>',mount:lineMount([
@@ -573,22 +579,21 @@ window.ACT={
   {t:'fields',title:'Label the Period',q:'Label the LEFT and RIGHT ends of a Period.',img:`<div class="strip41" style="align-items:center">${cardImg('Li',.55)}<span style="font:900 30px Nunito">➡</span>${cardImg('Ne',.55)}</div>`,
    fields:[{label:'Which end has MORE protons?',ans:'right',opts:['left','right']},{label:'Which end has a STRONGER pull?',ans:'right',opts:['left','right']},{label:'Which end has LARGER atoms?',ans:'left',opts:['left','right']}],hint:'Protons go up by 1 as you move right.'},
   {t:'cloze',intro:'<b>📝 Trend summary: across a Period</b>',text:'As you move to the right across a Period, the size of the atoms [[decreases|increases|stays the same]]. All the atoms in a Period have the [[same number of|more|fewer]] energy levels. But each atom has more [[protons|neutrons|energy levels]], shown by a [[thicker|thinner]] border around the nucleus. That gives a [[stronger|weaker]] pull, which pulls the electrons in [[closer|farther away]], so the atom is smaller.'}
+  ,{t:'info',title:'📝 Notes to Self: Box 11',html:NTS([[11,'<b>SIZE ACROSS A PERIOD:</b> as you move from left to right across a Period, what happens to the SIZE of the atoms, and <b>because</b> why? Then finish: <b>Thicker border around nucleus =</b> ____','Look just ABOVE this card at <b>"Trend summary: across a Period"</b> for the size and the because. For the border, scroll up to <b>"What does the border show?"</b>']])}
  ]},
  {name:'Predict & Prove',goal:'Predict which atom is larger, then check with the real cards.',steps:[
   {t:'explore',title:'⭐ Predict, then prove (scored)',scored:6,html:'<p style="font-size:18px">Use the trends, not your memory! <b>⬇ down a Group = LARGER. ➡ across a Period = smaller.</b></p>',
    mount:predictMount([['Na','Cl'],['K','Li'],['C','F'],['Br','Cl'],['Ca','Mg'],['Ga','Se']])},
-  {t:'explore',title:'⭐ Size challenge: smallest to largest (scored)',scored:2,mount:lineMount([
-   {chip:'Challenge 1',tiles:true,scored:true,cards:['F','O','S','K'],first:'SMALLEST',last:'LARGEST',rule:'Use the trends to put the symbols in order, <b>SMALLEST</b> on the left. Check your periodic table!',ban:'Order <b>F, O, S, K</b> from SMALLEST to LARGEST.',tip:'Find each one on your periodic table. Higher up and farther right = smaller.',win:'✅ Correct! The real cards prove it.'},
-   {chip:'Challenge 2',tiles:true,scored:true,cards:['Ne','C','Si','Ca'],first:'SMALLEST',last:'LARGEST',ban:'Order <b>Ne, C, Si, Ca</b> from SMALLEST to LARGEST.',tip:'Higher up and farther right = smaller. Lower down and farther left = larger.',win:'✅ Correct! The real cards prove it. Scroll down.'}])}
+  {t:'explore',title:'⭐ Now find the SMALLER atom (scored)',scored:4,html:'<p style="font-size:18px">Same idea, new question! <b>⬆ UP a Group = SMALLER. ➡ RIGHT across a Period = SMALLER.</b></p>',mount:predictMount([['O','S'],['P','Al'],['Si','Ge'],['Kr','K']],true)}
  ]},
  {name:'Review',goal:'Show you know which way atoms grow and shrink.',steps:[
   {t:'sort',title:'LARGER or SMALLER?',how:'What happens to the size of the atom? Click a tile, then click a box.',buckets:['The atom gets LARGER','The atom gets SMALLER'],scored:6,items:[
    [tTile('⬇ Move DOWN a Group'),0,'More energy levels = larger electron cloud.'],[tTile('⬅ Move LEFT across a Period'),0,'Fewer protons = weaker pull = larger.'],[tTile('Add an energy level'),0,'More energy levels = larger.'],
    [tTile('➡ Move RIGHT across a Period'),1,'More protons = stronger pull = smaller.'],[tTile('⬆ Move UP a Group'),1,'Fewer energy levels = smaller.'],[tTile('Thicker border on the nucleus (same Period)'),1,'Stronger pull = smaller.']]},
-  {t:'game',id:'sz',name:'Size Showdown',kind:'pick',theme:'blast',secs:45,goal:24,how:'Two atoms. Pick the LARGER one to blast the asteroid! <b>⬇ down a Group = larger. ➡ across a Period = smaller.</b>',bank:GQ},
+  {t:'game',id:'sz',name:'Size Showdown',kind:'pick',theme:'blast',secs:45,goal:15,how:'Two atoms. Pick the LARGER one to blast the asteroid! Each hit = 3 points. <b>⬇ down a Group = larger. ➡ across a Period = smaller.</b>',bank:GQ},
   {t:'mc',title:'Quick check 1',q:'Sulfur (S) and Selenium (Se) are in the same Group. Which is larger, and why?',opts:['Selenium, because it has more energy levels','Sulfur, because it has fewer protons','Selenium, because it has a thinner nucleus border','They are the same size']},
   {t:'mc',title:'Quick check 2',q:'Sodium (Na) and Chlorine (Cl) have the same number of energy levels. Why is Chlorine SMALLER?',opts:['Chlorine has more protons, so its nucleus pulls the electrons in closer','Chlorine has fewer electrons','Chlorine has fewer energy levels','Chlorine is a nonmetal']},
-  {t:'mc',title:'Quick check 3',q:'Which is the LARGEST atom?',opts:['Potassium (K)','Lithium (Li)','Krypton (Kr)','Fluorine (F)']}
+  {t:'mc',title:'Quick check 3',q:'Beryllium (Be), Magnesium (Mg) and Calcium (Ca) are all in Group 2. Which is the LARGEST atom?',opts:['Calcium (Ca)','Magnesium (Mg)','Beryllium (Be)','They are all the same size']}
  ]}
 ]};
 })();
@@ -818,7 +823,7 @@ R.fields=(c,st,done)=>{
   st.fields.forEach(f=>{const wrap=h('label',{style:'font-weight:800'},f.label+' ');let inp;
     if(f.opts){inp=h('select',f.serif?{style:'font-family:Georgia,serif;font-weight:700'}:{},`<option value="">choose…</option>`+f.opts.map(x=>`<option>${x}</option>`).join(''));}
     else inp=h('input',{style:`width:${f.w||110}px`,inputmode:f.text?'text':'numeric',autocomplete:'off'});
-    if(TEST)inp.dataset.ans=[].concat(f.ans)[0];wrap.appendChild(inp);box.appendChild(wrap);qs.push({f,inp,q:Q()});});
+    if(TEST)inp.dataset.ans=[].concat(f.ans)[0];wrap.appendChild(inp);if(f.after)wrap.appendChild(h('span',{},' '+f.after));box.appendChild(wrap);qs.push({f,inp,q:Q()});});
   const b=h('button',{class:'pri'},'Check ✓'),fb=h('div',{class:'fb'});c.appendChild(h('div',{style:'margin-top:10px'})).appendChild(b);c.appendChild(fb);
   b.onclick=()=>{let miss=0,empty=0;qs.forEach(o=>{if(o.q.locked)return;const v=o.inp.value;if(!String(v).trim()){empty++;return;}
       const ok=[].concat(o.f.ans).some(a=>normal(a)===normal(v));const r=o.q.attempt(ok);
@@ -918,7 +923,7 @@ R.game=(c,st,done)=>{
         if(TH==='toss'){if(ok){const p=streak>=3?30:streak===2?20:10,r=p===30?0:p===20?45:65,a=Math.random()*6.28;ball.style.left=`calc(50% + ${Math.cos(a)*r*1.1}px - 17px)`;ball.style.top=`calc(50% + ${Math.sin(a)*r*1.1}px - 20px)`;shout(`+${p}!`);setTimeout(()=>{ball.style.left='8%';ball.style.top='70%';},700);return[p,`🎯 Bullseye zone! +${p}`];}
           ball.style.left='92%';ball.style.top='8%';shout('MISS!','#ff9d96');setTimeout(()=>{ball.style.left='8%';ball.style.top='70%';},700);return[0,'❌ Missed the target!'];}
         if(TH==='launch'){const mv=()=>{ball.style.left=(8+yd*.78)+'%';const k=$('.km',ar);if(k)k.textContent=Math.round(yd*3844).toLocaleString('en-US')+' km traveled · '+(384400-Math.round(yd*3844)).toLocaleString('en-US')+' km left';const tr=$('.trail',ar);if(tr)tr.style.width=(yd*.78)+'%';};
-          if(ok){const g=streak>=3?30:20;yd+=g;if(yd>=100){yd=100;mv();shout('MOON LANDING! +7');setTimeout(()=>{yd=0;mv();},800);return[7,'🌕 MOON LANDING! +7 points'];}mv();return[0,`${streak>=3?'🔥 Boosters! ':''}+${g}% of the way!`];}
+          if(ok){const g=streak>=3?30:20;yd+=g;if(yd>=100){yd=100;mv();shout('MOON LANDING! +6');setTimeout(()=>{yd=0;mv();},800);return[6,'🌕 MOON LANDING! +1 and +5 bonus!'];}mv();shout('+1');return[1,`+1 point! ${streak>=3?'🔥 Boosters! ':''}+${g}% of the way to the Moon!`];}
           yd=Math.max(0,yd-10);mv();shout('ENGINE STALL!','#ff9d96');return[0,'💥 Engine stall! Back 10%.'];}
         if(TH==='blast'){ball.className='ball';void ball.offsetWidth;const rk=$('.rock',ar);if(ok){ball.classList.add('good');fg++;setTimeout(()=>{if(rk)rk.textContent='💥';},250);shout('DIRECT HIT! +3');setTimeout(()=>{ball.className='ball';if(rk){rk.textContent='🪨';rk.style.fontSize=Math.min(90,48+fg*6)+'px';}const dd=$('.dist',ar);if(dd)dd.textContent='Asteroid '+(fg+1);},700);return[3,`☄️ Asteroid ${fg} blasted! +3`];}
           ball.classList.add(Math.random()<.5?'wideL':'wideR');shout('MISSED!','#ff9d96');setTimeout(()=>ball.className='ball',650);return[0,'❌ Missed the asteroid!'];}
