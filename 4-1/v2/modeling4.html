@@ -542,6 +542,11 @@ ALL.forEach(s=>GQ.push(()=>({q:`<div style="display:flex;align-items:center;gap:
 ['Ne','Ar','Kr','He'].forEach(s=>GQ.push(()=>({q:`Is ${P.NAME[s]} (${s}) in <b>Group ${D[s][2]}</b> a happy (stable) atom?`,opts:['Yes, its outermost level is full','No, it needs more electrons'],a:'Yes, its outermost level is full'})));
 ['Na','O','Cl','Mg','C'].forEach(s=>GQ.push(()=>({q:`Is ${P.NAME[s]} (${s}) in <b>Group ${D[s][2]}</b> a happy (stable) atom?`,opts:['Yes, its outermost level is full','No, its outermost level is not full'],a:'No, its outermost level is not full'})));
 GQ.push(()=>({q:'Valence electrons are drawn in which colors?',opts:['Blue, green or red','Black','Gray','Yellow'],a:'Blue, green or red'}),()=>({q:'Core electrons are drawn in which color?',opts:['Black','Blue','Red','Green'],a:'Black'}));
+{const c=document.createElement('style');c.textContent=`.nts41{border:4px solid #14213d;border-radius:16px;background:#fffdf3;padding:12px 16px}.nts41 .nh{font-size:21px;font-weight:900;margin-bottom:8px}
+.nb41{display:flex;gap:14px;align-items:flex-start;border:3px solid #14213d;border-radius:12px;background:#fff;padding:10px 12px;margin:8px 0}.nb41 .bn{flex:none;background:#14213d;color:#fff;font:900 20px Nunito;border-radius:10px;padding:6px 12px}
+.nb41 .wh{font-size:19px;font-weight:800}.nb41 .wr{font-size:17px;color:#1e4fa0;margin-top:4px;font-weight:700}.nts41 .nf{font-size:16px;font-weight:700;margin-top:6px}
+`;document.head.appendChild(c);}
+const NTS=items=>`<div class="nts41" style="display:flex;flex-direction:column;gap:10px">${items.map(([b,what])=>{const m=/<b>([^<]*?):<\/b>/.exec(what);return `<div style="display:flex;align-items:center;gap:18px;border:4px solid #14213d;border-radius:14px;background:#fff;padding:12px 18px"><span style="font-size:58px;line-height:1">📓</span><span style="font:900 30px Nunito;color:#14213d">Box ${b}</span><span style="font:900 28px Nunito;color:#1e4fa0;text-decoration:underline">${m?m[1]:''}</span></div>`;}).join('')}</div>`;
 const cardTile=s=>`<span class="pair41">${cardImg(s,.34)}</span>`;
 
 window.ACT={
@@ -571,6 +576,7 @@ window.ACT={
    win:'🎉 All counted! Compare the numbers <b>across each row</b> and <b>down each column</b>. Then scroll down.'})},
   {t:'explore',title:'Shield Lab: down Group 1',mount:mountShield},
   {t:'cloze',intro:'<b>📝 Trends in core electrons and shielding</b>',text:'As you move from left to right ACROSS a Period, the number of core electrons [[stays the same|increases|decreases]], so the shielding [[stays the same|increases|decreases]]. As you move DOWN a Group, the number of core electrons [[increases|decreases|stays the same]], so there is [[more|less]] shielding.'}
+  ,{t:'info',title:'📓 Notes to Self: Boxes 12, 13 and 14',html:NTS([[12,'<b>VALENCE vs. CORE ELECTRONS:</b>'],[13,'<b>CORE ELECTRONS DOWN A GROUP:</b>'],[14,'<b>CORE ELECTRONS ACROSS A PERIOD:</b>']])}
  ]},
  {name:'Valence Electrons',goal:'Count valence electrons and connect them to the Group number.',steps:[
   {t:'explore',title:'Count the VALENCE electrons',mount:countMount({use:()=>true,val:val,opts:[1,2,3,4,5,6,7,8],cls:'v',
@@ -581,6 +587,7 @@ window.ACT={
   {t:'fields',title:'Use the connection',q:'📋 Use the rule and your periodic table.',fields:[{label:'Every element in Group 13 has this many valence e⁻:',ans:'3',opts:['1','3','5','13']},{label:'Every element in Group 17 has this many valence e⁻:',ans:'7',opts:['1','7','8','17']},
    {label:'An element with 2 valence e⁻ is in Group #',ans:'2',opts:['2','12','18','20']},{label:'An element with 6 valence e⁻ is in Group #',ans:'16',opts:['6','16','15','18']}],hint:'Look at the ones place: Group 13 → 3, Group 16 → 6.'},
   {t:'cloze',intro:'<b>📝 Trends in valence electrons</b>',text:'As you move from left to right ACROSS a Period, the number of valence electrons [[increases|decreases|stays the same]]. As you move DOWN a Group, the number of valence electrons [[stays the same|increases|decreases]].'}
+  ,{t:'info',title:'📓 Notes to Self: Boxes 15 and 16',html:NTS([[15,'<b>VALENCE ELECTRONS DOWN A GROUP:</b>'],[16,'<b>VALENCE ELECTRONS ACROSS A PERIOD:</b>']])}
  ]},
  {name:'Happy Atoms',goal:'Find the stable "happy" atoms and explain why they do not bond.',steps:[
   {t:'info',title:'Happy, stable atoms',html:`<div class="row" style="gap:24px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:320px;font-size:19px">
@@ -593,6 +600,7 @@ window.ACT={
   {t:'sort',title:'Happy or not?',how:'Is each atom happy (stable)? Count the electrons in the OUTERMOST energy level. Click a card, then click a box.',buckets:['😊 Happy (full outer level)','😐 Not happy yet'],scored:6,items:[
    [cardTile('Ar'),0,'8 in the outermost level = full.'],[cardTile('He'),0,'Only one level, and it has 2 = full.'],[cardTile('Kr'),0,'8 in the outermost level = full.'],
    [cardTile('Cl'),1,'7: one short of 8.'],[cardTile('Be'),1,'2, but Be has TWO levels, so it needs 8.'],[cardTile('Na'),1,'Only 1 in the outermost level.']]}
+  ,{t:'info',title:'📓 Notes to Self: Box 17',html:NTS([[17,'<b>HAPPY ATOMS - THE NOBLE GASES:</b>']])}
  ]},
  {name:'Review',goal:'Show you can count core and valence electrons and spot happy atoms.',steps:[
   {t:'game',id:'vd',name:'Valence Dash',kind:'pick',theme:'toss',secs:45,goal:40,how:'Answer fast to hit the target! <b>Valence = colored dots = ones place of the Group number.</b>',bank:GQ},
