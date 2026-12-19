@@ -410,21 +410,34 @@ const css=document.createElement('style');css.textContent=`
 .p33 .lab{display:flex;gap:18px;align-items:center;justify-content:center;flex-wrap:wrap;background:linear-gradient(#e8f1ff,#fff);border:3px solid #14213d;border-radius:16px;padding:12px;min-height:220px}
 .p33 .meter{width:60px;height:180px;border:3px solid #14213d;border-radius:10px;position:relative;background:#fff;overflow:hidden}
 .p33 .meter i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#a78bfa,#6d28d9);transition:height .6s}
+.p33 .cv3{display:block;margin:0 auto;background:linear-gradient(#fffaf0,#eef4ff);border:3px solid #14213d;border-radius:16px}
+.p33 .legend3{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:center;font-weight:800;font-size:15px;margin:4px 0}
+.p33 .legend3 i{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:4px}
 .p33 .big{font-size:26px;font-weight:900;color:#6d28d9;text-align:center}
 `;document.head.appendChild(css);
 
 const PIE=(f,w=54)=>window.HLPIE(f,w); /* green = radioactive dragons left, red = decayed */
 
+/* ---------- canvas helpers ---------- */
+const TAU=Math.PI*2;
+function htmlImg(html){const m=html.match(/<img[^>]*src="([^"]+)"/);const im=new Image();
+ if(m)im.src=m[1];else{let s=html.match(/<svg[\s\S]*<\/svg>/)[0];if(!/xmlns=/.test(s))s=s.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');s=s.replace(/style="[^"]*"/,'');im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);}return im;}
+function loop3(cv,fn){let t0=null,last=0;const step=ts=>{if(!document.body.contains(cv))return;if(t0===null)t0=ts;const t=(ts-t0)/1000,dt=Math.min(.05,t-last);last=t;fn(t,dt);requestAnimationFrame(step);};requestAnimationFrame(step);}
+const ez=x=>x<0?0:x>1?1:x*x*(3-2*x);
+function burst(c,x,y,k,s){if(k<0||k>1)return;c.save();c.globalAlpha=1-k;for(let i=0;i<10;i++){const a=i/10*TAU,d=s*(.3+k*.9);c.fillStyle=i%2?'#f97316':'#facc15';c.beginPath();c.arc(x+Math.cos(a)*d,y+Math.sin(a)*d,s*.16*(1-k)+1,0,TAU);c.fill();}
+ const g=c.createRadialGradient(x,y,0,x,y,s*(.5+k*.6));g.addColorStop(0,'rgba(255,240,180,.95)');g.addColorStop(1,'rgba(249,115,22,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,s*(.5+k*.6),0,TAU);c.fill();c.restore();}
+
 /* ---------- Explore 1: 64 dragons, one half-life at a time ---------- */
 function halfLab(w,api){
- w.innerHTML=`<div class="p33"><p style="font-size:18px">A sample of <b>64 radioactive atoms</b> (dragons 🐉) sits in the castle at <b>time zero</b>. This kind of dragon has a <b>half-life of 2 hours</b>. Every dragon will decay into a stable brick 🧱 someday, but nobody knows WHICH one will go next.</p>
- <ol><li>Click <b>⏳ One half-life passes</b> (2 more hours).</li><li>Count the dragons left and watch the table and pie fill in.</li><li>Do it <b>4 times</b>.</li></ol>
+ w.innerHTML=`<div class="p33"><p style="font-size:18px">A sample of <b>64 radioactive atoms</b> (dragons) sits in the castle at <b>time zero</b>. This kind of dragon has a <b>half-life of 2 hours</b>. Every dragon will decay into a stable brick someday, but nobody knows WHICH one will go next.</p>
+ <ol><li>Click <b>⏳ One half-life passes</b> (2 more hours).</li><li>Watch the dragons decay, count the dragons left, and watch the table and pie fill in.</li><li>Do it <b>4 times</b>.</li></ol>
  ${chipsHTML([['1','1st half-life'],['2','2nd half-life'],['3','3rd half-life'],['4','4th half-life']])}
- <div class="grid64" id="hlG"></div>
+ <div style="overflow-x:auto"><canvas id="hlC" width="760" height="440" class="cv3"></canvas></div>
  <div class="btns"><button class="go" id="hlB">⏳ One half-life passes</button></div>
  <div style="overflow-x:auto" id="hlT"></div><div class="fb" id="hlF">👆 Click the button to let one half-life pass.</div></div>`;
  const $=id=>w.querySelector('#'+id);let k=0;const st=Array(64).fill(1);
- const G=$('hlG');G.innerHTML=st.map(()=>'<span>🐉</span>').join('');
+ const cv=$('hlC'),c=cv.getContext('2d');const DI=htmlImg(DRAGON(80)),BI=htmlImg(BRICK(80));
+ const tiles=st.map((_,i)=>({i,col:i%8,row:i>>3,ph:Math.random()*TAU,dec:null}));let clock=0,run=null;
  const O=i=>i+(i===1?'st':i===2?'nd':i===3?'rd':'th');
  const cell=(i,v)=>`<td class="${i===k&&k?'new':''}">${i<=k?v:''}</td>`;
  const tab=()=>{$('hlT').innerHTML=`<table class="hlt"><tr><th class="rl">Half-life for this isotope is:<div class="hlv">2 hours</div></th><th class="tz">Time Zero</th>${[1,2,3,4].map(i=>`<th>After ${O(i)} half-life<div class="inc">+ 2 hrs</div></th>`).join('')}</tr>
@@ -432,13 +445,30 @@ function halfLab(w,api){
   <tr><th class="rl">Pie <small>green = still radioactive<br>red = decayed (stable)</small></th><td class="tz">${PIE(1,50)}</td>${[1,2,3,4].map(i=>`<td>${PIE(i<=k?1/2**i:null,50)}</td>`).join('')}</tr>
   <tr><th class="rl">Remaining Sample Size (dragons):</th><td class="tz">64</td>${[1,2,3,4].map(i=>cell(i,64/2**i)).join('')}</tr>
   <tr><th class="rl">Remaining Sample (%):</th><td class="tz">100%</td>${[1,2,3,4].map(i=>cell(i,100/2**i+'%')).join('')}</tr></table>`;};
- tab();
- $('hlB').onclick=()=>{if(k>=4)return;const alive=st.map((v,i)=>v?i:-1).filter(i=>i>=0);const go=shf(alive).slice(0,alive.length/2);
-  go.forEach(i=>{st[i]=0;const s=G.children[i];s.textContent='🧱';s.classList.add('pop');setTimeout(()=>s.classList.remove('pop'),350);});
-  k++;chipOn(w,String(k));tab();const left=64/2**k;
-  if(k<4)$('hlF').innerHTML=`🔥 2 more hours passed (elapsed time: <b>${2*k} hours</b>). Half of the dragons decayed into bricks. <b>${left}</b> dragons (${100/2**k}%) remain. Click again.`;
-  else{$('hlF').className='fb g';$('hlF').innerHTML=`🎉 After 4 half-lives (<b>8 hours</b>), only <b>4 dragons (6.25%)</b> are left. Elapsed time grows by <b>one half-life (+2 hrs)</b> each column, and each half-life cuts the radioactive sample <b>in half</b>. Scroll down.`;$('hlB').disabled=true;api.done();}};
+ tab();let T=0;
+ loop3(cv,(t)=>{T=t;c.clearRect(0,0,760,440);const X0=20,Y0=20,CW=66,CH=50;
+  // clock panel
+  const shown=run?clock+(Math.min(1,(t-run)/2.2))*2:clock;
+  c.fillStyle='#14213d';c.beginPath();c.roundRect(586,20,156,150,16);c.fill();c.fillStyle='#fff';c.font='800 15px Nunito,sans-serif';c.textAlign='center';c.fillText('Elapsed time',664,46);
+  c.font='900 40px Nunito,sans-serif';c.fillStyle='#facc15';c.fillText(shown.toFixed(1)+' h',664,94);
+  const alive=tiles.filter(x=>x.dec===null||t<x.dec).length;c.font='800 15px Nunito,sans-serif';c.fillStyle='#fff';c.fillText('Dragons left',664,126);c.font='900 26px Nunito,sans-serif';c.fillStyle='#86efac';c.fillText(alive,664,156);
+  // little pie
+  const f=alive/64;c.save();c.translate(664,250);c.fillStyle='#ef4444';c.beginPath();c.arc(0,0,52,0,TAU);c.fill();c.fillStyle='#22c55e';c.beginPath();c.moveTo(0,0);c.arc(0,0,52,-Math.PI/2,-Math.PI/2+TAU*f);c.closePath();c.fill();c.lineWidth=3;c.strokeStyle='#14213d';c.beginPath();c.arc(0,0,52,0,TAU);c.stroke();c.restore();
+  c.fillStyle='#14213d';c.font='800 14px Nunito,sans-serif';c.fillText(Math.round(f*1000)/10+'% radioactive',664,326);
+  tiles.forEach(x=>{const cx=X0+x.col*CW+CW/2,cy=Y0+x.row*CH+CH/2;const gone=x.dec!==null&&t>=x.dec;
+   c.fillStyle=gone?'#fef3c7':'#ecfccb';c.beginPath();c.roundRect(cx-CW/2+3,cy-CH/2+3,CW-6,CH-6,8);c.fill();
+   if(!gone){const b=Math.sin(t*3+x.ph)*2;if(DI.complete&&DI.naturalWidth){const h=40,wd=h*DI.naturalWidth/DI.naturalHeight;c.drawImage(DI,cx-wd/2,cy-h/2+b,wd,h);}}
+   else{const k2=(t-x.dec)/.25,s=k2<1?.4+ .6*ez(k2)*1.15:1;if(BI.complete&&BI.naturalWidth){const wd=48*s,h=wd*BI.naturalHeight/BI.naturalWidth;c.drawImage(BI,cx-wd/2,cy-h/2,wd,h);}burst(c,cx,cy,(t-x.dec)/.5,26);}
+  });
+  if(run&&t-run>2.3){run=null;clock+=2;done();}
+ });
+ const done=()=>{k++;chipOn(w,String(k));tab();const left=64/2**k;$('hlB').disabled=k>=4;
+  if(k<4){$('hlF').className='fb';$('hlF').innerHTML=`🔥 2 more hours passed (elapsed time: <b>${2*k} hours</b>). Half of the dragons decayed into bricks. <b>${left}</b> dragons (${100/2**k}%) remain. Click again.`;}
+  else{$('hlF').className='fb g';$('hlF').innerHTML=`🎉 After 4 half-lives (<b>8 hours</b>), only <b>4 dragons (6.25%)</b> are left. Elapsed time grows by <b>one half-life (+2 hrs)</b> each column, and each half-life cuts the radioactive sample <b>in half</b>. Scroll down.`;api.done();}};
+ $('hlB').onclick=()=>{if(k>=4||run)return;$('hlB').disabled=true;const alive=tiles.filter(x=>x.dec===null);const go=shf(alive).slice(0,alive.length/2);
+  run=T;go.forEach(x=>{x.dec=T+.1+Math.random()*2.0;});$('hlF').className='fb';$('hlF').innerHTML='⏳ Time is passing... watch which dragons decay. (Nobody can predict which one is next!)';};
 }
+
 
 /* ---------- decay curve (used for P-32 and C-14) ---------- */
 function curve(o){const W=600,H=330,x0=70,y0=280,xw=500,yh=250,ym=o.ymax||100,ys=o.ystep||10,yu=o.yu==null?'%':o.yu,top=o.top||ym;const X=t=>x0+t/o.tmax*xw,Y=p=>y0-p/ym*yh;
@@ -482,19 +512,54 @@ function graphLab(w,api){
 }
 
 /* ---------- Explore 2: living vs. dead (the drawbridge oak) ---------- */
+/* ---------- Explore: the drawbridge oak (carbon atoms inside) ---------- */
 function oak(w,api){
- w.innerHTML=`<div class="p33"><p style="font-size:18px">Long ago, a giant <b>oak tree</b> 🌳 grew outside Dragon Keep. Later it was cut down to make the castle's <b>drawbridge beam</b>. Track its Carbon-14.</p>
+ w.innerHTML=`<div class="p33"><p style="font-size:18px">Long ago, a giant <b>oak tree</b> grew outside Dragon Keep. Later it was cut down to make the castle's <b>drawbridge beam</b>. Zoom in on its carbon atoms and track the Carbon-14.</p>
  <ol><li>Let time pass while the tree is <b>alive</b>.</li><li>Cut the tree down: that is <b>time zero</b>.</li><li>Let <b>two</b> half-lives of C-14 (5,730 years each) pass.</li></ol>
  ${chipsHTML([['a','Time passes (alive)'],['c','Cut it down'],['h1','1st half-life'],['h2','2nd half-life']])}
- <div class="lab"><div style="text-align:center;font-size:90px" id="okP">🌳</div><div style="text-align:center"><div class="meter"><i id="okM" style="height:100%"></i></div><b>C-14 level</b></div><div><div class="big" id="okV">100%</div><div style="text-align:center" id="okY">Age: alive</div></div></div>
+ <div style="overflow-x:auto"><canvas id="okV2" width="760" height="330" class="cv3"></canvas></div>
+ <div class="legend3"><span><i style="background:#9ca3af"></i> C-12 (stable)</span><span><i style="background:#22c55e"></i> C-14 (radioactive)</span><span><i style="background:#3b82f6"></i> N-14 (what C-14 decays into)</span><span style="font-size:13px">(C-14 is shown MUCH more common than it really is)</span></div>
  <div class="btns"><button class="go" id="okA">⏳ 1,000 years pass (tree is alive)</button><button class="go" id="okC" disabled>🪓 Cut the tree down</button><button class="go" id="okH" disabled>⏳ 5,730 years pass</button></div>
  <div class="fb" id="okF">👆 Start with step 1.</div></div>`;
- const $=id=>w.querySelector('#'+id),F=$('okF');let h=0;
- $('okA').onclick=()=>{chipOn(w,'a');$('okC').disabled=false;F.className='fb';F.innerHTML='🌳 Some C-14 atoms in the tree decayed... but the tree kept taking in <b>new C-14</b> from the air (photosynthesis), so the decayed atoms were <b>replaced</b>. Still <b>100%</b>! Now cut the tree down.';};
- $('okC').onclick=()=>{chipOn(w,'c');$('okA').disabled=true;$('okC').disabled=true;$('okH').disabled=false;$('okP').textContent='🪵';$('okY').innerHTML='<b>TIME ZERO</b> = moment of death';F.innerHTML='🪓 The tree is dead. From now on, C-14 decays and is <b>NOT replaced</b>. Click ⏳ 5,730 years pass.';};
- $('okH').onclick=()=>{h++;chipOn(w,'h'+h);const p=100/2**h;$('okM').style.height=p+'%';$('okV').textContent=p+'%';$('okY').innerHTML=`Age: <b>${(5730*h).toLocaleString()} years</b>`;
-  if(h<2){F.innerHTML='🔥 One half-life of C-14 passed. Half of the C-14 is gone. Click again.';return;}
-  $('okH').disabled=true;F.className='fb g';F.innerHTML='🎉 After 2 half-lives (11,460 years) the beam has <b>25%</b> of its C-14. The C-14 drops at a very <b>predictable</b> rate, so scientists can use it like a clock! Scroll down.';api.done();};
+ const $=id=>w.querySelector('#'+id),F=$('okF'),cv=$('okV2'),c=cv.getContext('2d');let h=0,T=0;
+ const LX=470,LY=165,LR=120;const A=[];for(let i=0;i<44;i++){const a=i*2.39996,r=LR*.88*Math.sqrt((i+.5)/44);A.push({x:LX+r*Math.cos(a),y:LY+r*Math.sin(a),k:'12',ph:Math.random()*TAU,ev:null});}
+ shf(A).slice(0,12).forEach(a=>a.k='14');
+ let phase='alive',cutAt=null,ageTxt='alive',pct=100,flyers=[];
+ const c14=()=>A.filter(a=>a.k==='14').length;
+ function decay(a,t0){a.ev={t:t0};}
+ loop3(cv,(t,dt)=>{T=t;c.clearRect(0,0,760,330);
+  // ground
+  c.fillStyle='#bbf7d0';c.fillRect(0,270,300,60);
+  // tree or log
+  const fall=cutAt===null?0:ez((t-cutAt)/1.2);
+  c.save();c.translate(150,270);c.rotate(fall*Math.PI/2*.98);
+  c.fillStyle='#8b5a2b';c.fillRect(-14,-120,28,120);
+  if(fall<.99){c.globalAlpha=1-fall*.6;[[0,-150,62],[-42,-128,44],[42,-128,44],[-22,-178,40],[24,-176,40]].forEach(([x,y,r])=>{const g=c.createRadialGradient(x-r*.3,y-r*.3,4,x,y,r);g.addColorStop(0,'#4ade80');g.addColorStop(1,'#15803d');c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,TAU);c.fill();});}
+  c.restore();
+  // zoom connector
+  c.strokeStyle='rgba(20,33,61,.35)';c.setLineDash([6,6]);c.lineWidth=2;const zx=cutAt===null?150:150+fall*60,zy=cutAt===null?200:255;c.beginPath();c.moveTo(zx,zy);c.lineTo(LX-LR,LY-40);c.moveTo(zx,zy);c.lineTo(LX-LR,LY+40);c.stroke();c.setLineDash([]);
+  c.fillStyle='#fff';c.beginPath();c.arc(LX,LY,LR+14,0,TAU);c.fill();c.lineWidth=6;c.strokeStyle='#14213d';c.stroke();
+  // CO2 flyers (alive only)
+  flyers.forEach(f=>{const k=(t-f.t0)/1.1;if(k<0||k>1)return;const x=f.x0+(f.a.x-f.x0)*ez(k),y=f.y0+(f.a.y-f.y0)*ez(k);c.fillStyle='#22c55e';c.beginPath();c.arc(x,y,9,0,TAU);c.fill();c.fillStyle='#fff';c.font='900 9px Nunito';c.textAlign='center';c.textBaseline='middle';c.fillText('14',x,y);});
+  A.forEach(a=>{const j=1.5*Math.sin(t*4+a.ph);let col=a.k==='14'?'#22c55e':a.k==='N'?'#3b82f6':'#9ca3af',lab=a.k==='N'?'N':'C';
+   if(a.ev){const k=t-a.ev.t;if(k>=0&&k<.6){burst(c,a.x,a.y,k/.6,18);}if(k>=.15&&a.k==='14'){a.k='N';if(a.ev.refill){a.ev.refillAt=t+.5;}}if(a.ev.refillAt&&t>=a.ev.refillAt&&a.k==='N'){a.k='14';a.ev=null;}}
+   if(a.k==='N'&&a.ev&&a.ev.refill)col='#3b82f6';
+   const g=c.createRadialGradient(a.x-4+j,a.y-4,1,a.x+j,a.y,12);g.addColorStop(0,'#fff');g.addColorStop(1,col);c.fillStyle=g;c.beginPath();c.arc(a.x+j,a.y,11,0,TAU);c.fill();c.fillStyle=a.k==='12'?'#374151':'#fff';c.font='900 11px Nunito';c.textAlign='center';c.textBaseline='middle';c.fillText(lab,a.x+j,a.y+.5);});
+  c.fillStyle='#14213d';c.font='800 14px Nunito,sans-serif';c.textAlign='center';c.textBaseline='alphabetic';c.fillText('Zoomed in on the wood',LX,LY+LR+30);
+  // readout
+  c.fillStyle='#14213d';c.beginPath();c.roundRect(616,40,132,180,16);c.fill();c.fillStyle='#fff';c.font='800 14px Nunito,sans-serif';c.fillText('C-14 atoms',682,64);
+  c.font='900 38px Nunito,sans-serif';c.fillStyle='#86efac';c.fillText(c14(),682,106);c.font='900 26px Nunito,sans-serif';c.fillStyle='#facc15';c.fillText(pct+'%',682,142);
+  c.font='800 13px Nunito,sans-serif';c.fillStyle='#fff';ageTxt.split('|').forEach((s,i)=>c.fillText(s,682,172+i*18));
+  if(phase==='alive'){c.fillStyle='#15803d';c.font='800 13px Nunito,sans-serif';c.fillText('CO₂ from the air →',300,40);}
+ });
+ $('okA').onclick=()=>{chipOn(w,'a');$('okA').disabled=true;const C=A.filter(a=>a.k==='14');shf(C).slice(0,4).forEach((a,i)=>{const t0=T+.2+i*.45;a.ev={t:t0,refill:1};flyers.push({a,t0:t0+.3,x0:250+Math.random()*60,y0:30+Math.random()*40});});
+  setTimeout(()=>{$('okA').disabled=false;$('okC').disabled=false;},2600);
+  F.className='fb';F.innerHTML='🌳 Watch: some C-14 atoms decay into N-14... but the living tree takes in <b>new C-14</b> from the air (photosynthesis), so the decayed atoms are <b>replaced</b>. The C-14 stays at <b>100%</b>! Now cut the tree down.';};
+ $('okC').onclick=()=>{chipOn(w,'c');phase='dead';cutAt=T;$('okA').disabled=true;$('okC').disabled=true;$('okH').disabled=false;ageTxt='TIME ZERO|(moment of death)';F.className='fb';F.innerHTML='🪓 The tree is dead. From now on, C-14 decays and is <b>NOT replaced</b>. Click ⏳ 5,730 years pass.';};
+ $('okH').onclick=()=>{h++;chipOn(w,'h'+h);$('okH').disabled=true;const C=A.filter(a=>a.k==='14');shf(C).slice(0,C.length/2).forEach(a=>decay(a,T+.1+Math.random()*1.3));
+  setTimeout(()=>{pct=100/2**h;ageTxt=`Age:|${(5730*h).toLocaleString()} years`;
+   if(h<2){$('okH').disabled=false;F.innerHTML='🔥 One half-life of C-14 passed. Half of the C-14 atoms decayed into N-14, and nothing replaced them. Click again.';return;}
+   F.className='fb g';F.innerHTML='🎉 After 2 half-lives (11,460 years) the beam has <b>25%</b> of its C-14. The C-14 drops at a very <b>predictable</b> rate, so scientists can use it like a clock! Scroll down.';api.done();},1700);};
 }
 
 const art=(title,emoji,desc,m,ans,opts)=>({t:'fields',title,q:`<div class="row" style="align-items:center;gap:16px"><span style="font-size:60px">${emoji}</span><span style="font-size:18px">${desc}</span></div>`,img:C14(m),
@@ -527,7 +592,7 @@ intro:`<div class="row" style="align-items:center;gap:22px;justify-content:cente
 stages:[
 {name:'Half-Life',goal:'Watch a sample of dragons decay, one half-life at a time.',steps:[
  {t:'explore',title:'64 dragons',mount:halfLab},
- {t:'cloze',intro:'Summarize the pattern.',text:`Half-life (t½) is the period of time it takes for [[half|all|a quarter]] of the radioactive atoms in a sample to undergo decay and become stable. The ACTUAL amount of time a half-life lasts depends on the [[identity|size|color]] of the isotope. Each radioactive isotope has its own, unique half-life. We assume all (100%) of the atoms are radioactive at “[[time zero|the end|half-time]].” Every time another half-life passes, the radioactive atoms decrease [[by half|by one|by 10%]]. Half of the previous sample [[decays|remains]] into stable atoms. The other half [[remains|decays]] radioactive.`},
+ {t:'cloze',intro:'Summarize the pattern.',text:`Half-life (t½) is the period of time it takes for [[half|all|a quarter]] of the radioactive atoms in a sample to undergo decay and become stable. <br><br>The ACTUAL amount of time a half-life lasts depends on the [[identity|size|color]] of the isotope. <br>Each radioactive isotope has its own, unique half-life. <br><br>We assume all (100%) of the atoms are radioactive at “[[time zero|the end|half-time]].” <br><br>Every time another half-life passes, the radioactive atoms decrease [[by half|by one|by 10%]]. <br>Half of the previous sample [[decays|remains]] into stable atoms. <br>The other half [[remains|decays]] radioactive.`},
  {t:'info',title:'Why doctors care about half-life',html:`<div class="row" style="align-items:center;gap:20px;justify-content:center"><div style="font-size:70px">🏥</div><div style="flex:1;min-width:280px;font-size:19px"><p>Doctors use radioactive isotopes to <b>scan</b> and <b>treat</b> the body. They must choose an isotope with the right half-life:</p><ul><li><b>Too fast</b> (very short half-life): the isotope decays <b>before</b> the doctors can finish the test.</li><li><b>Too slow</b> (very long half-life): the patient keeps giving off <b>radiation</b> for a long time after the test.</li><li><b>Just right:</b> Technetium-99m has a half-life of about <b>6 hours</b>. It lasts long enough for a scan, then is mostly gone in a day or two.</li></ul></div></div>`},
 ]},
 {name:'Half-Life Math',goal:'Solve half-life problems with the half-life table. Fill in the table FIRST, then answer the questions from it.',steps:[
@@ -554,7 +619,7 @@ stages:[
  {t:'info',title:'Radiometric dating',html:`<div class="row" style="align-items:center;gap:24px;justify-content:center"><div style="flex:1;min-width:280px;font-size:19px"><p>The pattern of decay is so predictable that it can be used to <b>date</b> objects!</p><p><b>Radiometric dating:</b> the age of <b>artifacts</b>, <b>rocks</b>, and other materials can be found by comparing the amount of naturally occurring <b>radioactive isotopes</b> still in a sample to the amount of <b>stable</b> isotopes.</p><p>Geologists, anthropologists, hydrologists and archaeologists use it all the time.</p></div><div style="text-align:center">${TOWER(110)}<br><b>How old is Dragon Keep?</b></div></div>`},
  {t:'cloze',intro:'Fill in the definition.',text:`Radiometric dating: the age of [[artifacts|people|stars]], [[rocks|clouds|oceans]], and other materials can be determined by comparing the amount of naturally occurring [[radioactive isotopes|stable bricks|electrons]] still present in a sample to the amount of [[stable|radioactive|new]] isotopes present.`},
  {t:'explore',title:'The drawbridge oak',mount:oak},
- {t:'cloze',intro:'Explain carbon dating.',text:`Carbon-14 has a half-life of [[5,730|50,000|1,000]] years. C-12 is [[stable|radioactive]] and extremely common, and C-14 is radioactive and rare. While an organism is alive, its C-12 and C-14 are in the [[same ratio|opposite ratio]] as the atmosphere, because C-14 atoms that decay are [[replaced|not replaced]] by new C-14 (from photosynthesis or eating plants). At the moment of death (time zero), C-14 decays and is [[not replaced|replaced]]. Scientists measure the C-14 [[remaining|added]] and find that amount on a half-life curve. The x-axis gives the [[age|mass|color]] of the artifact.`},
+ {t:'cloze',intro:'Explain carbon dating.',text:`Carbon-14 has a half-life of [[5,730|50,000|1,000]] years. <br><br>C-12 is [[stable|radioactive]] and extremely common, and C-14 is radioactive and rare. <br><br>While an organism is alive, its C-12 and C-14 are in the [[same ratio|opposite ratio]] as the atmosphere, because C-14 atoms that decay are [[replaced|not replaced]] by new C-14 (from photosynthesis or eating plants). <br><br>At the moment of death (time zero), C-14 decays and is [[not replaced|replaced]]. <br><br>Scientists measure the C-14 [[remaining|added]] and find that amount on a half-life curve. <br>The x-axis gives the [[age|mass|color]] of the artifact.`},
  art('Artifact 1: the drawbridge beam','🪵','The oak drawbridge beam has <b>50%</b> of the C-14 a living tree has.',50,'about 5,730 years',AGES),
  art('Artifact 2: the linen banner','🚩','The castle banner is made of linen (from flax plants). It has <b>25%</b> of its C-14 left.',25,'about 11,460 years',AGES),
  art('Artifact 3: a bone in the moat','🦴','A bone found in the moat has <b>30%</b> of the C-14 that living bones contain.',30,'about 10,000 years',AGES),
@@ -768,7 +833,7 @@ R.explore=(c,st,done)=>{c.innerHTML=head(st,'EXPLORE','ex')+(st.html||'');const 
 R.cloze=(c,st,done)=>{
   c.innerHTML=head(st,'SUMMARIZE IT · choose the words','sc')+(st.intro?`<p>${st.intro}</p>`:'');
   const p=h('div',{class:'cloze'});const qs=[];
-  p.innerHTML=st.text.replace(/\[\[(.*?)\]\]/g,(m,g,off)=>{const o=g.split('|');const tx=st.text,b0=Math.max(tx.lastIndexOf('. ',off),tx.lastIndexOf('? ',off),tx.lastIndexOf('! ',off)),e1=tx.slice(off+m.length).search(/[.?!](\s|$)/),s0=b0<0?0:b0+2,sen=tx.slice(s0,e1<0?tx.length:off+m.length+e1+1).replace(/\[\[(.*?)\]\]/g,(mm,g2,o2)=>s0+o2===off?'___':g2.split('|')[0]);qs.push({ans:o[0],n:o.length,sen,q:Q()});return `<select data-i="${qs.length-1}" ${TEST?`data-ans="${o[0]}"`:''}><option value="">choose…</option>${shuffle(o).map(x=>`<option>${x}</option>`).join('')}</select>`;});
+  p.innerHTML=st.text.replace(/\[\[(.*?)\]\]/g,(m,g,off)=>{const o=g.split('|');const tx=st.text,b0=Math.max(tx.lastIndexOf('. ',off),tx.lastIndexOf('? ',off),tx.lastIndexOf('! ',off)),e1=tx.slice(off+m.length).search(/[.?!](\s|$)/),s0=b0<0?0:b0+2,sen=tx.slice(s0,e1<0?tx.length:off+m.length+e1+1).replace(/\[\[(.*?)\]\]/g,(mm,g2,o2)=>s0+o2===off?'___':g2.split('|')[0]).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();qs.push({ans:o[0],n:o.length,sen,q:Q()});return `<select data-i="${qs.length-1}" ${TEST?`data-ans="${o[0]}"`:''}><option value="">choose…</option>${shuffle(o).map(x=>`<option>${x}</option>`).join('')}</select>`;});
   c.appendChild(p);const fb=h('div',{class:'fb'});const b=h('button',{class:'pri'},'Check ✓');c.appendChild(h('div',{style:'margin-top:8px'})).appendChild(b);c.appendChild(fb);
   b.onclick=()=>{let got=0,miss=0,empty=0;
     p.querySelectorAll('select').forEach(s=>{const o=qs[+s.dataset.i];if(o.q.locked)return;if(!s.value){empty++;return;}

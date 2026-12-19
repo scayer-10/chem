@@ -431,6 +431,8 @@ const css=document.createElement('style');css.textContent=`
 .p34 .em div:hover{outline:3px solid #6d28d9;outline-offset:-3px}
 .p34 .em div.hit{outline:4px solid #22a447;outline-offset:-4px}
 .p34 .em div.miss{outline:4px solid #e53935;outline-offset:-4px}
+.p34 .cv4{overflow-x:auto}
+.p34 canvas{display:block;margin:0 auto;max-width:none;background:radial-gradient(ellipse at 30% 50%,#fffaf0,#f1f5ff 70%);border:3px solid #14213d;border-radius:16px}
 .mathg{font-family:Nunito,sans-serif;font-size:17px;background:#f8fafc;border:2px dashed #94a3b8;border-radius:10px;padding:6px 12px;margin:8px auto;max-width:640px}
 `;document.head.appendChild(css);
 
@@ -446,21 +448,58 @@ function NUC(p,n,w=170,o={}){const seq=[];let a=p,b=n;while(a||b){if(a&&(a>=b||!
 const ALPHA=(w=70)=>NUC(2,2,w);
 const ELEC=`<span style="display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:#1e6fe0;color:#fff;font-weight:900;font-size:18px;border:2px solid #0b3d91">e⁻</span>`;
 
+/* ---------- canvas nucleus toolkit ---------- */
+const TAU=Math.PI*2;
+function sph(c,x,y,r,isP,glow,shade){shade=shade==null?1:shade;const C=isP?['#ffb4b4','#e53935','#7f1d1d']:['#fff6c2','#f2c200','#8a6400'];
+ if(glow){c.save();c.shadowColor=glow;c.shadowBlur=r*1.4;}
+ const g=c.createRadialGradient(x-r*.38,y-r*.42,r*.1,x,y,r);g.addColorStop(0,C[0]);g.addColorStop(.45,C[1]);g.addColorStop(1,C[2]);
+ c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,TAU);c.fill();if(glow)c.restore();
+ if(shade<1){c.fillStyle=`rgba(20,33,61,${(1-shade)*.45})`;c.beginPath();c.arc(x,y,r,0,TAU);c.fill();}
+ if(r>=8){c.fillStyle=isP?'#fff':'#7a5800';c.font=`900 ${Math.round(r*1.1)}px Nunito,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(isP?'+':'o',x,y+r*.05);}}
+function makeNuc(P,N,r){const T=P+N,arr=[];const R=r*1.05*Math.cbrt(T);let p=0;
+ for(let i=0;i<T;i++){const k=(i+.5)/T,rad=R*Math.cbrt(k),phi=Math.acos(1-2*((i*0.618034)%1)),th=i*2.39996;
+  arr.push({x:rad*Math.sin(phi)*Math.cos(th),y:rad*Math.sin(phi)*Math.sin(th),z:rad*Math.cos(phi),ph:Math.random()*TAU,f:6+Math.random()*6,isP:false});}
+ const idx=arr.map((_,i)=>i).sort(()=>Math.random()-.5);idx.slice(0,P).forEach(i=>arr[i].isP=true);return arr;}
+function drawNuc(c,nuc,cx,cy,r,t,jig,skip){const R=Math.max(...nuc.map(n=>Math.hypot(n.x,n.y,n.z)))+r;
+ [...nuc].filter(n=>!(skip&&skip.has(n))).sort((a,b)=>a.z-b.z).forEach(n=>{const j=jig*Math.sin(t*n.f+n.ph);sph(c,cx+n.x+j,cy+n.y+jig*Math.cos(t*n.f*1.1+n.ph),r,n.isP,n.glow,.62+.38*(n.z+R)/(2*R));});}
+function loop(cv,fn){let t0=null,last=0;const step=ts=>{if(!document.body.contains(cv))return;if(t0===null)t0=ts;const t=(ts-t0)/1000,dt=Math.min(.05,t-last);last=t;fn(t,dt);requestAnimationFrame(step);};requestAnimationFrame(step);}
+const ease=x=>x<0?0:x>1?1:x*x*(3-2*x);
+function countTo(el,from,to,ms){const t0=performance.now();const f=()=>{const k=Math.min(1,(performance.now()-t0)/ms);el.textContent=Math.round(from+(to-from)*k);if(k<1)requestAnimationFrame(f);};f();}
+
 /* ---------- Explore: alpha ---------- */
 function alphaLab(w,api){
  w.innerHTML=`<div class="p34"><p style="font-size:18px">This is a <b>Plutonium-239</b> dragon. Its nucleus is too big and unstable. Watch it go through <b>alpha decay</b>.</p>
- <ol><li>Click <b>🔥 Alpha decay!</b></li><li>Watch the alpha particle (2 p⁺ + 2 n°) fly out.</li><li>Answer the two questions about the counters.</li></ol>
+ <ol><li>Click <b>🔥 Alpha decay!</b></li><li>Watch the alpha particle (2 p⁺ + 2 n°) break off and fly out.</li><li>Answer the two questions about the counters.</li></ol>
  ${chipsHTML([['f','Alpha decay'],['m','Mass number change'],['z','Atomic number change']])}
- <div class="lab"><div style="text-align:center" id="alD">${DRAGON(130)}<br><b>Pu-239</b></div><div class="cnt" id="alC">Protons: 94<br>Neutrons: 145<br>Mass #: 239</div><div style="position:relative;width:300px;height:90px"><div id="alA" style="position:absolute;left:0;top:4px;display:none;text-align:center">${ALPHA(95)}<br><b>α</b></div></div></div>
+ <div class="cv4"><canvas id="alV" width="780" height="300"></canvas></div>
+ <div class="row" style="gap:26px;align-items:center;justify-content:center;margin-top:6px"><div style="text-align:center" id="alD">${DRAGON(110)}<br><b>Pu-239</b></div>
+  <div class="cnt">Protons: <span id="alP">94</span><br>Neutrons: <span id="alN">145</span><br>Mass #: <span id="alM">239</span></div></div>
  <div class="btns"><button class="go" id="alB">🔥 Alpha decay!</button></div><div id="alQ"></div>
  <div class="fb" id="alF">👆 Click Alpha decay.</div></div>`;
- const $=id=>w.querySelector('#'+id),F=$('alF');let got={};
- $('alB').onclick=()=>{$('alB').disabled=true;chipOn(w,'f');const A=$('alA');A.style.display='block';A.classList.add('fly');
-  setTimeout(()=>{$('alD').innerHTML=NEWDRAGON(110)+'<br><b>U-235</b> (new dragon)';$('alC').innerHTML='Protons: <b style="color:#b91c1c">92</b><br>Neutrons: <b style="color:#b91c1c">143</b><br>Mass #: <b style="color:#b91c1c">235</b>';
+ const $=id=>w.querySelector('#'+id),F=$('alF'),cv=$('alV'),c=cv.getContext('2d');let got={};
+ const r=14,nuc=makeNuc(26,40,r);const CX=250,CY=150;
+ // pick 2p+2n on the right surface for the alpha
+ const right=[...nuc].sort((a,b)=>(b.x+b.z*.3)-(a.x+a.z*.3));const A=[...right.filter(n=>n.isP).slice(0,2),...right.filter(n=>!n.isP).slice(0,2)];
+ const AF=[[-.62,-.62],[.62,.62],[.62,-.62],[-.62,.62]];let go=null;const skip=new Set();
+ let T=0;loop(cv,(t)=>{T=t;c.clearRect(0,0,780,300);let k=go===null?-1:t-go;
+  const wob=k<0?1.2:k<.9?1.2+k*3:Math.max(.8,4-(k-.9)*3);const rec=k>1?-14*Math.exp(-(k-1)*2.5)*Math.sin((k-1)*9+1.6):0;
+  if(k>=0){A.forEach(n=>{n.glow='#a855f7';skip.add(n);});}
+  drawNuc(c,nuc,CX+rec,CY,r,t,wob,skip);
+  c.fillStyle='#14213d';c.font='800 15px Nunito,sans-serif';c.textAlign='center';c.fillText(k>1.2?'Uranium-235 nucleus':'Plutonium-239 nucleus',CX,276);c.font='600 12px Nunito,sans-serif';c.fillText('(not every particle is shown)',CX,292);
+  if(k>=0){// gather to the edge, then fly
+   const g=ease(k/.9);const ex=CX+96+(k>.9?Math.pow(k-.9,1.6)*620:0),ey=CY;
+   if(k>.95){for(let i=1;i<7;i++){c.fillStyle=`rgba(168,85,247,${.16-i*.02})`;c.beginPath();c.arc(ex-i*22,ey,22-i*1.5,0,TAU);c.fill();}}
+   A.forEach((n,i)=>{const tx=ex+AF[i][0]*r*1.25,ty=ey+AF[i][1]*r*1.25;const sx=CX+n.x,sy=CY+n.y;sph(c,sx+(tx-sx)*g,sy+(ty-sy)*g,r,n.isP,k>.9?null:'#a855f7');});
+   if(k>1.05&&ex<760){c.fillStyle='#6d28d9';c.font='900 17px Nunito,sans-serif';c.fillText('α particle',ex,ey-34);c.font='700 13px Nunito,sans-serif';c.fillText('2 p⁺ + 2 n° (a helium nucleus)',ex,ey+42);}
+   if(ex>=760){c.fillStyle='#6d28d9';c.font='900 17px Nunito,sans-serif';c.textAlign='right';c.fillText('α ➜ flew away!',770,40);}
+  }});
+ $('alB').onclick=()=>{$('alB').disabled=true;chipOn(w,'f');go=T;
+  setTimeout(()=>{countTo($('alP'),94,92,500);countTo($('alN'),145,143,500);countTo($('alM'),239,235,500);[$('alP'),$('alN'),$('alM')].forEach(e=>e.style.color='#b91c1c');},1000);
+  setTimeout(()=>{$('alD').innerHTML=NEWDRAGON(95)+'<br><b>U-235</b> (new dragon)';
    F.innerHTML='An <b>alpha particle</b> (basically a <b>helium nucleus</b>: 2 p⁺ and 2 n°) shot out! Look at the new counters.';
    $('alQ').innerHTML=`<div class="q2">The mass number went from 239 to 235. It had to... <br><button data-q="m" data-ok="1">subtract 4</button><button data-q="m">subtract 2</button><button data-q="m">add 1</button><button data-q="m">not change</button></div><div class="q2">The atomic number went from 94 to 92. It had to...<br><button data-q="z">subtract 4</button><button data-q="z" data-ok="1">subtract 2</button><button data-q="z">add 1</button><button data-q="z">not change</button></div>`;
    w.querySelectorAll('.q2 button').forEach(b=>b.onclick=()=>{const q=b.dataset.q;if(got[q])return;if(!b.dataset.ok){b.style.background='#fecaca';F.className='fb r';F.innerHTML='Not quite. Compare the old and new numbers.';return;}
-    got[q]=1;b.style.background='#bbf7d0';chipOn(w,q);if(got.m&&got.z){F.className='fb g';F.innerHTML='🎉 Alpha decay: <b>subtract 4</b> from the mass, <b>subtract 2</b> from the atomic number. 92 protons = <b>Uranium</b>, a new identity! Scroll down.';api.done();}else{F.className='fb';F.innerHTML='✅ Right! Now the other one.';}});},1100);};
+    got[q]=1;b.style.background='#bbf7d0';chipOn(w,q);if(got.m&&got.z){F.className='fb g';F.innerHTML='🎉 Alpha decay: <b>subtract 4</b> from the mass, <b>subtract 2</b> from the atomic number. 92 protons = <b>Uranium</b>, a new identity! Scroll down.';api.done();}else{F.className='fb';F.innerHTML='✅ Right! Now the other one.';}});},2100);};
 }
 
 /* ---------- Explore: beta (the neutron hero) ---------- */
@@ -468,21 +507,65 @@ function betaLab(w,api){
  w.innerHTML=`<div class="p34"><p style="font-size:18px"><b>Hydrogen-3</b> has 1 p⁺ and 2 n°. That is <b>too many neutrons</b>. Watch the <b>blinking neutron</b>: it is about to become the <b>hero</b>!</p>
  <ol><li>Keep your eyes on the <b>blinking neutron</b>.</li><li>Click <b>🦸 Neutron hero, go!</b> and watch it flip into a proton.</li><li>Watch for the tiny, fast electron that shoots out.</li><li>Answer the two questions.</li></ol>
  ${chipsHTML([['h','Neutron hero'],['m','Mass number change'],['z','Atomic number change']])}
- <div class="lab" style="justify-content:flex-start;padding-left:16%"><div style="text-align:center;position:relative" id="beW"><div id="beN">${NUC(1,2,150,{blink:0,blinkId:'beHero'})}</div><b id="beL">H-3: 1 p⁺, 2 n°</b>
-  <div id="beE" style="position:absolute;left:120px;top:58px;display:none"><span style="display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:#1e6fe0;color:#fff;font-weight:900;font-size:9px;border:1px solid #0b3d91">e⁻</span></div></div>
-  <div id="beT" style="margin-left:auto;margin-right:20px;display:none;text-align:center;font-weight:900">β particle<br><span style="font-weight:700">(a tiny, fast electron)</span></div></div>
+ <div class="cv4"><canvas id="beV" width="780" height="300"></canvas></div>
+ <div style="text-align:center;font-size:20px;margin-top:4px"><b id="beL">H-3: 1 p⁺, 2 n°</b></div>
  <div class="btns"><button class="go" id="beB">🦸 Neutron hero, go!</button></div><div id="beQ"></div>
  <div class="fb" id="beF">👀 Find the blinking neutron, then click the button.</div></div>`;
- const $=id=>w.querySelector('#'+id),F=$('beF');let got={};
- $('beB').onclick=()=>{$('beB').disabled=true;chipOn(w,'h');F.innerHTML='🦸 Watch the blinking neutron...';
-  setTimeout(()=>{const g=w.querySelector('#beHero'),c=g.querySelector('circle'),t=g.querySelector('text');const id=w.querySelector('#beN svg').dataset.id;
-   g.classList.remove('blinkN');c.setAttribute('fill',`url(#${id}p)`);c.setAttribute('stroke','#7f1d1d');t.textContent='+';t.setAttribute('fill','#fff');
-   const E=$('beE');E.style.display='block';E.classList.add('zip');setTimeout(()=>{$('beT').style.display='block';},450);
-   $('beL').innerHTML='He-3: 2 p⁺, 1 n°';
+ const $=id=>w.querySelector('#'+id),F=$('beF'),cv=$('beV'),c=cv.getContext('2d');let got={},go=null,T=0;
+ const CX=230,CY=150,r=34;const N=[{x:0,y:-30,p:1},{x:-27,y:17,p:0},{x:27,y:17,p:0,hero:1}];
+ loop(cv,(t)=>{T=t;c.clearRect(0,0,780,300);const k=go===null?-1:t-go;
+  N.forEach((n,i)=>{const j=1.6;const x=CX+n.x+j*Math.sin(t*9+i*2),y=CY+n.y+j*Math.cos(t*8+i);
+   if(n.hero){let isP=false,glow=null;
+    if(k<.6){const b=.5+.5*Math.sin(t*(k<0?9:22));glow=`rgba(250,204,21,${b})`;c.save();c.globalAlpha=.55+.45*b;sph(c,x,y,r,false,glow);c.restore();
+     c.strokeStyle=`rgba(245,158,11,${.3+.5*b})`;c.lineWidth=3;c.setLineDash([6,6]);c.beginPath();c.arc(x,y,r+10+4*b,0,TAU);c.stroke();c.setLineDash([]);
+     if(k<0){c.fillStyle='#a16207';c.font='900 15px Nunito,sans-serif';c.textAlign='center';c.fillText('blinking neutron',x+40,y+r+26);}}
+    else{const m=ease((k-.6)/.35);sph(c,x,y,r,false,null);c.save();c.globalAlpha=m;sph(c,x,y,r,true,null);c.restore();
+     if(k<1.2){c.strokeStyle=`rgba(255,255,255,${1-(k-.6)/.6})`;c.lineWidth=6;c.beginPath();c.arc(x,y,r+(k-.6)*90,0,TAU);c.stroke();}}
+   }else sph(c,x,y,r,!!n.p);});
+  c.fillStyle='#14213d';c.font='800 15px Nunito,sans-serif';c.textAlign='center';c.fillText(k>.9?'Helium-3 nucleus':'Hydrogen-3 nucleus',CX,250);
+  if(k>.62){const d=k-.62,ex=CX+27+r+d*1300,ey=CY+17-d*40;
+   if(ex<800){c.strokeStyle='rgba(30,111,224,.45)';c.lineWidth=4;c.beginPath();c.moveTo(Math.max(CX+60,ex-120),ey+Math.min(120,ex-CX-60)*40/1300);c.lineTo(ex,ey);c.stroke();
+    const g=c.createRadialGradient(ex-1.5,ey-1.5,.5,ex,ey,5);g.addColorStop(0,'#bfdbfe');g.addColorStop(1,'#1e3a8a');c.fillStyle=g;c.beginPath();c.arc(ex,ey,5,0,TAU);c.fill();}
+   if(d>.45){c.fillStyle='#1e40af';c.textAlign='right';c.font='900 18px Nunito,sans-serif';c.fillText('β particle ➜',770,96);c.font='700 14px Nunito,sans-serif';c.fillText('a tiny, FAST electron (e⁻)',770,116);}
+   if(d>.2){c.fillStyle='#b91c1c';c.textAlign='center';c.font='900 15px Nunito,sans-serif';c.fillText('neutron ➜ proton!',CX+27,CY+17+r+30);}}
+ });
+ $('beB').onclick=()=>{$('beB').disabled=true;chipOn(w,'h');F.innerHTML='🦸 Watch the blinking neutron...';go=T;
+  setTimeout(()=>{$('beL').innerHTML='He-3: 2 p⁺, 1 n°';
    F.innerHTML='💥 The neutron flipped into a <b>proton</b> (it stays in the nucleus). A tiny <b>electron</b> zipped out: that is the <b>beta particle</b>!';
    $('beQ').innerHTML=`<div class="q2">Mass number: 3 before, 3 after. It...<br><button data-q="m">subtract 4</button><button data-q="m">subtract 2</button><button data-q="m">add 1</button><button data-q="m" data-ok="1">does not change</button></div><div class="q2">Atomic number: 1 before, 2 after. It...<br><button data-q="z">subtract 4</button><button data-q="z">subtract 2</button><button data-q="z" data-ok="1">adds 1</button><button data-q="z">does not change</button></div>`;
    w.querySelectorAll('.q2 button').forEach(b=>b.onclick=()=>{const q=b.dataset.q;if(got[q])return;if(!b.dataset.ok){b.style.background='#fecaca';F.className='fb r';F.innerHTML='Not quite. Count the protons and neutrons again.';return;}
-    got[q]=1;b.style.background='#bbf7d0';chipOn(w,q);if(got.m&&got.z){F.className='fb g';F.innerHTML='🎉 Beta decay: the mass <b>does not change</b> (one neutron became one proton), and the atomic number <b>adds 1</b>. 2 protons = <b>Helium</b>! Scroll down.';api.done();}else{F.className='fb';F.innerHTML='✅ Right! Now the other one.';}});},2200);};
+    got[q]=1;b.style.background='#bbf7d0';chipOn(w,q);if(got.m&&got.z){F.className='fb g';F.innerHTML='🎉 Beta decay: the mass <b>does not change</b> (one neutron became one proton), and the atomic number <b>adds 1</b>. 2 protons = <b>Helium</b>! Scroll down.';api.done();}else{F.className='fb';F.innerHTML='✅ Right! Now the other one.';}});},1500);};
+}
+
+/* ---------- Explore: gamma (hyper dog) ---------- */
+function gammaLab(w,api){
+ w.innerHTML=`<div class="p34"><p style="font-size:18px">Right after alpha or beta decay, a nucleus is often left in an <b>excited, unstable</b> condition (marked with <b>*</b>). Think of a crazy, hyper dog! 🐕</p>
+ <ol><li>Click <b>😌 Calm down</b>.</li><li>Watch what leaves the nucleus.</li><li>Answer the question.</li></ol>
+ ${chipsHTML([['c','Calm down'],['i','Identity question']])}
+ <div class="row" style="gap:12px;align-items:center;justify-content:center"><div style="text-align:center;min-width:120px"><div id="gaD" class="hyper" style="font-size:84px;display:inline-block">🐕</div><br><b id="gaL">Barium-137*<br>(excited!)</b></div>
+ <div class="cv4" style="flex:1;min-width:0"><canvas id="gaV" width="660" height="300"></canvas></div></div>
+ <div class="row" style="justify-content:center"><div class="cnt">Protons: 56 · Neutrons: 81 · Mass #: 137</div></div>
+ <div class="btns"><button class="go" id="gaB">😌 Calm down</button></div><div id="gaQ"></div>
+ <div class="fb" id="gaF">👆 Click Calm down.</div></div>`;
+ const $=id=>w.querySelector('#'+id),F=$('gaF'),cv=$('gaV'),c=cv.getContext('2d');let go=null,T=0;
+ const r=14,nuc=makeNuc(22,32,r),CX=170,CY=150;
+ loop(cv,(t)=>{T=t;c.clearRect(0,0,660,300);const k=go===null?-1:t-go;const ex=k<0?1:Math.max(0,1-k/1.4);
+  // excited glow
+  if(ex>0){const g=c.createRadialGradient(CX,CY,40,CX,CY,120);g.addColorStop(0,`rgba(249,115,22,${.45*ex*(.75+.25*Math.sin(t*14))})`);g.addColorStop(1,'rgba(249,115,22,0)');c.fillStyle=g;c.beginPath();c.arc(CX,CY,120,0,TAU);c.fill();}
+  const sh=ex*5;drawNuc(c,nuc,CX+sh*Math.sin(t*47),CY+sh*Math.cos(t*41),r,t,.8+ex*3.2);
+  c.fillStyle='#14213d';c.font='800 15px Nunito,sans-serif';c.textAlign='center';c.fillText(ex>.2?'Barium-137* (excited)':'Barium-137 (calm)',CX,268);
+  if(k>=0){[0,.35].forEach((d0,i)=>{const d=k-.15-d0;if(d<0)return;const front=CX+60+d*900;if(front-120>680)return;
+    c.strokeStyle='#7c3aed';c.lineWidth=3;c.shadowColor='#a78bfa';c.shadowBlur=10;c.beginPath();
+    for(let x=Math.max(CX+60,front-120);x<=Math.min(680,front);x+=1){const u=(x-(front-120))/120,env=Math.sin(Math.PI*Math.max(0,Math.min(1,u)));const y=CY-30+i*60+16*env*Math.sin((x-front)/5);x===Math.max(CX+60,front-120)?c.moveTo(x,y):c.lineTo(x,y);}
+    c.stroke();c.shadowBlur=0;});
+   if(k>.6){c.fillStyle='#6d28d9';c.textAlign='right';c.font='900 18px Nunito,sans-serif';c.fillText('γ ray ➜',650,60);c.font='700 14px Nunito,sans-serif';c.fillText('pure ENERGY, no particles!',650,80);}}
+ });
+ $('gaB').onclick=()=>{$('gaB').disabled=true;chipOn(w,'c');go=T;
+  setTimeout(()=>{$('gaD').classList.remove('hyper');$('gaL').innerHTML='Barium-137<br>(calm)';},700);
+  F.innerHTML='Only <b>energy</b> (gamma, γ) left the nucleus. No protons or neutrons left!';
+  $('gaQ').innerHTML=`<div class="q2">Is it still the same dog (the same element)?<br><button data-ok="1">Yes: same dog, just calmer</button><button>No: it became a new element</button></div>`;
+  w.querySelectorAll('.q2 button').forEach(b=>b.onclick=()=>{if(!b.dataset.ok){b.style.background='#fecaca';F.className='fb r';F.innerHTML='Look again: no protons or neutrons left. Did the atomic number change?';return;}
+   b.style.background='#bbf7d0';chipOn(w,'i');F.className='fb g';F.innerHTML='🎉 Gamma emission: <b>don\'t change</b> the mass or the atomic number. Same identity, just calmer! Scroll down.';api.done();});};
 }
 
 /* ---------- Explore: where is gamma on the EM spectrum? ---------- */
@@ -499,22 +582,6 @@ function emLab(w,api){
   if(i!==6){d.classList.add('miss');F.className='fb r';F.innerHTML=i===3?'That is visible light. Gamma is much MORE energetic.':'Gamma rays are even <b>more energetic</b> than radio waves, microwaves, visible light, ultraviolet AND x-rays. Go farther toward HIGH energy.';return;}
   ok=true;d.classList.add('hit');w.querySelectorAll('#emB div').forEach((x,k)=>{x.innerHTML=`<span style="background:#fff;padding:2px 6px;border-radius:6px">${B[k][0]}</span>`;});chipOn(w,'g');
   F.className='fb g';F.innerHTML='🎉 Gamma rays are at the <b>high-energy end</b> of the EM spectrum: more energetic than radio waves, microwaves, visible light and even x-rays. That is why gamma is so dangerous. Scroll down.';api.done();});
-}
-
-/* ---------- Explore: gamma (hyper dog) ---------- */
-function gammaLab(w,api){
- w.innerHTML=`<div class="p34"><p style="font-size:18px">Right after alpha or beta decay, a nucleus is often left in an <b>excited, unstable</b> condition (marked with <b>*</b>). Think of a crazy, hyper dog! 🐕</p>
- <ol><li>Click <b>😌 Calm down</b>.</li><li>Watch what leaves the nucleus.</li><li>Answer the question.</li></ol>
- ${chipsHTML([['c','Calm down'],['i','Identity question']])}
- <div class="lab"><div style="text-align:center"><div id="gaD" class="hyper" style="font-size:100px;display:inline-block">🐕</div><br><b id="gaL">Barium-137* (excited!)</b></div><div style="position:relative;width:300px;height:70px"><div id="gaW" class="wave" style="position:absolute;left:0;top:0;display:none">∿∿ γ</div></div></div>
- <div class="btns"><button class="go" id="gaB">😌 Calm down</button></div><div id="gaQ"></div>
- <div class="fb" id="gaF">👆 Click Calm down.</div></div>`;
- const $=id=>w.querySelector('#'+id),F=$('gaF');
- $('gaB').onclick=()=>{$('gaB').disabled=true;chipOn(w,'c');$('gaW').style.display='block';$('gaD').classList.remove('hyper');$('gaL').textContent='Barium-137 (calm)';
-  F.innerHTML='Only <b>energy</b> (gamma, γ) left the nucleus. No particles!';
-  $('gaQ').innerHTML=`<div class="q2">Is it still the same dog (the same element)?<br><button data-ok="1">Yes: same dog, just calmer</button><button>No: it became a new element</button></div>`;
-  w.querySelectorAll('.q2 button').forEach(b=>b.onclick=()=>{if(!b.dataset.ok){b.style.background='#fecaca';F.className='fb r';F.innerHTML='Look again: no protons or neutrons left. Did the atomic number change?';return;}
-   b.style.background='#bbf7d0';chipOn(w,'i');F.className='fb g';F.innerHTML='🎉 Gamma emission: <b>don\'t change</b> the mass or the atomic number. Same identity, just calmer! Scroll down.';api.done();});};
 }
 
 /* ---------- graphics: smoke alarm + radon house ---------- */
@@ -585,7 +652,7 @@ intro:`<div class="row" style="align-items:center;gap:22px;justify-content:cente
 stages:[
 {name:'Alpha Decay',goal:'See what leaves the nucleus in alpha decay, then write alpha equations.',steps:[
  {t:'explore',title:'Alpha decay of Plutonium-239',mount:alphaLab},
- {t:'cloze',intro:'Summarize alpha decay.',text:`Unstable atoms naturally decay (change) to become more stable. In <b>alpha decay</b>, the radiation released is an alpha particle (α), which is basically a [[helium|hydrogen|carbon]] nucleus: 2 p⁺ and [[2 n°|1 n°|4 n°]]. The daughter's mass number is the parent's mass number [[subtract 4|subtract 2|add 1]], and its atomic number is the parent's atomic number [[subtract 2|subtract 4|add 1]]. A new atomic number means a [[new identity|same identity]].`},
+ {t:'cloze',intro:'Summarize alpha decay.',text:`Unstable atoms naturally decay (change) to become more stable. <br><br>In <b>alpha decay</b>, the radiation released is an alpha particle (α), which is basically a [[helium|hydrogen|carbon]] nucleus: 2 p⁺ and [[2 n°|1 n°|4 n°]]. <br><br>The daughter's mass number is the parent's mass number [[subtract 4|subtract 2|add 1]], and its atomic number is the parent's atomic number [[subtract 2|subtract 4|add 1]]. <br>A new atomic number means a [[new identity|same identity]].`},
  {t:'info',title:'Writing an alpha equation',html:`<p style="font-size:18px">We write decay as an equation in boxes: <b>Parent ➜ Daughter (New Identity) + Radiation</b>. The top box is the <b style="color:#2e9e44">mass number</b> and the bottom box is the <b style="color:#e53935">atomic number</b>.</p>${EQX('a',239,94,'Pu',[235,92,'U']).replace(/<input[^>]*data-v="([^"|]*)[^"]*"[^>]*>/g,(m0,v)=>`<span class="bx">${v}</span>`).replace('class="bx">U<','class="sy" style="font-size:58px">U<')}<p style="font-size:18px">239 − 4 = <b>235</b>. 94 − 2 = <b>92</b>. Atomic # 92 on the periodic table is <b>U</b> (Uranium). The alpha particle is a helium nucleus: mass <b>4</b>, atomic # <b>2</b>. Notice: 235 + 4 = 239 and 92 + 2 = 94. Both sides balance!</p>`},
  eqStep('Alpha equation 1 (guided)','a',239,94,'Pu','Plutonium',[235,92,'U'],true),
  eqStep('Alpha equation 2 (guided)','a',232,90,'Th','Thorium',[228,88,'Ra'],true),
@@ -593,13 +660,13 @@ stages:[
  eqStep('Alpha equation 4','a',220,86,'Rn','Radon',[216,84,'Po'],false),
  eqStep('Alpha equation 5','a',212,83,'Bi','Bismuth',[208,81,'Tl'],false),
  {t:'info',title:'Helpful alpha: smoke alarms',html:`<div class="row" style="gap:20px;align-items:center;justify-content:center"><div style="flex:1;min-width:260px;font-size:18px"><p>Smoke alarms contain a tiny bit of <b>Americium-241</b>, which releases alpha particles.</p><ol><li>The alpha particles hit the air in the detector and knock <b>electrons</b> off.</li><li>Those electrons <b>flow</b> across the gap in a circuit (loop), so the alarm stays <b>quiet</b>.</li><li>When <b>smoke</b> gets in, it <b>blocks</b> the electrons. The circuit is broken and the alarm <b>sounds</b>! 🚨</li></ol></div><div style="display:flex;flex-direction:column;gap:8px">${SMOKE(false)}${SMOKE(true)}</div></div>`},
- {t:'cloze',intro:'How a smoke alarm works.',text:`In a smoke alarm, Americium-241 releases [[alpha|gamma]] particles that knock electrons off the air. The electrons [[flow|stop]] in a circuit, so the alarm stays quiet. Smoke [[blocks|speeds up]] the electrons, the circuit is broken, and the alarm sounds.`},
+ {t:'cloze',intro:'How a smoke alarm works.',text:`In a smoke alarm, Americium-241 releases [[alpha|gamma]] particles that knock electrons off the air. <br>The electrons [[flow|stop]] in a circuit, so the alarm stays quiet. <br>Smoke [[blocks|speeds up]] the electrons, the circuit is broken, and the alarm sounds.`},
  {t:'info',title:'Harmful alpha: radon in the basement',html:`<div class="row" style="gap:20px;align-items:center;justify-content:center"><div>${RADON}</div><div style="flex:1;min-width:260px;font-size:18px"><ol><li>Bedrock under many homes contains <b>uranium</b>. As it decays, it makes <b>Radon-222</b>, a gas.</li><li>Radon moves up and seeps in through <b>cracks</b> in the foundation.</li><li>People <b>inhale</b> it. Its alpha particles do a great deal of damage inside the <b>lungs</b>.</li><li>Radon is the <b>second leading cause of lung cancer</b>. The risk goes way up if a person <b>smokes</b>.</li><li>Good news: testing is easy, and cracks can be <b>sealed</b>.</li></ol></div></div>`},
- {t:'cloze',intro:'Radon in the basement.',text:`Radon-222 forms in bedrock that contains [[uranium|iron|salt]]. It enters homes through [[cracks in the foundation|the chimney|the water heater]]. Its alpha particles are dangerous when radon is [[inhaled|touched]], because they damage the [[lungs|hair|teeth]].`}
+ {t:'cloze',intro:'Radon in the basement.',text:`Radon-222 forms in bedrock that contains [[uranium|iron|salt]]. <br>It enters homes through [[cracks in the foundation|the chimney|the water heater]]. <br><br>Its alpha particles are dangerous when radon is [[inhaled|touched]], because they damage the [[lungs|hair|teeth]].`}
 ]},
 {name:'Beta Decay',goal:'Meet the neutron hero, then write beta equations.',steps:[
  {t:'explore',title:'The neutron hero',mount:betaLab},
- {t:'cloze',intro:'Summarize beta decay.',text:`If a nucleus is unstable because it has [[too many|not enough]] neutrons, it decays in a way that decreases the number of [[neutrons|protons]] and increases the number of [[protons|neutrons]]. A neutron (the hero) is converted into a [[proton|neutron]] that stays in the nucleus and an [[electron|alpha particle]] (β particle) that shoots out. The mass number does [[not change|subtract 4]], and the atomic number [[adds 1|subtracts 2]].`},
+ {t:'cloze',intro:'Summarize beta decay.',text:`If a nucleus is unstable because it has [[too many|not enough]] neutrons, it decays in a way that decreases the number of [[neutrons|protons]] and increases the number of [[protons|neutrons]]. <br><br>A neutron (the hero) is converted into a [[proton|neutron]] that stays in the nucleus and an [[electron|alpha particle]] (β particle) that shoots out. <br><br>The mass number does [[not change|subtract 4]], and the atomic number [[adds 1|subtracts 2]].`},
  {t:'info',title:'NEW IDEA: writing the beta particle',html:`<div class="row" style="gap:24px;align-items:center;justify-content:center"><div class="eqb"><span class="nb"><span class="bx g">0</span><span class="bx r">−1</span></span><span class="sy">β</span></div><div style="flex:1;min-width:280px;font-size:19px"><p>The beta particle is an <b>electron</b>. It has no protons, so we can't write an atomic number for it. Instead:</p><ul><li><b style="color:#e53935">Bottom box: −1.</b> Where we normally write the atomic number, we write the electron's <b>charge: −1</b>.</li><li><b style="color:#2e9e44">Top box: 0.</b> Electrons are like <b>dust</b>: so light they add almost nothing to the mass. So the mass is <b>0</b>.</li></ul><p>Check the balance: in H-3 ➜ He-3 + β, the bottoms are 1 = 2 + (−1). ✅</p></div></div>`},
  {t:'mc',title:'The beta particle',q:'Why do we write −1 in the bottom (atomic number) box of a beta particle?',opts:['The beta particle is an electron, and an electron\'s charge is −1.','It has −1 protons.','It lost one neutron.','Beta particles are very heavy.']},
  eqStep('Beta equation 1 (guided)','b',3,1,'H','Hydrogen',[3,2,'He'],true),
@@ -612,7 +679,7 @@ stages:[
 ]},
 {name:'Gamma Emission',goal:'See why gamma does not change the element, then find gamma on the EM spectrum.',steps:[
  {t:'explore',title:'The hyper dog',mount:gammaLab},
- {t:'cloze',intro:'Summarize gamma emission.',text:`In gamma emission, no [[particles|energy]] are released from the nucleus, just energy. Since the composition of the nucleus doesn't change, the [[identity|color]] of the atom doesn't change. It usually happens right after other types of decay, when the nucleus is left in an [[excited|calm]], unstable condition. Gamma radiation is much more [[energetic|gentle]] than radio waves, microwaves, visible light and even x-rays.`},
+ {t:'cloze',intro:'Summarize gamma emission.',text:`In gamma emission, no [[particles|energy]] are released from the nucleus, just energy. <br><br>Since the composition of the nucleus doesn't change, the [[identity|color]] of the atom doesn't change. <br><br>It usually happens right after other types of decay, when the nucleus is left in an [[excited|calm]], unstable condition. <br><br>Gamma radiation is much more [[energetic|gentle]] than radio waves, microwaves, visible light and even x-rays.`},
  {t:'explore',title:'Gamma on the EM spectrum',mount:emLab},
  eqStep('Gamma equation 1 (guided)','g',60,28,'Ni','Nickel',[60,28,'Ni'],true),
  eqStep('Gamma equation 2','g',69,30,'Zn','Zinc',[69,30,'Zn'],false),
@@ -815,7 +882,7 @@ R.explore=(c,st,done)=>{c.innerHTML=head(st,'EXPLORE','ex')+(st.html||'');const 
 R.cloze=(c,st,done)=>{
   c.innerHTML=head(st,'SUMMARIZE IT · choose the words','sc')+(st.intro?`<p>${st.intro}</p>`:'');
   const p=h('div',{class:'cloze'});const qs=[];
-  p.innerHTML=st.text.replace(/\[\[(.*?)\]\]/g,(m,g,off)=>{const o=g.split('|');const tx=st.text,b0=Math.max(tx.lastIndexOf('. ',off),tx.lastIndexOf('? ',off),tx.lastIndexOf('! ',off)),e1=tx.slice(off+m.length).search(/[.?!](\s|$)/),s0=b0<0?0:b0+2,sen=tx.slice(s0,e1<0?tx.length:off+m.length+e1+1).replace(/\[\[(.*?)\]\]/g,(mm,g2,o2)=>s0+o2===off?'___':g2.split('|')[0]);qs.push({ans:o[0],n:o.length,sen,q:Q()});return `<select data-i="${qs.length-1}" ${TEST?`data-ans="${o[0]}"`:''}><option value="">choose…</option>${shuffle(o).map(x=>`<option>${x}</option>`).join('')}</select>`;});
+  p.innerHTML=st.text.replace(/\[\[(.*?)\]\]/g,(m,g,off)=>{const o=g.split('|');const tx=st.text,b0=Math.max(tx.lastIndexOf('. ',off),tx.lastIndexOf('? ',off),tx.lastIndexOf('! ',off)),e1=tx.slice(off+m.length).search(/[.?!](\s|$)/),s0=b0<0?0:b0+2,sen=tx.slice(s0,e1<0?tx.length:off+m.length+e1+1).replace(/\[\[(.*?)\]\]/g,(mm,g2,o2)=>s0+o2===off?'___':g2.split('|')[0]).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();qs.push({ans:o[0],n:o.length,sen,q:Q()});return `<select data-i="${qs.length-1}" ${TEST?`data-ans="${o[0]}"`:''}><option value="">choose…</option>${shuffle(o).map(x=>`<option>${x}</option>`).join('')}</select>`;});
   c.appendChild(p);const fb=h('div',{class:'fb'});const b=h('button',{class:'pri'},'Check ✓');c.appendChild(h('div',{style:'margin-top:8px'})).appendChild(b);c.appendChild(fb);
   b.onclick=()=>{let got=0,miss=0,empty=0;
     p.querySelectorAll('select').forEach(s=>{const o=qs[+s.dataset.i];if(o.q.locked)return;if(!s.value){empty++;return;}
