@@ -447,9 +447,26 @@ const newP=()=>({v:1,sig:SIG(),name:S.name,color:S.color,done:[],qs:{},t:Date.no
 const saveP=()=>{if(!P.name)return;P.t=Date.now();store.set(PK,P);};
 const clearP=()=>{try{localStorage.removeItem(PK);}catch(e){}};
 const loadP=()=>{const p=store.get(PK);if(!p||p.v!==1||p.sig!==SIG()||!p.name||!Array.isArray(p.done)||!p.qs)return null;if(Date.now()-(p.t||0)>PDAYS*864e5)return null;if(!p.done.length&&!Object.keys(p.qs).length)return null;return p;};
-function mkQ(prefix){let n=0;return function(label){const id=prefix+':'+(label!=null?label:n++);const rec=P.qs[id]||[0,null];let tries=rec[0],locked=false;const prev=rec[1];return{
-  attempt(ok){if(locked)return 0;tries++;if(ok){locked=true;const p=prev!=null?prev:(tries===1?2:tries===2?1:0);if(prev==null)addScore(p);P.qs[id]=[tries,p];saveP();return p===0?'0':p;}P.qs[id]=[tries,prev];saveP();return false;},
+/* answers-v1: every scored answer is logged (stage, step, question, correct answer, wrong answers tried, tries, points)
+   and sent to the teacher's sheet at finish. QMODE sets 2nd-try scoring (see below). */
+let QCTX={s:'',t:''};const QMODE='keep'; /* 2nd-try scoring: 'bin0' = 2-choice questions earn 0 on try 2, others 1; 'keep' = always 1; 'strict' = always 0 */
+/* for custom explores that call attempt(ok) with no answer: remember the last choice clicked or box typed in */
+const QLAST={};document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,[data-s],[data-c],[data-g],[data-b],.mc,.chip,.ch41');if(b&&!b.matches('.pri,.go,.next,#cp,#backBtn'))QLAST.k={v:b.textContent,t:Date.now()};},true);
+['input','change'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.matches&&e.target.matches('input,select'))QLAST.i={v:e.target.value,t:Date.now()};},true));
+const qGuess=()=>{const n=Date.now(),k=QLAST.k,i=QLAST.i;if(k&&n-k.t<1500)return k.v;if(i&&n-i.t<120000)return i.v;return null;};
+const qtxt=v=>String(v==null?'':v).replace(/<sub>(.*?)<\/sub>/g,'$1').replace(/<sup>(.*?)<\/sup>/g,'^$1').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/\s+/g,' ').trim().slice(0,160);
+const qlab=v=>{const t=qtxt(v);if(t)return t;const m=String(v||'').match(/data-s(?:ym)?="([^"]+)"/)||String(v||'').match(/(?:alt|title|aria-label)="([^"]+)"/);return m?m[1]:'(picture)';};
+function mkQ(prefix){let n=0;return function(label){const id=prefix+':'+(label!=null?label:n++);const rec=P.qs[id]||[0,null];let tries=rec[0],locked=false;const prev=rec[1];const ctx=QCTX;return{
+  attempt(ok,inf){if(locked)return 0;tries++;inf=inf||{};
+    const L=P.log||(P.log={}),g=L[id]||(L[id]={s:ctx.s,t:ctx.t,w:[]});if(inf.q)g.q=qtxt(inf.q);if(inf.c!=null)g.c=qtxt(inf.c).slice(0,80);if(inf.n)g.k=inf.n;
+    if(!ok&&g.w.length<6){const a=inf.a!=null?inf.a:qGuess();g.w.push(a!=null?(qtxt(a).slice(0,60)||'(blank)'):'✗');}g.n=tries;
+    if(ok){locked=true;const one=QMODE==='keep'||(QMODE==='bin0'&&inf.n!==2);const p=prev!=null?prev:(tries===1?2:(tries===2&&one)?1:0);if(prev==null)addScore(p);P.qs[id]=[tries,p];g.p=p;saveP();return p===0?'0':p;}
+    P.qs[id]=[tries,prev];saveP();return false;},
   get locked(){return locked;},get tries(){return tries;}};};}
+function qRows(){const L=P.log||{},key=id=>id.split(':').slice(0,2).map(Number);
+  return Object.keys(P.qs).map((id,i)=>({id,i})).sort((a,b)=>{const x=key(a.id),y=key(b.id);return (x[0]-y[0])||(x[1]-y[1])||(a.i-b.i);}).slice(0,150)
+   .map(({id})=>{const r=P.qs[id],g=L[id]||{},st=(A.stages[+id.split(':')[0]]||{}).name||'';
+     return [g.s||st,g.t||'',g.q||'',g.c||'',(g.w||[]).join(' / '),r[0]||0,r[1]==null?'':r[1],g.k===2?'2-choice':''];});}
 let Q=mkQ('x');
 function addScore(p){S.score+=p;$('#score').textContent=`⭐ ${S.score} / ${S.max}`;}
 function ptsTag(p){return p===2?'<span class="pts">+2</span>':p===1?'<span class="pts">+1</span>':'<span class="pts">+0</span>';}
@@ -537,7 +554,7 @@ function runStep(si,k){
       [...$('#pills').children].forEach((p,j)=>{if(j<S.reached)p.className='dn';});}
   };
   if(was){doneCard(card,st,sk);done();return;}
-  Q=mkQ(sk);(R[st.t]||R.info)(card,st,done);
+  QCTX={s:sg.name,t:qtxt(st.title||st.q||st.name||({cloze:'Summarize it',sort:'Sort it'})[st.t]||st.t)};Q=mkQ(sk);(R[st.t]||R.info)(card,st,done);
 }
 function doneCard(card,st,sk){card.style.cssText='background:#eafbe7;border-color:#2e9e44;padding:10px 16px';
   card.innerHTML=`<span class="tag" style="background:#2e9e44;color:#fff">✅ DONE</span> <b style="font-size:19px">${st.title||st.name||'Step finished'}</b> `;
@@ -551,11 +568,11 @@ R.explore=(c,st,done)=>{c.innerHTML=head(st,'EXPLORE','ex')+(st.html||'');const 
 R.cloze=(c,st,done)=>{
   c.innerHTML=head(st,'SUMMARIZE IT · choose the words','sc')+(st.intro?`<p>${st.intro}</p>`:'');
   const p=h('div',{class:'cloze'});const qs=[];
-  p.innerHTML=st.text.replace(/\[\[(.*?)\]\]/g,(m,g)=>{const o=g.split('|');qs.push({ans:o[0],q:Q()});return `<select data-i="${qs.length-1}" ${TEST?`data-ans="${o[0]}"`:''}><option value="">choose…</option>${shuffle(o).map(x=>`<option>${x}</option>`).join('')}</select>`;});
+  p.innerHTML=st.text.replace(/\[\[(.*?)\]\]/g,(m,g,off)=>{const o=g.split('|');const tx=st.text,b0=Math.max(tx.lastIndexOf('. ',off),tx.lastIndexOf('? ',off),tx.lastIndexOf('! ',off)),e1=tx.slice(off+m.length).search(/[.?!](\s|$)/),s0=b0<0?0:b0+2,sen=tx.slice(s0,e1<0?tx.length:off+m.length+e1+1).replace(/\[\[(.*?)\]\]/g,(mm,g2,o2)=>s0+o2===off?'___':g2.split('|')[0]);qs.push({ans:o[0],n:o.length,sen,q:Q()});return `<select data-i="${qs.length-1}" ${TEST?`data-ans="${o[0]}"`:''}><option value="">choose…</option>${shuffle(o).map(x=>`<option>${x}</option>`).join('')}</select>`;});
   c.appendChild(p);const fb=h('div',{class:'fb'});const b=h('button',{class:'pri'},'Check ✓');c.appendChild(h('div',{style:'margin-top:8px'})).appendChild(b);c.appendChild(fb);
   b.onclick=()=>{let got=0,miss=0,empty=0;
     p.querySelectorAll('select').forEach(s=>{const o=qs[+s.dataset.i];if(o.q.locked)return;if(!s.value){empty++;return;}
-      const r=o.q.attempt(s.value===o.ans);if(r){s.className='right';s.disabled=true;got+= +r||0;}else{s.className='wrong';miss++;}});
+      const r=o.q.attempt(s.value===o.ans,{a:s.value,c:o.ans,n:o.n,q:o.sen});if(r){s.className='right';s.disabled=true;got+= +r||0;}else{s.className='wrong';miss++;}});
     if(qs.every(o=>o.q.locked)){fb.className='fb g';fb.innerHTML=`${cheer()} Every word is correct.`;b.disabled=true;done();}
     else{fb.className='fb r';fb.innerHTML=miss?`${miss} word${miss>1?'s are':' is'} not right yet (red). Reread the sentence and try again.`:'Choose a word for every blank.';}
   };
@@ -563,7 +580,7 @@ R.cloze=(c,st,done)=>{
 R.mc=(c,st,done)=>{
   c.innerHTML=head(st,'QUESTION','sc')+`<div style="font-size:20px;font-weight:800">${st.q}</div>`+(st.img?`<div class="fig">${st.img}</div>`:'');
   const q=Q(),o=h('div',{class:'opts'}),fb=h('div',{class:'fb'});c.appendChild(o);c.appendChild(fb);
-  shuffle(st.opts.map((t,i)=>({t,i}))).forEach(({t,i})=>{const b=h('button',TEST&&i===0?{'data-ok':'1'}:{},t);b.onclick=()=>{const r=q.attempt(i===0);
+  shuffle(st.opts.map((t,i)=>({t,i}))).forEach(({t,i})=>{const b=h('button',TEST&&i===0?{'data-ok':'1'}:{},t);b.onclick=()=>{const r=q.attempt(i===0,{a:t,c:st.opts[0],n:st.opts.length,q:st.q});
     if(r){b.className='ok';o.querySelectorAll('button').forEach(x=>x.disabled=true);fb.className='fb g';fb.innerHTML=`${cheer()} ${ptsTag(+r||0)} ${st.why?'<br>'+st.why:''}`;done();}
     else{b.className='bad';b.disabled=true;fb.className='fb r';fb.innerHTML=st.hint?`Not quite. Hint: ${st.hint}`:'Not quite. Try again!';}};o.appendChild(b);});
 };
@@ -578,7 +595,7 @@ R.fields=(c,st,done)=>{
     if(TEST)inp.dataset.ans=[].concat(f.ans)[0];wrap.appendChild(inp);box.appendChild(wrap);qs.push({f,inp,q:Q()});});
   const b=h('button',{class:'pri'},'Check ✓'),fb=h('div',{class:'fb'});c.appendChild(h('div',{style:'margin-top:10px'})).appendChild(b);c.appendChild(fb);
   b.onclick=()=>{let miss=0,empty=0;qs.forEach(o=>{if(o.q.locked)return;const v=o.inp.value;if(!String(v).trim()){empty++;return;}
-      const ok=[].concat(o.f.ans).some(a=>normal(a)===normal(v));const r=o.q.attempt(ok);
+      const ok=[].concat(o.f.ans).some(a=>normal(a)===normal(v));const r=o.q.attempt(ok,{a:v,c:[].concat(o.f.ans)[0],n:o.f.opts?o.f.opts.length:0,q:(st.q?qtxt(st.q).slice(0,90)+' | ':'')+o.f.label});
       if(r){o.inp.className='right';o.inp.disabled=true;}else{o.inp.className='wrong';miss++;}});
     if(qs.every(o=>o.q.locked)){fb.className='fb g';fb.innerHTML=`${cheer()} ${st.why||''}`;b.disabled=true;done();}
     else{fb.className='fb r';fb.innerHTML=empty&&!miss?'Fill in every box.':`Something is not right yet (red).${st.hint?' Hint: '+st.hint:''}`;}};
@@ -588,8 +605,8 @@ R.sort=(c,st,done)=>{
   c.innerHTML=head(st,st.scored?'SORT IT · scored ⭐':'SORT IT · practice','ex')+`<p><b>${st.how||'Click a card, then click the box where it belongs. (You can also drag.)'}</b></p>`;
   const pool=h('div',{class:'chips'}),bk=h('div',{class:'buckets'}),fb=h('div',{class:'fb'});c.appendChild(pool);c.appendChild(bk);c.appendChild(fb);
   let sel=null,left=st.items.length;
-  const place=(chip,bi)=>{const it=chip._it;if(it[1]===bi){chip.classList.remove('sel');chip.draggable=false;chip.onclick=null;bk.children[bi].appendChild(chip);sel=null;left--;let pt='';if(chip._q){const p=chip._q.attempt(true);pt=' '+(p===2?'+2':p===1?'+1':'+0')}fb.className='fb g';fb.textContent=(left?`${cheer()} ${left} to go.`:`${cheer()} All sorted!`)+pt;if(!left)done();}
-    else{if(chip._q)chip._q.attempt(false);chip.classList.add('shake');setTimeout(()=>chip.classList.remove('shake'),300);fb.className='fb r';fb.innerHTML=it[2]?`Not there. ${it[2]}`:'Not that box. Think again!';}};
+  const place=(chip,bi)=>{const it=chip._it;if(it[1]===bi){chip.classList.remove('sel');chip.draggable=false;chip.onclick=null;bk.children[bi].appendChild(chip);sel=null;left--;let pt='';if(chip._q){const p=chip._q.attempt(true,{c:qlab(st.buckets[it[1]]),n:st.buckets.length,q:'Sort: '+qlab(it[0])});pt=' '+(p===2?'+2':p===1?'+1':'+0')}fb.className='fb g';fb.textContent=(left?`${cheer()} ${left} to go.`:`${cheer()} All sorted!`)+pt;if(!left)done();}
+    else{if(chip._q)chip._q.attempt(false,{a:qlab(st.buckets[bi]),c:qlab(st.buckets[it[1]]),n:st.buckets.length,q:'Sort: '+qlab(it[0])});chip.classList.add('shake');setTimeout(()=>chip.classList.remove('shake'),300);fb.className='fb r';fb.innerHTML=it[2]?`Not there. ${it[2]}`:'Not that box. Think again!';}};
   st.buckets.forEach((b,bi)=>{const d=h('div',{class:'bucket'},`<h4>${b}</h4>`);d.onclick=()=>{if(sel)place(sel,bi);};d.ondragover=e=>e.preventDefault();d.ondrop=e=>{e.preventDefault();if(sel)place(sel,bi);};bk.appendChild(d);});
   const mixed=(()=>{let left=shuffle(st.items),out=[];while(left.length){const prev=out.length?out[out.length-1][1]:null;let k=left.findIndex(x=>x[1]!==prev);if(k<0)k=0;out.push(left.splice(k,1)[0]);}return out;})();
   mixed.forEach(it=>{const ch=h('div',{class:'chip',draggable:'true'},it[0]);ch._it=it;if(st.scored)ch._q=Q('c:'+it[0]);if(TEST)ch.dataset.b=it[1];ch.onclick=e=>{e.stopPropagation();pool.querySelectorAll('.chip').forEach(x=>x.classList.remove('sel'));ch.classList.add('sel');sel=ch;};ch.ondragstart=()=>{sel=ch;};pool.appendChild(ch);});
@@ -691,7 +708,7 @@ function makeCode(name,color,score){
   const s1=letters.slice(0,3),s2=`${dig()}${dig()}${let1()}${let1()}`,s3=(score>99?`${dig()}${score}`:`${dig()}${dig()}${String(score).padStart(2,'0')}`),s4=`${let1()}${dig()}${dig()}${letters[0]}`;
   return `${s1}-${s2}-${s3}-${s4}`;}
 function finish(){clearP();
-  const code=makeCode(S.name,S.color,S.score);try{const sm=A.stages.map(sg=>sg.steps.reduce((a,st)=>a+2*countQ(st),0)),se=sm.map(()=>0);Object.keys(P.qs).forEach(id=>{const i=parseInt(id,10);if(se[i]!=null)se[i]+=(P.qs[id][1]||0);});const pr=[],sg1=[],md=[],wk=[];A.stages.forEach((sg,i)=>{if(!sm[i])return;pr.push(sg.name+' '+se[i]+'/'+sm[i]);const p=se[i]/sm[i];(p>=.85?sg1:p>=.65?md:wk).push(sg.name);});window.SendResults&&window.SendResults({activity:window.RESULTS_ACTIVITY,name:S.name,color:S.color,score:S.score,max:S.max,code:code,parts:pr.join(' · '),strong:sg1.join('; '),mid:md.join('; '),weak:wk.join('; ')});}catch(e){}store.set(A.key,{name:S.name,score:S.score,code});
+  const code=makeCode(S.name,S.color,S.score);try{const sm=A.stages.map(sg=>sg.steps.reduce((a,st)=>a+2*countQ(st),0)),se=sm.map(()=>0);Object.keys(P.qs).forEach(id=>{const i=parseInt(id,10);if(se[i]!=null)se[i]+=(P.qs[id][1]||0);});const pr=[],sg1=[],md=[],wk=[];A.stages.forEach((sg,i)=>{if(!sm[i])return;pr.push(sg.name+' '+se[i]+'/'+sm[i]);const p=se[i]/sm[i];(p>=.85?sg1:p>=.65?md:wk).push(sg.name);});window.SendResults&&window.SendResults({v:2,answers:qRows(),activity:window.RESULTS_ACTIVITY,name:S.name,color:S.color,score:S.score,max:S.max,code:code,parts:pr.join(' · '),strong:sg1.join('; '),mid:md.join('; '),weak:wk.join('; ')});}catch(e){}store.set(A.key,{name:S.name,score:S.score,code});
   const pct=S.score/S.max;const msg=pct>=.9?`Outstanding, ${S.name}! You're a ${A.title} superstar! 🌟`:pct>=.75?`Great job, ${S.name}! You really know your stuff! 🎉`:pct>=.5?`Nice effort, ${S.name}! You finished every step! 💪`:`You did it, ${S.name}! Every step finished. Keep practicing! 👏`;
   main.innerHTML=`<div class="card hero"><h1>🏁 Activity Complete!</h1><p style="font-size:24px;font-weight:900">${msg}</p>
    <p style="font-size:22px">Your score: <b>${S.score} / ${S.max}</b></p>
