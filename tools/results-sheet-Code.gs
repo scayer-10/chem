@@ -17,13 +17,17 @@ const ANS_TAB = 'All Answers';
 const WRONG_TAB = 'Wrong Picks';
 const REPORT_TAB = 'Struggle Report';
 const STUDENT_TAB = 'Student View';
+const SELF_TAB = 'Self-Checks';
+const SELFREP_TAB = 'Self-Check Report';
 const HEADERS = ['Timestamp','First name','Class color','Activity','Score','Max','Percent',
                  'Part scores','Completion Code','Strong','Getting there','Needs work',
                  '1st-try points','2nd-try points','2nd-try pts on 2-choice Qs','1st-try % (1st-try pts ÷ max)',
-                 'Missed on 1st try (what they picked)'];
+                 'Missed on 1st try (what they picked)','Avg self-rating (1-4)','Self-check flags'];
 const ANS_HEADERS = ['Timestamp','First name','Class color','Activity','Stage','Step','Question',
                      'Correct answer','Wrong answers tried','Tries','Points','Right 1st try (1/0)','2-choice?','Completion Code'];
 const WRONG_HEADERS = ['Timestamp','First name','Class color','Activity','Stage','Question','Wrong answer'];
+const SELF_HEADERS = ['Timestamp','First name','Class color','Activity','Stage','Self-rating (1-4)','How they felt',
+                      'Hardest part (if 1-2)','Stage 1st-try %','Flag','Big idea (own words)','Completion Code'];
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
@@ -57,10 +61,33 @@ function doPost(e) {
         .join('\n').slice(0, 2000);
     }
 
+    // Self-checks: compare each stage rating with that stage's first-try %.
+    const meta = Array.isArray(d.meta) ? d.meta.slice(0, 12) : [];
+    const sRows = [], flags = [];
+    if (meta.length) {
+      const byStage = {};
+      answers.forEach(a => { if (a[6] === '' || a[6] == null) return; const k = String(a[0]); byStage[k] = byStage[k] || [0, 0]; byStage[k][1]++; if (Number(a[6]) === 2) byStage[k][0]++; });
+      meta.forEach(m => {
+        const st = String(m[0] || ''), r = Number(m[1]) || 0, b = byStage[st], pct = b && b[1] ? b[0] / b[1] : '';
+        let flag = '';
+        if (pct !== '' && r >= 3 && pct < 0.6) flag = '⚠️ Felt sure, missed a lot';
+        else if (pct !== '' && r <= 2 && pct >= 0.85) flag = '💛 Unsure but did well';
+        const t = String(m[4] || '').trim();
+        if (m[5] === 'last') {
+          const words = t.split(/\s+/).filter(Boolean).length;
+          if (words < 5 || /\b(idk|dunno|nothing|no idea|i don'?t know|whatever)\b/i.test(t) || /(.)\1{4,}/.test(t) || !/[aeiou]/i.test(t))
+            flag = (flag ? flag + ' · ' : '') + '✍️ Check their big idea';
+        }
+        if (flag) flags.push(st + ': ' + flag);
+        sRows.push([now, name, color, activity, clean_(st, 80), r, clean_(m[2], 40), clean_(m[3], 80), pct, flag, clean_(t, 300), code]);
+      });
+    }
+    const avgRating = sRows.length ? sRows.reduce((x, r) => x + r[5], 0) / sRows.length : '';
+
     const row = [now, name, color, activity,
                  Number(d.score) || 0, Number(d.max) || 0, null,
                  clean_(d.parts, 800), code, clean_(d.strong, 800), clean_(d.mid, 800), clean_(d.weak, 800),
-                 firstPts, secondPts, binSecond, null, clean_(missed, 2000)];
+                 firstPts, secondPts, binSecond, null, clean_(missed, 2000), avgRating, clean_(flags.join('\n'), 800)];
     [main, tab_(ss, tabName_(activity), HEADERS)].forEach(sh => {
       sh.appendRow(row);
       const r = sh.getLastRow();
@@ -81,6 +108,7 @@ function doPost(e) {
       });
       ans.getRange(ans.getLastRow() + 1, 1, aRows.length, ANS_HEADERS.length).setValues(aRows);
       if (wRows.length) wrong.getRange(wrong.getLastRow() + 1, 1, wRows.length, WRONG_HEADERS.length).setValues(wRows);
+      if (sRows.length) { setupSelfReport_(ss); const sc = tab_(ss, SELF_TAB, SELF_HEADERS); sc.getRange(sc.getLastRow() + 1, 1, sRows.length, SELF_HEADERS.length).setValues(sRows); }
       setupViews_(ss);
     }
     return out_('ok');
@@ -109,6 +137,8 @@ function tab_(ss, name, headers) {
         sh.getRange('P2:P').setNumberFormat('0%');
         sh.getRange('Q2:Q').setWrap(true).setVerticalAlignment('top');
         sh.setColumnWidth(17, 360);
+        sh.getRange('R2:R').setNumberFormat('0.0');
+        sh.getRange('S2:S').setWrap(true);
       }
     }
     return sh;
@@ -120,8 +150,13 @@ function tab_(ss, name, headers) {
   if (headers === HEADERS) {
     sh.getRange('G2:G').setNumberFormat('0%');
     sh.getRange('P2:P').setNumberFormat('0%');
-    sh.getRange('H2:Q').setWrap(true).setVerticalAlignment('top');
+    sh.getRange('H2:S').setWrap(true).setVerticalAlignment('top');
+    sh.getRange('R2:R').setNumberFormat('0.0');
     sh.setColumnWidth(17, 360);
+  } else if (headers === SELF_HEADERS) {
+    sh.getRange('I2:I').setNumberFormat('0%');
+    sh.getRange('H2:K').setWrap(true).setVerticalAlignment('top');
+    sh.setColumnWidth(11, 320);
   } else {
     sh.getRange('E2:I').setWrap(true).setVerticalAlignment('top');
     sh.setColumnWidth(7, 320);
@@ -193,12 +228,41 @@ function setupViews_(ss) {
   }
 }
 
+function setupSelfReport_(ss) {
+  tab_(ss, SELF_TAB, SELF_HEADERS);
+  if (ss.getSheetByName(SELFREP_TAB)) return;
+  const C = "'" + SELF_TAB + "'";
+  const colors = SpreadsheetApp.newDataValidation().requireValueInList(['All','Red','Orange','Green','Blue','Purple'], true).build();
+  const r = ss.insertSheet(SELFREP_TAB);
+  r.getRange('A1').setValue('🧠 Self-Check Report: how sure students felt vs how they actually did (not scored)').setFontWeight('bold').setFontSize(14);
+  r.getRange('A2:A3').setValues([['Activity ▶'], ['Class color ▶']]).setFontWeight('bold');
+  r.getRange('B2').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInRange(r.getRange('Z2:Z'), true).build());
+  r.getRange('B3').setValue('All').setDataValidation(colors);
+  r.getRange('B2:B3').setBackground('#fff3b0');
+  r.getRange('Z1').setValue('activities');
+  r.getRange('Z2').setFormula('=SORT(UNIQUE(FILTER(' + C + '!D2:D,' + C + '!D2:D<>"")))');
+  r.hideColumns(26);
+  const where = '"D="""&$B$2&""""&IF(OR($B$3="",$B$3="All"),""," and C=\'"&$B$3&"\'")';
+  const q = (cell, title, sel) => {
+    r.getRange(cell).offset(-1, 0).setValue(title).setFontWeight('bold');
+    r.getRange(cell).setFormula('=IF($B$2="","Pick an activity in B2.",IFERROR(QUERY(' + C + '!A2:L,"' + sel[0] + ' where "&' + where + '&"' + sel[1] + '",0),"Nothing yet."))');
+  };
+  q('A6', 'By stage: 1 = lost, 4 = could teach it', ['select E,avg(F),avg(I),count(F)', ' group by E label E \'Stage\', avg(F) \'Avg self-rating\', avg(I) \'Avg 1st-try %\', count(F) \'Students\'']);
+  q('F6', 'Hardest parts students picked', ['select E,H,count(H)', ' and H<>\'\' group by E,H order by count(H) desc label E \'Stage\', H \'Hardest part\', count(H) \'Picked by\'']);
+  q('J6', 'Kids to check (unusual responses)', ['select B,C,E,G,I,J', ' and J<>\'\' order by B label B \'Student\', C \'Color\', E \'Stage\', G \'Said\', I \'1st-try %\', J \'Flag\'']);
+  q('Q6', 'Big ideas in their own words', ['select B,C,K', ' and K<>\'\' order by B label B \'Student\', C \'Color\', K \'Big idea\'']);
+  r.getRange('B7:B').setNumberFormat('0.0'); r.getRange('C7:C').setNumberFormat('0%'); r.getRange('N7:N').setNumberFormat('0%');
+  r.setColumnWidth(1, 160); r.setColumnWidth(7, 220); r.setColumnWidth(15, 220); r.setColumnWidth(19, 420);
+  r.getRange('S7:S').setWrap(true); r.getRange('G7:G').setWrap(true);
+  r.setFrozenRows(6);
+}
+
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('📊 Chem Results')
     .addItem('Set up Struggle Report + Student View', 'setupViews')
     .addToUi();
 }
-function setupViews() { setupViews_(SpreadsheetApp.getActive()); }
+function setupViews() { setupViews_(SpreadsheetApp.getActive()); setupSelfReport_(SpreadsheetApp.getActive()); }
 
 /** Optional: run once from the editor to add a test submission (delete its rows afterward). */
 function testRow() {
@@ -211,5 +275,6 @@ function testRow() {
       ['Stage A', 'Quick check', 'Which particle never changes?', 'Protons', '', 1, 2, ''],
       ['Stage B', 'Review 1', 'Chlorine gains 1 electron. Charge?', '-1', '+17 / +1', 3, 0, ''],
       ['Stage B', 'Review 2', 'Mg lost 2 electrons. Symbol?', 'Mg+2', 'Mg-2', 2, 1, '']
-    ] }) } });
+    ],
+    meta: [['Stage A', 4, 'I could teach it', '', '', ''], ['Stage B', 1, "I'm lost", 'Review 1', 'idk', 'last']] }) } });
 }
