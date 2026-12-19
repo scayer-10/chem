@@ -184,7 +184,7 @@ button.ok:disabled,input.right:disabled,select.right:disabled{opacity:1}
 .stop.ok .box{border-color:var(--green)}.stop.ok h2{color:var(--green)}
 .stop.ok .bigcheck{border-color:var(--green);background:var(--greenL)}
 </style><script>/* results-sender v1: posts finished results to the teacher's Google Sheet */
-window.RESULTS_URL="https://script.google.com/macros/s/AKfycbyvyOTgWfO91uQ8r-bourjI2yM43f0k4dr7nqTDfHRY4UsWgYm0-nm44l6TVJQNbOg2NA/exec";window.RESULTS_ACTIVITY="2-1 Part 3 CP";
+window.RESULTS_URL="https://script.google.com/macros/s/AKfycbxpndy7V8zXA-V63ZORzg8LwkQrPnxbodlUhlh8PiiqSDSQV-sVC1Vw0RTPbMUuTDUcCg/exec";window.RESULTS_ACTIVITY="2-1 Part 3 CP";
 window.SendResults=function(d){var U=window.RESULTS_URL;if(!U||U.indexOf('https://')!==0||location.hash==='#test')return;
  var k='sent:'+d.activity+':'+d.code;try{if(localStorage.getItem(k))return;}catch(e){}
  var note=function(t){var n=document.createElement('div');n.textContent=t;n.style.cssText='position:fixed;left:16px;bottom:16px;z-index:99999;background:#14213d;color:#fff;font:700 16px system-ui,sans-serif;padding:10px 16px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.3)';document.body.appendChild(n);setTimeout(function(){n.remove();},6000);};
@@ -416,6 +416,38 @@ function mkQ(prefix){let n=0;return function(label){const id=prefix+':'+(label!=
     if(ok){locked=true;const one=QMODE==='keep'||(QMODE==='bin0'&&inf.n!==2);const p=prev!=null?prev:(tries===1?2:(tries===2&&one)?1:0);if(prev==null)addScore(p);P.qs[id]=[tries,p];g.p=p;saveP();return p===0?'0':p;}
     P.qs[id]=[tries,prev];saveP();return false;},
   get locked(){return locked;},get tries(){return tries;}};};}
+/* selfcheck-v1: unscored, required self-rating at the end of each stage (sent to the teacher's sheet) */
+const SC_LV=[[1,'😕','I\'m lost'],[2,'🤔','Kinda. I need more help'],[3,'🙂','I\'ve got it'],[4,'🤩','I could teach it']];
+function scStyle(){if(document.getElementById('scsty'))return;const s=document.createElement('style');s.id='scsty';s.textContent=`
+.selfck{background:linear-gradient(135deg,#fff7d6,#e8f4ff);border-color:#7b2ff7}
+.selfck .tag{background:#ead9ff!important;color:#5b21b6!important}
+.scr{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.scr button{flex:1 1 150px;min-height:78px;font-size:17px;font-weight:800;border:3px solid #14213d;border-radius:14px;background:#fff;cursor:pointer;line-height:1.2}
+.scr button .e{display:block;font-size:30px}
+.scr button.on{background:#7b2ff7;color:#fff;transform:translateY(-2px);box-shadow:0 4px 0 #14213d}
+.scp{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+.scp button{border:2px solid #14213d;border-radius:999px;background:#fff;padding:6px 14px;font-weight:700;cursor:pointer}
+.scp button.on{background:#ffd23f}
+.selfck textarea{width:100%;min-height:64px;font:inherit;font-size:18px;border:3px solid #14213d;border-radius:12px;padding:8px}
+.selfck .scq{font-size:19px;font-weight:800;margin-top:10px}`;document.head.appendChild(s);}
+function selfCheck(si,el,cont){scStyle();const sg=A.stages[si],last=si+1>=A.stages.length;
+  const parts=[];sg.steps.forEach(st=>{if(!countQ(st)&&st.t!=='explore'&&st.t!=='game')return;const t=qtxt(st.title||st.name||({cloze:'Summarize it',sort:'Sort it',mc:st.q}[st.t])||'');if(t&&!parts.includes(t)&&parts.length<8)parts.push(t.slice(0,60));});
+  const c=h('div',{class:'card selfck'},`<span class="tag">🧠 CHECK YOURSELF · not scored</span><h3>${last?'How ready do you feel for a quiz on today\'s ideas?':`How well do you understand <u>${sg.name}</u>?`}</h3><p>Be honest. This is <b>not</b> part of your score. It helps your teacher know what to reteach.</p>`);
+  el.appendChild(c);const rr=h('div',{class:'scr'});c.appendChild(rr);
+  const pw=h('div',{style:'display:none'},`<div class="scq">Which part was hardest? (pick one)</div>`),pp=h('div',{class:'scp'});pw.appendChild(pp);c.appendChild(pw);
+  let tw=null,ta=null;if(last){tw=h('div',{},`<div class="scq">✍️ In your own words: what is the BIG idea you learned today? (one sentence)</div>`);ta=h('textarea',{maxlength:'300',placeholder:'Today I learned that…'});tw.appendChild(ta);c.appendChild(tw);}
+  const fb=h('div',{class:'fb'}),b=h('button',{class:'pri',disabled:'disabled'},'Done ✓');c.appendChild(h('div',{style:'margin-top:10px'})).appendChild(b);c.appendChild(fb);
+  let r=0,part='';
+  const ok=()=>{const words=ta?ta.value.trim().split(/\s+/).filter(Boolean).length:9;b.disabled=!(r&&(r>2||part)&&words>=4);
+    fb.className='fb';fb.textContent=!r?'':r<=2&&!part?'Pick the part that was hardest.':words<4?'Write at least one full sentence about the big idea.':'';};
+  SC_LV.forEach(([v,e,t])=>{const x=h('button',{},`<span class="e">${e}</span>${t}`);x.onclick=()=>{r=v;rr.querySelectorAll('button').forEach(y=>y.classList.toggle('on',y===x));pw.style.display=v<=2&&parts.length?'':'none';if(v>2)part='';ok();};rr.appendChild(x);});
+  parts.concat(['Something else']).forEach(t=>{const x=h('button',{},t);x.onclick=()=>{part=t;pp.querySelectorAll('button').forEach(y=>y.classList.toggle('on',y===x));ok();};pp.appendChild(x);});
+  if(!parts.length)part='-';if(ta)ta.addEventListener('input',ok);
+  const save=m=>{P.meta=P.meta||{};P.meta[si]=m;saveP();c.innerHTML=`<span class="tag">🧠 CHECK YOURSELF · done</span> <b>Thanks, ${S.name}!</b> ${(SC_LV[m.r-1]||[])[1]||''}`;cont();};
+  b.onclick=()=>{if(b.disabled)return;save({r,p:part==='-'?'':part,t:ta?ta.value.trim().slice(0,300):''});};
+  if(TEST){const tb=h('button',{'data-testdone':'1',style:'opacity:.35;font-size:12px'},'🧪 test: skip self-check');tb.onclick=()=>save({r:3,p:'',t:last?'test reflection about the big idea':''});c.appendChild(tb);}
+}
+function qMeta(){const M=P.meta||{};return A.stages.map((sg,i)=>M[i]?[sg.name,M[i].r,(SC_LV[M[i].r-1]||[])[2]||'',M[i].p||'',M[i].t||'',i+1>=A.stages.length?'last':'']:null).filter(Boolean);}
 function qRows(){const L=P.log||{},key=id=>id.split(':').slice(0,2).map(Number);
   return Object.keys(P.qs).map((id,i)=>({id,i})).sort((a,b)=>{const x=key(a.id),y=key(b.id);return (x[0]-y[0])||(x[1]-y[1])||(a.i-b.i);}).slice(0,150)
    .map(({id})=>{const r=P.qs[id],g=L[id]||{},st=(A.stages[+id.split(':')[0]]||{}).name||'';
@@ -500,7 +532,7 @@ function runStep(si,k){
   const sk=si+':'+k,was=P.done.includes(sk);
   const done=()=>{progress(sk);
     if(k+1<sg.steps.length){if(!was){const cue=h('div',{class:'cue'},'⬇ Scroll down for the next step ⬇');el.appendChild(cue);}runStep(si,k+1);}
-    else{S.reached=Math.max(S.reached,si+1);
+    else{if(!(P.meta&&P.meta[si])&&!el.querySelector('.selfck')){selfCheck(si,el,()=>done());return;}S.reached=Math.max(S.reached,si+1);
       const last=si+1>=A.stages.length;
       const b=h('button',{class:'go next'},last?'🏁 Finish & get my Completion Code':`Next: Stage ${si+2} – ${A.stages[si+1].name} ▶`);
       b.onclick=()=>{if(last){b.disabled=true;finish();}else showStage(si+1);};el.appendChild(b);
@@ -661,7 +693,7 @@ function makeCode(name,color,score){
   const s1=letters.slice(0,3),s2=`${dig()}${dig()}${let1()}${let1()}`,s3=(score>99?`${dig()}${score}`:`${dig()}${dig()}${String(score).padStart(2,'0')}`),s4=`${let1()}${dig()}${dig()}${letters[0]}`;
   return `${s1}-${s2}-${s3}-${s4}`;}
 function finish(){clearP();
-  const code=makeCode(S.name,S.color,S.score);try{const sm=A.stages.map(sg=>sg.steps.reduce((a,st)=>a+2*countQ(st),0)),se=sm.map(()=>0);Object.keys(P.qs).forEach(id=>{const i=parseInt(id,10);if(se[i]!=null)se[i]+=(P.qs[id][1]||0);});const pr=[],sg1=[],md=[],wk=[];A.stages.forEach((sg,i)=>{if(!sm[i])return;pr.push(sg.name+' '+se[i]+'/'+sm[i]);const p=se[i]/sm[i];(p>=.85?sg1:p>=.65?md:wk).push(sg.name);});window.SendResults&&window.SendResults({v:2,answers:qRows(),activity:window.RESULTS_ACTIVITY,name:S.name,color:S.color,score:S.score,max:S.max,code:code,parts:pr.join(' · '),strong:sg1.join('; '),mid:md.join('; '),weak:wk.join('; ')});}catch(e){}store.set(A.key,{name:S.name,score:S.score,code});
+  const code=makeCode(S.name,S.color,S.score);try{const sm=A.stages.map(sg=>sg.steps.reduce((a,st)=>a+2*countQ(st),0)),se=sm.map(()=>0);Object.keys(P.qs).forEach(id=>{const i=parseInt(id,10);if(se[i]!=null)se[i]+=(P.qs[id][1]||0);});const pr=[],sg1=[],md=[],wk=[];A.stages.forEach((sg,i)=>{if(!sm[i])return;pr.push(sg.name+' '+se[i]+'/'+sm[i]);const p=se[i]/sm[i];(p>=.85?sg1:p>=.65?md:wk).push(sg.name);});window.SendResults&&window.SendResults({v:2,answers:qRows(),meta:qMeta(),activity:window.RESULTS_ACTIVITY,name:S.name,color:S.color,score:S.score,max:S.max,code:code,parts:pr.join(' · '),strong:sg1.join('; '),mid:md.join('; '),weak:wk.join('; ')});}catch(e){}store.set(A.key,{name:S.name,score:S.score,code});
   const pct=S.score/S.max;const msg=pct>=.9?`Outstanding, ${S.name}! You're a ${A.title} superstar! 🌟`:pct>=.75?`Great job, ${S.name}! You really know your stuff! 🎉`:pct>=.5?`Nice effort, ${S.name}! You finished every step! 💪`:`You did it, ${S.name}! Every step finished. Keep practicing! 👏`;
   main.innerHTML=`<div class="card hero"><h1>🏁 Activity Complete!</h1><p style="font-size:24px;font-weight:900">${msg}</p>
    <p style="font-size:22px">Your score: <b>${S.score} / ${S.max}</b></p>
