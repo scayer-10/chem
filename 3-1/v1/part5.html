@@ -409,30 +409,162 @@ const css=document.createElement('style');css.textContent=`
 .p35 .atom{position:relative;width:200px;height:200px}
 .p35 .spot{border:3px solid #14213d;border-radius:14px;background:#fff;padding:8px 12px;cursor:pointer;text-align:center;font-weight:800;min-width:130px}
 .p35 .spot.on{background:#dcfce7;border-color:#2e9e44}
-.p35 .clicks{font-family:monospace;font-size:20px;color:#b91c1c;min-height:28px;word-break:break-all;max-width:520px;text-align:center}
+.cloze ol.cl4{margin:4px 0 4px 6px;line-height:2.3}
+.p35 .clicks{font-family:monospace;font-size:18px;color:#b91c1c;min-height:28px;max-width:620px;text-align:center}
+.p35 .cv{overflow-x:auto;margin:8px 0}
+.p35 canvas{display:block;margin:0 auto;background:linear-gradient(#f8fbff,#eef4ff);border:3px solid #14213d;border-radius:16px;max-width:none}
+.p35 .emst{display:flex;max-width:780px;margin:6px auto 0;border:3px solid #14213d;border-radius:10px;overflow:hidden}
+.p35 .emst div{flex:1;text-align:center;color:#fff;font-weight:900;font-size:13px;padding:6px 0;text-shadow:0 1px 2px #0008;opacity:.55}
+.p35 .emst div.on{opacity:1;outline:4px solid #14213d;outline-offset:-4px}
+.p35 .emlab{display:flex;justify-content:space-between;max-width:780px;margin:2px auto;font-size:15px;font-weight:700}
+.p35 .arena{position:relative;width:786px;height:296px;margin:0 auto}
+.p35 .arena canvas{position:absolute;left:0;top:0;background:transparent;border-radius:16px}
+.p35 .arena{background:linear-gradient(#e8f1ff,#fff);border-radius:16px}
+.p35 .arena .dg{position:absolute;left:8px;top:50px}
+.p35 .arena .au{position:absolute;right:20px;top:60px}
+.p35 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;font-size:15px;margin:4px 0}
+.p35 .gcount{font-size:44px;font-weight:900;color:#b91c1c;text-align:center;line-height:1}
+.p35 .gcount small{display:block;font-size:15px;color:#14213d}
+.p35 .clicks .ck{display:inline-block;white-space:nowrap;background:#fee2e2;border-radius:8px;padding:0 6px;margin:2px;animation:ck35 .25s}
+@keyframes ck35{from{transform:scale(1.6);opacity:.2}to{transform:none;opacity:1}}
+.p35 .plan .done{background:#dcfce7;border:2px solid #2e9e44;border-radius:12px;padding:8px 12px;font-weight:800;text-align:center}
+.p35 .trays{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.p35 .grp{border:3px dashed #94a3b8;border-radius:16px;padding:8px}
+.p35 .gh{text-align:center;font-weight:900;margin-bottom:6px}
+.p35 .tray{width:104px;border:3px solid #14213d;border-radius:14px;background:#fff;padding:6px;text-align:center;position:relative}
+.p35 .tray.irr{background:#f3e8ff}
+.p35 .tray.zapg{animation:zg35 .3s 5;background:#ede9fe}
+@keyframes zg35{50%{box-shadow:0 0 18px 6px #7c3aed}}
+.p35 .berries{font-size:24px;line-height:1.1;position:relative;transition:filter .3s}
+.p35 .berries.mold1::after,.p35 .berries.mold2::after,.p35 .berries.mold3::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 25% 30%,#9ca3afcc 0 7px,transparent 9px),radial-gradient(circle at 70% 65%,#a3b18acc 0 6px,transparent 8px)}
+.p35 .berries.mold2::after{background:radial-gradient(circle at 25% 30%,#9ca3afdd 0 10px,transparent 12px),radial-gradient(circle at 70% 65%,#a3b18add 0 9px,transparent 11px),radial-gradient(circle at 60% 20%,#d1d5dbdd 0 7px,transparent 9px)}
+.p35 .berries.mold3::after{background:radial-gradient(circle at 25% 30%,#9ca3afee 0 13px,transparent 15px),radial-gradient(circle at 70% 65%,#a3b18aee 0 12px,transparent 14px),radial-gradient(circle at 60% 20%,#d1d5dbee 0 10px,transparent 12px),radial-gradient(circle at 20% 80%,#cbd5e1ee 0 9px,transparent 11px)}
+.p35 .tl{font-weight:900}
+.p35 .dish{width:64px;height:64px;border-radius:50%;border:3px solid #64748b;background:#fefce8;margin:4px auto;position:relative;overflow:hidden}
+.p35 .dish i{position:absolute;width:5px;height:5px;margin:-2px;border-radius:50%;background:#a16207}
+.p35 .swab{font-size:14px;padding:4px 8px}
+.p35 .dt{margin:10px auto;border-collapse:collapse;font-size:17px}
+.p35 .dt td,.p35 .dt th{border:2px solid #14213d;padding:5px 12px;text-align:center}
+.p35 .dt th{background:#e0e7ff}
+
 .p35 .meter{height:22px;border:3px solid #14213d;border-radius:12px;background:#fff;overflow:hidden;width:320px}
 .p35 .meter i{display:block;height:100%;background:linear-gradient(90deg,#22c55e,#facc15,#ef4444);transition:width .6s}
 `;document.head.appendChild(css);
 
-/* ---------- Explore 1: knock an electron off ---------- */
+/* ---------- shared canvas helpers ---------- */
+const TAU=Math.PI*2;
+function ball(x,y,r,fill,stroke,label){const g=X=>X;return {x,y,r,fill,stroke,label};}
+function drawBall(c,x,y,r,col,dark,lab){const g=c.createRadialGradient(x-r*.35,y-r*.35,r*.15,x,y,r);g.addColorStop(0,'#fff');g.addColorStop(.25,col);g.addColorStop(1,dark);c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,TAU);c.fill();c.lineWidth=1.2;c.strokeStyle=dark;c.stroke();
+ if(lab&&r>=6){c.fillStyle=col==='#f6c343'?'#5a4300':'#fff';c.font=`900 ${Math.round(r*1.15)}px Nunito,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(lab,x,y+.5);}}
+const PCOL=['#e53935','#8d0b0b'],NCOL=['#f6c343','#a87b00'],ECOL=['#3b82f6','#1e3a8a'];
+function drawAlpha(c,x,y,r){[[-1,-1,1],[1,1,1],[1,-1,0],[-1,1,0]].forEach(([dx,dy,p])=>{const k=r*.62;const C=p?PCOL:NCOL;drawBall(c,x+dx*k,y+dy*k,r,C[0],C[1],p?'+':'');});}
+function drawE(c,x,y,r){drawBall(c,x,y,r,ECOL[0],ECOL[1],r>=6?'−':'');}
+function animLoop(fn){let t0=null,id;const step=ts=>{if(t0===null)t0=ts;const go=fn((ts-t0)/1000);if(go!==false)id=requestAnimationFrame(step);};id=requestAnimationFrame(step);return ()=>cancelAnimationFrame(id);}
+
+/* ---------- Explore 1: waves and particles hit an atom ---------- */
+const EM=[['Radio',`#94a3b8`],['Microwave','#f59e0b'],['Infrared','#ef4444'],['Visible','rainbow'],['UV','#a855f7'],['X-ray','#6366f1'],['Gamma','#7c3aed']];
 function ionLab(w,api){
- const RAYS=[['radio','📻 Radio waves',0],['micro','🍿 Microwaves',0],['light','💡 Visible light',0],['alpha','α Alpha particle',1],['gamma','γ Gamma ray',1]];
- w.innerHTML=`<div class="p35"><p style="font-size:18px">Princess Aurora wants to know which kinds of radiation are dangerous. Fire each kind at this <b>neutral atom</b> and watch its electrons.</p>
- <ol><li>Click <b>each</b> of the 5 buttons.</li><li>Watch: does an electron get <b>knocked off</b>?</li></ol>
- ${chipsHTML(RAYS.map(r=>[r[0],r[1].replace(/^\S+ /,'')]))}
- <div class="lab"><div class="shot" id="ioS">👉</div><div id="ioA">${pkt(3,4,3)}</div><div style="font-weight:900;font-size:20px;min-width:180px;text-align:center" id="ioL">Neutral atom<br>3 p⁺, 3 e⁻</div></div>
- <div class="btns">${RAYS.map(r=>`<button data-r="${r[0]}">${r[1]}</button>`).join('')}</div>
+ const RAYS=[
+  {k:'radio',lab:'📻 Radio waves',kind:'wave',lam:300,amp:46,col:'#64748b',band:0,ion:0},
+  {k:'micro',lab:'🍿 Microwaves',kind:'wave',lam:120,amp:42,col:'#f59e0b',band:1,ion:0},
+  {k:'light',lab:'💡 Visible light',kind:'wave',lam:40,amp:34,col:'#22c55e',band:3,ion:0},
+  {k:'gamma',lab:'γ Gamma rays',kind:'wave',lam:9,amp:24,col:'#7c3aed',band:6,ion:1},
+  {k:'alpha',lab:'α Alpha particle',kind:'alpha',ion:1},
+  {k:'beta',lab:'β Beta particle',kind:'beta',ion:1}];
+ w.innerHTML=`<div class="p35"><p style="font-size:18px">Princess Aurora wants to know which kinds of radiation are dangerous. Fire each kind at this <b>neutral Lithium atom</b> (3 p⁺, 3 e⁻) and watch its <b>electrons</b>.</p>
+ <ol><li>Click <b>each</b> of the 6 buttons. Watch the wave or particle pass through the atom.</li><li>Watch the electrons: do they <b>stay</b> in the cloud, or get <b>knocked out</b>?</li></ol>
+ ${chipsHTML(RAYS.map(r=>[r.k,r.lab.replace(/^\S+ /,'')]))}
+ <div class="btns" id="ioB"><span style="font-weight:900;align-self:center">Waves:</span>${RAYS.filter(r=>r.kind==='wave').map(r=>`<button data-r="${r.k}">${r.lab}</button>`).join('')}<span style="font-weight:900;align-self:center;margin-left:10px">Particles:</span>${RAYS.filter(r=>r.kind!=='wave').map(r=>`<button data-r="${r.k}">${r.lab}</button>`).join('')}</div>
+ <div class="cv"><canvas id="ioC" width="780" height="300"></canvas></div>
+ <div class="emst" id="ioE">${EM.map((b,i)=>`<div data-b="${i}" style="background:${b[1]==='rainbow'?'linear-gradient(90deg,#ef4444,#f59e0b,#facc15,#22c55e,#3b82f6,#7c3aed)':b[1]}">${b[0]}</div>`).join('')}</div>
+ <div class="emlab"><span>⟵ longer wavelength, LESS energy</span><span>shorter wavelength, MORE energy ⟶</span></div>
+ <div class="emlab"><b style="color:#15803d">😌 NON-IONIZING</b><b style="color:#b91c1c">IONIZING 💥</b></div>
  <div class="fb" id="ioF">👆 Fire each kind of radiation.</div></div>`;
- const $=id=>w.querySelector('#'+id),F=$('ioF');const seen=new Set();
- w.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const r=RAYS.find(x=>x[0]===b.dataset.r);seen.add(r[0]);chipOn(w,r[0]);
-  $('ioS').innerHTML=`<span class="zap" style="display:inline-block">${r[1].split(' ')[0]} ➜</span>`;
-  if(r[2]){$('ioA').innerHTML=pkt(3,4,2);$('ioL').innerHTML='<span style="color:#b91c1c">An electron was KNOCKED OFF!<br>Now it is an ION (+1)</span>';F.className='fb r';F.innerHTML=`💥 <b>${r[1]}</b> has enough energy to <b>ionize</b> the atom. That is <b>IONIZING</b> radiation.`;}
-  else{$('ioA').innerHTML=pkt(3,4,3);$('ioL').innerHTML='<span style="color:#15803d">Nothing knocked off.<br>Still neutral.</span>';F.className='fb';F.innerHTML=`😌 <b>${r[1]}</b> does NOT have enough energy to knock electrons off. That is <b>NON-IONIZING</b> radiation.`;}
-  if(seen.size===RAYS.length){F.className='fb g';F.innerHTML+=' 🎉 You tested all 5! Scroll down.';api.done();}});
+ const $=id=>w.querySelector('#'+id),F=$('ioF'),cv=$('ioC'),c=cv.getContext('2d');const W=cv.width,H=cv.height,AX=390,AY=150;const seen=new Set();
+ let ray=null,t0=0,stop=null,state={eject:false,ex:0,ey:0,jig:0,ion:false,trail:[]};
+ const EL=[[44,0],[44,Math.PI],[86,.6]];
+ function frame(t){c.clearRect(0,0,W,H);
+  // electron cloud
+  const g=c.createRadialGradient(AX,AY,20,AX,AY,112);g.addColorStop(0,'rgba(96,165,250,.35)');g.addColorStop(.8,'rgba(147,197,253,.18)');g.addColorStop(1,'rgba(147,197,253,0)');c.fillStyle=g;c.beginPath();c.arc(AX,AY,112,0,TAU);c.fill();
+  c.setLineDash([5,6]);c.strokeStyle='rgba(30,64,175,.35)';c.lineWidth=1.5;[44,86].forEach(r=>{c.beginPath();c.arc(AX,AY,r,0,TAU);c.stroke();});c.setLineDash([]);
+  c.fillStyle='#1e3a8a';c.font='800 15px Nunito,sans-serif';c.textAlign='center';c.fillText('electron cloud',AX,AY-118);
+  // wave or particle (behind nucleus)
+  if(ray)drawRay(t);
+  // nucleus 3p 4n tight
+  [[-7,-8,0],[7,-8,1],[-12,4,1],[0,4,0],[12,4,1],[-6,15,0],[6,15,1]].forEach(([dx,dy,n])=>{const C=n?NCOL:PCOL;drawBall(c,AX+dx,AY+dy,8,C[0],C[1],n?'':'+');});
+  // electrons
+  EL.forEach((e,i)=>{if(i===2&&state.eject)return;const sp=i<2?1.3:.8,a=e[1]+t*sp,j=state.jig*Math.sin(t*40+i)*4;drawE(c,AX+Math.cos(a)*(e[0]+j),AY+Math.sin(a)*(e[0]+j),7);});
+  if(state.eject){state.trail.forEach((p,i)=>{c.fillStyle=`rgba(59,130,246,${i/state.trail.length*.5})`;c.beginPath();c.arc(p[0],p[1],4,0,TAU);c.fill();});if(state.ex<W+20)drawE(c,state.ex,state.ey,7);}
+  // label
+  c.textAlign='left';c.font='900 18px Nunito,sans-serif';
+  if(state.ion){c.fillStyle='#b91c1c';c.fillText('ION!  3 p⁺, 2 e⁻',AX+128,AY+70);c.fillText('charge = +1',AX+128,AY+94);c.fillStyle='#fff';c.strokeStyle='#b91c1c';c.lineWidth=3;c.beginPath();c.arc(AX+96,AY-90,20,0,TAU);c.fill();c.stroke();c.fillStyle='#b91c1c';c.textAlign='center';c.fillText('+1',AX+96,AY-84);}
+  else{c.fillStyle='#15803d';c.fillText('Neutral atom: 3 p⁺, 3 e⁻',AX+128,AY+82);}
+ }
+ function waveY(x,t,r){return AY+r.amp*Math.sin(TAU*(x-t*520)/r.lam);}
+ function drawRay(t){const r=ray,dt=t-t0;
+  if(r.kind==='wave'){const front=dt*520,back=Math.max(0,front-W*1.6);if(back>W){return;}
+   c.lineWidth=r.k==='gamma'?2.5:4;c.strokeStyle=r.col;c.globalAlpha=.9;c.beginPath();let first=true;for(let x=Math.max(0,back);x<=Math.min(W,front);x+=r.k==='gamma'?1:3){const y=waveY(x,dt,r);first?c.moveTo(x,y):c.lineTo(x,y);first=false;}c.stroke();c.globalAlpha=1;
+   if(front<W+40){c.fillStyle=r.col;c.font='900 16px Nunito,sans-serif';c.textAlign='left';c.fillText(r.lab.replace(/^\S+ /,''),Math.max(6,Math.min(front-150,W-160)),28);}}
+  else if(r.kind==='alpha'){const x=-30+dt*240,y=AY-30;if(x<W+40){drawAlpha(c,x,y,9);c.fillStyle='#b91c1c';c.font='900 15px Nunito,sans-serif';c.textAlign='center';c.fillText('α (2 p⁺ + 2 n°)',x,y-26);}}
+  else{const x=-20+dt*700,y=AY-70+Math.sin(dt*30)*3;if(x<W+40){c.strokeStyle='rgba(59,130,246,.5)';c.lineWidth=3;c.beginPath();c.moveTo(x-40,y);c.lineTo(x,y);c.stroke();drawE(c,x,y,3.5);c.fillStyle='#1e3a8a';c.font='900 15px Nunito,sans-serif';c.textAlign='center';c.fillText('β (tiny, fast e⁻)',x,y-14);}}
+ }
+ function hitTime(r){return r.kind==='wave'?AX/520:r.kind==='alpha'?(AX+30)/240:(AX+20)/700;}
+ stop=animLoop(t=>{if(ray){const dt=t-t0,th=hitTime(ray);
+   if(dt>th&&!ray.hit){ray.hit=1;if(ray.ion){state.eject=true;const a=EL[2][1]+t*.8;state.ex=AX+Math.cos(a)*86;state.ey=AY+Math.sin(a)*86;state.vy=(AY-30-state.ey)*.8;}else state.jig=1;}
+   if(state.eject&&!ray.ion0){state.ex+=7;state.ey+=state.vy/60;state.vy*=.97;state.trail.push([state.ex,state.ey]);if(state.trail.length>22)state.trail.shift();if(state.ex>AX+150)state.ion=true;if(state.ex>W+30&&!ray.fin){ray.fin=1;finish();}}
+   if(state.jig>0){state.jig=Math.max(0,state.jig-.012);if(state.jig===0&&!ray.fin&&ray.hit){ray.fin=1;finish();}}
+  }frame(t);if(!document.body.contains(cv))return false;});
+ let now=0;animLoop(t=>{now=t;if(!document.body.contains(cv))return false;});
+ function finish(){const r=ray;w.querySelectorAll('#ioB button').forEach(b=>b.disabled=false);
+  if(r.ion){F.className='fb r';F.innerHTML=`💥 <b>${r.lab.replace(/^\S+ /,'')}</b> had enough energy to knock an electron <b>out of the cloud</b>. The atom now has 3 p⁺ but only 2 e⁻, so it has a <b>+1 charge</b>. An atom that loses (or gains) electrons is an <b>ION</b>. That is <b>IONIZING</b> radiation.`;}
+  else{F.className='fb';F.innerHTML=`😌 <b>${r.lab.replace(/^\S+ /,'')}</b> passed through. The electrons only wiggled a little and <b>stayed in the cloud</b>. Still a neutral atom, NOT an ion. That is <b>NON-IONIZING</b> radiation.${r.k==='micro'?' (That wiggling is how microwaves warm food!)':''}`;}
+  if(seen.size===RAYS.length){F.className='fb g';F.innerHTML+=' 🎉 You tested all 6! Scroll down.';api.done();}}
+ w.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const r={...RAYS.find(x=>x.k===b.dataset.r)};seen.add(r.k);chipOn(w,r.k);
+  w.querySelectorAll('#ioB button').forEach(x=>{x.disabled=true;x.classList.toggle('sel',x===b);});
+  w.querySelectorAll('#ioE div').forEach(d=>d.classList.toggle('on',r.kind==='wave'&&+d.dataset.b===r.band));
+  state={eject:false,ex:0,ey:0,jig:0,ion:false,trail:[]};ray=r;t0=now;F.className='fb';F.innerHTML=r.kind==='wave'?`Watch the <b>${r.lab.replace(/^\S+ /,'')}</b> pass through the atom...`:`Alpha and beta are <b>particles</b> (not on the EM spectrum). Watch the ${r.lab.replace(/^\S+ /,'')} fly through the atom...`;});
 }
 
-/* ---------- Explore 2: Princess Aurora's shields ---------- */
-const SH={paper:['📜 Parchment (paper)','#fef3c7',1],al:['🥫 Aluminum sheet','#cbd5e1',2],lead:['🧱 Thick lead wall','#475569',3]};
+/* ---------- Explore: food irradiation test ---------- */
+function foodLab(w,api){
+ const DATA={C:[860,790,910],R:[14,9,21]};
+ const PLAN=[
+  ['What ONE thing will we change on purpose? (the <b>independent variable</b>)',['Whether the strawberries get gamma radiation','The kind of fruit','The fridge temperature','How many days we wait'],'We change only ONE thing: radiation or no radiation. Everything else stays the same.'],
+  ['Which trays are the <b>CONTROL</b> group?',['Trays that get NO radiation','Trays that get radiation','Trays left on the counter','There is no control'],'The control gets NO radiation, so we have something to compare to.'],
+  ['What must stay the <b>SAME</b> for every tray? (<b>controlled variables</b>)',['Same kind of strawberries, same fridge, same number of days','Nothing needs to stay the same','Only the color of the tray','The amount of radiation each tray gets'],'If anything else changed, we would not know what caused the difference.'],
+  ['How many trays should we test in EACH group?',['3 trays each (repeated trials)','1 tray each','0 trays: just guess','1 control tray and 10 irradiated trays'],'Repeated trials make the results more reliable. One weird tray will not fool us.']];
+ w.innerHTML=`<div class="p35"><p style="font-size:18px">Farmers say gamma rays keep strawberries fresh longer. Princess Aurora wants <b>proof</b>. Plan a fair test, run it, and look at the data.</p>
+ <ol><li>Plan the test (answer 4 planning questions).</li><li>Irradiate, store, then swab each tray to count bacteria.</li><li>Compare the results.</li></ol>
+ ${chipsHTML([['plan','Plan the test'],['irr','Irradiate'],['store','Store 10 days'],['swab','Swab all 6 trays'],['cmp','Compare']])}
+ <div id="fdP" class="plan"></div>
+ <div id="fdL" style="display:none">
+  <div class="trays" id="fdT">${['C','R'].map(g=>`<div class="grp"><div class="gh">${g==='C'?'CONTROL: no radiation':'IRRADIATED: gamma rays'}</div><div class="row" style="gap:10px;justify-content:center">${[1,2,3].map(i=>`<div class="tray" data-t="${g}${i}"><div class="berries">${'<span>🍓</span>'.repeat(4)}</div><div class="tl">${g}${i}</div><div class="dish" style="display:none"></div><button class="swab" disabled>🔬 Swab</button></div>`).join('')}</div></div>`).join('')}</div>
+  <div class="btns"><button id="fdI">☢️ Irradiate the R trays</button><button id="fdS" disabled>📅 Store 10 days in the fridge</button></div>
+  <div style="text-align:center;font-weight:900;font-size:20px" id="fdD"></div>
+  <table class="dt" id="fdTab"><tr><th>Group</th><th>Tray 1</th><th>Tray 2</th><th>Tray 3</th><th>Average</th></tr><tr><td><b>Control</b> (no radiation)</td><td id="fC1">?</td><td id="fC2">?</td><td id="fC3">?</td><td id="fCa">?</td></tr><tr><td><b>Irradiated</b> (gamma)</td><td id="fR1">?</td><td id="fR2">?</td><td id="fR3">?</td><td id="fRa">?</td></tr></table>
+  <p style="text-align:center;font-size:15px;margin:2px">Bacteria colonies counted after 10 days. In each dish, 1 dot = 10 colonies.</p>
+ </div>
+ <div class="fb" id="fdF">👆 Answer planning question 1.</div></div>`;
+ const $=id=>w.querySelector('#'+id),F=$('fdF');let qi=0;
+ function plan(){if(qi>=PLAN.length){chipOn(w,'plan');$('fdP').innerHTML=`<div class="done">✅ Plan: change only radiation · control = no radiation · same berries, fridge, days · 3 trays each</div>`;$('fdL').style.display='';F.className='fb';F.innerHTML='Great plan! Now click <b>☢️ Irradiate the R trays</b>.';return;}
+  const q=PLAN[qi];$('fdP').innerHTML=`<div style="font-size:18px;font-weight:800;margin:6px 0">Planning question ${qi+1} of 4: ${q[0]}</div><div class="btns">${shf(q[1].map((o,i)=>[o,i])).map(([o,i])=>`<button data-i="${i}">${o}</button>`).join('')}</div>`;
+  $('fdP').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(+b.dataset.i===0){F.className='fb g';F.innerHTML='✅ '+q[2];qi++;setTimeout(plan,900);}else{b.disabled=true;F.className='fb r';F.innerHTML='Not quite. Think about what makes a FAIR test. Try again.';}});}
+ plan();
+ $('fdI').onclick=()=>{$('fdI').disabled=true;w.querySelectorAll('[data-t^="R"]').forEach(t=>t.classList.add('zapg'));chipOn(w,'irr');
+  setTimeout(()=>{w.querySelectorAll('[data-t^="R"]').forEach(t=>{t.classList.remove('zapg');t.classList.add('irr');});$('fdS').disabled=false;F.className='fb';F.innerHTML='☢️ Gamma rays passed through the R trays. They kill bacteria. (The strawberries do NOT become radioactive.) Now click <b>📅 Store 10 days</b>.';},1600);};
+ $('fdS').onclick=()=>{$('fdS').disabled=true;let d=0;const iv=setInterval(()=>{d++;$('fdD').textContent=`📅 Day ${d}`;
+   w.querySelectorAll('[data-t^="C"] .berries').forEach(b=>{b.style.filter=`saturate(${1-d*.04}) brightness(${1-d*.012})`;if(d>=4)b.classList.add('mold'+Math.min(3,d-3>>1|1));});
+   if(d>=10){clearInterval(iv);chipOn(w,'store');w.querySelectorAll('.swab').forEach(s=>s.disabled=false);F.className='fb';F.innerHTML='Day 10! Some trays look fuzzy. Do not guess: <b>measure</b>. Click <b>🔬 Swab</b> on all 6 trays to count the bacteria.';}},250);};
+ const sw=new Set();
+ w.querySelectorAll('.tray').forEach(t=>{t.querySelector('.swab').onclick=()=>{const id=t.dataset.t,v=DATA[id[0]][+id[1]-1];sw.add(id);const dish=t.querySelector('.dish');dish.style.display='';t.querySelector('.swab').disabled=true;
+  let dots='';for(let i=0;i<Math.round(v/10);i++){const a=Math.random()*TAU,r=Math.sqrt(Math.random())*26;dots+=`<i style="left:${30+Math.cos(a)*r}px;top:${30+Math.sin(a)*r}px"></i>`;}dish.innerHTML=dots;
+  $('f'+id).textContent=v;if(sw.size===6){chipOn(w,'swab');const av=g=>Math.round(DATA[g].reduce((a,b)=>a+b)/3);$('fCa').textContent=av('C');$('fRa').textContent=av('R');$('fCa').style.background='#fee2e2';$('fRa').style.background='#dcfce7';chipOn(w,'cmp');
+   F.className='fb g';F.innerHTML=`🎉 All 6 trays measured! Control average: <b>${av('C')}</b> colonies. Irradiated average: <b>${av('R')}</b> colonies. Use the data table to answer the questions below. Scroll down.`;api.done();}
+  else{F.className='fb';F.innerHTML=`Tray ${id}: <b>${v}</b> colonies. ${6-sw.size} to go.`;}};});
+}
+
+/* ---------- Explore 2: Princess Aurora's shields (particle animation) ---------- */
+const SH={paper:['📜 Parchment (paper)',1,7],al:['🥫 Aluminum sheet',2,18],lead:['🧱 Thick lead wall',3,52]};
 const RD={a:['α','alpha',1,'#e53935'],b:['β','beta',2,'#1e6fe0'],g:['γ','gamma',3,'#7c3aed']};
 function shieldLab(w,api){
  w.innerHTML=`<div class="p35"><p style="font-size:18px">A dragon is breathing radiation at <b>Princess Aurora</b>! She knows her science. Help her find the <b>THINNEST</b> shield that stops each kind.</p>
@@ -440,36 +572,69 @@ function shieldLab(w,api){
  ${chipsHTML([['a','Alpha'],['b','Beta'],['g','Gamma']])}
  <div class="btns" id="shR">${Object.entries(RD).map(([k,r])=>`<button data-k="${k}">${r[0]} ${r[1]}</button>`).join('')}</div>
  <div class="btns" id="shS">${Object.entries(SH).map(([k,s])=>`<button data-s="${k}">${s[0]}</button>`).join('')}</div>
- <div class="lab"><div>${DRAGON(150,{fire:true})}</div><div class="shot" id="shB"></div><div class="shield" id="shW" style="background:#fff;color:#94a3b8">no shield</div><div class="shot" id="shP" style="min-width:60px"></div><div id="shA">${AURORA(110)}</div></div>
+ <div class="cv"><div class="arena" id="shA"><div class="dg" id="shD">${DRAGON(200)}</div><div class="au" id="shU">${AURORA(110)}</div><canvas id="shC" width="780" height="290"></canvas></div></div>
+ <div class="legend"><span>${'<b style="color:#b91c1c">α alpha</b>'}: heavy helium nucleus (2 p⁺ + 2 n°), slow</span><span><b style="color:#1e6fe0">β beta</b>: tiny electron, fast</span><span><b style="color:#7c3aed">γ gamma</b>: pure energy wave, speed of light</span></div>
  <div class="btns"><button class="go" id="shF">🔥 Fire!</button></div>
  <div class="fb" id="shM">👆 Pick a kind of radiation and a shield.</div></div>`;
- const $=id=>w.querySelector('#'+id),M=$('shM');let r=null,s=null;const done=new Set();
+ const $=id=>w.querySelector('#'+id),M=$('shM'),cv=$('shC'),c=cv.getContext('2d'),W=cv.width,H=cv.height,SX=500;let r=null,s=null,busy=false;const done=new Set();
  const sel=(box,attr,val)=>box.querySelectorAll('button').forEach(b=>b.classList.toggle('sel',b.dataset[attr]===val));
- $('shR').querySelectorAll('button').forEach(b=>b.onclick=()=>{r=b.dataset.k;sel($('shR'),'k',r);$('shB').innerHTML='';$('shP').innerHTML='';});
- $('shS').querySelectorAll('button').forEach(b=>b.onclick=()=>{s=b.dataset.s;sel($('shS'),'s',s);const W=$('shW');W.style.background=SH[s][1];W.style.color=s==='lead'?'#fff':'#14213d';W.textContent=SH[s][0].replace(/^\S+ /,'');W.style.width=(s==='paper'?18:s==='al'?30:60)+'px';});
- $('shF').onclick=()=>{if(!r||!s){M.className='fb r';M.innerHTML='Pick a kind of radiation AND a shield first.';return;}
-  const R=RD[r],need=R[2],have=SH[s][2];$('shB').innerHTML=`<span class="zap" style="display:inline-block;color:${R[3]}">${R[0]} ➜</span>`;
-  if(have<need){$('shP').innerHTML=`<span class="zap" style="display:inline-block;color:${R[3]}">${R[0]}➜</span>`;$('shA').innerHTML=AURORA(110,{worried:true});M.className='fb r';M.innerHTML=`😱 The ${R[1]} radiation went right through the ${SH[s][0].replace(/^\S+ /,'').toLowerCase()}! Try a thicker shield.`;return;}
-  $('shP').innerHTML='🛡️';$('shA').innerHTML=AURORA(110);
+ let P=[],hits=0,flash=0;
+ function shield(){if(!s)return;const th=SH[s][2],x=SX,y=40,h=210;
+  if(s==='paper'){c.fillStyle='#fdf6e3';c.fillRect(x,y,th,h);c.strokeStyle='#c9b27c';c.lineWidth=1;c.strokeRect(x,y,th,h);}
+  else if(s==='al'){const g=c.createLinearGradient(x,0,x+th,0);g.addColorStop(0,'#94a3b8');g.addColorStop(.5,'#f1f5f9');g.addColorStop(1,'#94a3b8');c.fillStyle=g;c.fillRect(x,y,th,h);c.strokeStyle='#475569';c.lineWidth=1.5;c.strokeRect(x,y,th,h);}
+  else{const g=c.createLinearGradient(x,0,x+th,0);g.addColorStop(0,'#334155');g.addColorStop(.5,'#64748b');g.addColorStop(1,'#334155');c.fillStyle=g;c.fillRect(x,y,th,h);c.strokeStyle='#0f172a';c.lineWidth=2;c.strokeRect(x,y,th,h);c.fillStyle='#e2e8f0';c.font='900 18px Nunito,sans-serif';c.textAlign='center';c.fillText('Pb',x+th/2,y+h/2);}
+  c.fillStyle='#14213d';c.font='800 14px Nunito,sans-serif';c.textAlign='center';c.fillText(SH[s][0].replace(/^\S+ /,''),x+th/2,y+h+20);}
+ function mouth(){const a=$('shA').getBoundingClientRect(),im=$('shD').querySelector('img,svg').getBoundingClientRect(),k=W/a.width;return [(im.left-a.left+im.width*.82)*k,(im.top-a.top+im.height*.45)*k];}
+ let now=0;
+ animLoop(t=>{const dt=Math.min(.05,t-now);now=t;if(!document.body.contains(cv))return false;c.clearRect(0,0,W,H);shield();
+  P.forEach(p=>{if(p.dead)return;p.age+=dt;if(p.age<0)return;
+   if(p.stopAt!=null&&p.x>=p.stopAt){p.stuck=(p.stuck||0)+dt;if(p.stuck>.6){p.dead=1;return;}c.globalAlpha=1-p.stuck/.6;
+    c.fillStyle='rgba(255,200,0,.7)';c.beginPath();c.arc(p.x,p.y,6+p.stuck*14,0,TAU);c.fill();}
+   else{p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.k==='b')p.vy+=(Math.random()-.5)*420*dt-p.vy*.6*dt;if(p.k==='a')p.vy*=.98;
+    if(p.x>(W-120)&&!p.hitA){p.hitA=1;hits++;flash=1;}
+    if(p.x>W+30)p.dead=1;}
+   if(p.k==='a'){drawAlpha(c,p.x,p.y,7);}
+   else if(p.k==='b'){c.strokeStyle='rgba(59,130,246,.45)';c.lineWidth=2.5;c.beginPath();c.moveTo(p.x-26,p.y-p.vy*.03);c.lineTo(p.x,p.y);c.stroke();drawE(c,p.x,p.y,3.2);}
+   else{c.strokeStyle='#7c3aed';c.lineWidth=2.5;c.beginPath();for(let i=0;i<=40;i++){const xx=p.x-40+i,yy=p.y+6*Math.sin(TAU*(xx-now*900)/9)*Math.sin(Math.PI*i/40);i?c.lineTo(xx,yy):c.moveTo(xx,yy);}c.stroke();}
+   c.globalAlpha=1;});
+  if(flash>0){c.fillStyle=`rgba(239,68,68,${flash*.35})`;c.beginPath();c.arc(W-60,150,70,0,TAU);c.fill();flash=Math.max(0,flash-dt*2);}
+  if(busy&&P.every(p=>p.dead)){busy=false;result();}
+ });
+ $('shR').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(busy)return;r=b.dataset.k;sel($('shR'),'k',r);});
+ $('shS').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(busy)return;s=b.dataset.s;sel($('shS'),'s',s);});
+ $('shF').onclick=()=>{if(busy)return;if(!r||!s){M.className='fb r';M.innerHTML='Pick a kind of radiation AND a shield first.';return;}
+  const [mx,my]=mouth(),need=RD[r][2],have=SH[s][1];P=[];hits=0;$('shU').innerHTML=AURORA(110);
+  for(let i=0;i<14;i++){const p={k:r,x:mx,y:my+(Math.random()-.5)*16,age:-i*(r==='a'?.12:r==='b'?.08:.06),vx:r==='a'?190:r==='b'?560:950,vy:0};
+   p.vy=((150-p.y)+(Math.random()-.5)*120)*(p.vx/(SX-mx));
+   if(have>=need){p.stopAt=r==='a'?SX-7:SX+Math.random()*SH[s][2]*.85;}
+   if(r==='a'&&have<need)p.stopAt=null;P.push(p);}
+  busy=true;M.className='fb';M.innerHTML=`🔥 Firing ${RD[r][1]} radiation...`;};
+ function result(){const R=RD[r],need=R[2],have=SH[s][1];
+  if(have<need){$('shU').innerHTML=AURORA(110,{worried:true});M.className='fb r';M.innerHTML=`😱 The ${R[1]} radiation went right through the ${SH[s][0].replace(/^\S+ /,'').toLowerCase()} and hit Princess Aurora! Try a thicker shield.`;return;}
   if(have>need){M.className='fb';M.innerHTML=`✅ That stopped it, but it is heavier than she needs. Can a <b>thinner</b> shield stop ${R[1]}?`;return;}
   done.add(r);chipOn(w,r);M.className='fb g';
-  M.innerHTML=r==='a'?'🎉 A sheet of <b>paper</b> stops alpha particles. They are heavy and slow and travel only a few centimeters.':r==='b'?'🎉 A thin sheet of <b>aluminum</b> stops beta particles. Paper does not!':'🎉 Gamma needs a few inches of <b>lead</b> (or several feet of concrete). It travels at the speed of light!';
-  if(done.size===3){M.innerHTML+=' Princess Aurora is safe from all three! Scroll down.';api.done();}};
+  M.innerHTML=r==='a'?'🎉 A sheet of <b>paper</b> stops alpha particles. They are big, heavy and slow, and travel only a few centimeters.':r==='b'?'🎉 A thin sheet of <b>aluminum</b> stops beta particles. The tiny, fast electrons zipped right through paper!':'🎉 Gamma needs a few inches of <b>lead</b> (or several feet of concrete). It is pure energy moving at the speed of light!';
+  if(done.size===3){M.innerHTML+=' Princess Aurora is safe from all three! Scroll down.';api.done();}}
 }
 
 /* ---------- Explore 3: Geiger counter around the castle ---------- */
 function geiger(w,api){
  const PL=[['court','🏰 Courtyard',4,'Normal <b>background radiation</b> from soil, rocks, water and air. Everyone is exposed to it.'],['cellar','🏚️ Cellar',16,'Lots of clicks! <b>Radon</b> gas seeps up from the rock. Radon is the <b>largest</b> contributor to background radiation.'],['tower','🗼 Top of the tower',7,'More clicks than the courtyard. Higher up = <b>less atmosphere</b> above her to shield her from <b>cosmic radiation</b>.'],['flight','🐉 Dragon flight, high in the sky',12,'Even more! High altitudes and <b>flights</b> mean much more cosmic radiation. Pilots and flight attendants get extra exposure.']];
- w.innerHTML=`<div class="p35"><p style="font-size:18px">Princess Aurora carries a <b>Geiger counter</b>. It <b>clicks</b> more when more radiation is present.</p>
- <ol><li>Click each place to take a reading.</li><li>Compare the number of clicks.</li></ol>
+ w.innerHTML=`<div class="p35"><p style="font-size:18px">Princess Aurora carries a <b>Geiger counter</b>. It <b>clicks</b> each time radiation passes through it. More clicks = more radiation.</p>
+ <ol><li>Click each place to take a 3-second reading. 🔊 Turn your sound on to hear it!</li><li>Compare the number of clicks.</li></ol>
  ${chipsHTML(PL.map(p=>[p[0],p[1].replace(/^\S+ /,'')]))}
  <div class="btns">${PL.map(p=>`<div class="spot" data-p="${p[0]}">${p[1]}</div>`).join('')}</div>
- <div class="lab" style="flex-direction:column;min-height:150px"><div style="font-size:40px">📟</div><div class="clicks" id="geC">(no reading yet)</div><div class="meter"><i id="geM" style="width:0"></i></div></div>
+ <div class="lab" style="flex-direction:column;min-height:170px"><div class="row" style="align-items:center;gap:16px"><div style="font-size:46px" id="geI">📟</div><div class="gcount"><span id="geN">0</span><small>clicks</small></div></div><div class="clicks" id="geC">(no reading yet)</div><div class="meter"><i id="geM" style="width:0"></i></div></div>
  <div class="fb" id="geF">👆 Click a place.</div></div>`;
- const $=id=>w.querySelector('#'+id),F=$('geF');const seen=new Set();
- w.querySelectorAll('[data-p]').forEach(d=>d.onclick=()=>{const p=PL.find(x=>x[0]===d.dataset.p);seen.add(p[0]);d.classList.add('on');chipOn(w,p[0]);
-  $('geC').textContent='click '.repeat(p[2]).trim();$('geM').style.width=(p[2]/16*100)+'%';F.className='fb';F.innerHTML=`${p[1]}: <b>${p[2]} clicks</b>. ${p[3]}`;
-  if(seen.size===PL.length){F.className='fb g';F.innerHTML+=' 🎉 All four readings done! Scroll down.';api.done();}});
+ const $=id=>w.querySelector('#'+id),F=$('geF');const seen=new Set();let busy=false,AC=null;
+ const tick=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=1800;g.gain.setValueAtTime(.25,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.03);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+.04);}catch(e){}};
+ w.querySelectorAll('[data-p]').forEach(d=>d.onclick=()=>{if(busy)return;busy=true;const p=PL.find(x=>x[0]===d.dataset.p);
+  w.querySelectorAll('[data-p]').forEach(x=>x.style.outline=x===d?'4px solid #6d28d9':'');
+  $('geC').innerHTML='';$('geN').textContent='0';$('geM').style.width='0';F.className='fb';F.innerHTML=`📟 Reading the ${p[1].replace(/^\S+ /,'').toLowerCase()}...`;
+  const times=Array.from({length:p[2]},()=>Math.random()*2800).sort((a,b)=>a-b);let n=0;
+  times.forEach(tm=>setTimeout(()=>{n++;tick();$('geN').textContent=n;$('geC').insertAdjacentHTML('beforeend','<span class="ck">click</span> ');$('geM').style.width=(n/16*100)+'%';$('geI').animate([{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:120});},tm));
+  setTimeout(()=>{busy=false;seen.add(p[0]);d.classList.add('on');chipOn(w,p[0]);F.className='fb';F.innerHTML=`${p[1]}: <b>${p[2]} clicks</b> in 3 seconds. ${p[3]}`;
+   if(seen.size===PL.length){F.className='fb g';F.innerHTML+=' 🎉 All four readings done! Scroll down.';api.done();}},3000);});
 }
 
 const KQ=[
@@ -498,25 +663,35 @@ window.ACT={unit:'3-1',part:5,title:'Exposure to Radiation',ver:'v1',key:'acp31-
 dict:window.BDICT.concat([['exposure','exposición','暴露'],['ionizing','ionizante','电离的'],['ionize','ionizar','使电离'],['penetrate','penetrar','穿透'],['shield','escudo','屏蔽'],['aluminum','aluminio','铝'],['lead','plomo','铅'],['concrete','concreto','混凝土'],['internal','interno','内部的'],['external','externo','外部的'],['dose','dosis','剂量'],['inhale','inhalar','吸入'],['swallow','tragar','吞下'],['inject','inyectar','注射'],['absorb','absorber','吸收'],['mutation','mutación','突变'],['advantageous','ventajoso','有利的'],['irradiation','irradiación','辐照'],['bacteria','bacterias','细菌'],['shelf life','vida útil','保质期'],['Geiger counter','contador Geiger','盖革计数器'],['film badge','dosímetro de película','胶片剂量计'],['background radiation','radiación de fondo','本底辐射'],['cosmic radiation','radiación cósmica','宇宙辐射'],['altitude','altitud','海拔'],['atmosphere','atmósfera','大气层'],['occupation','ocupación','职业'],['princess','princesa','公主']]),
 intro:`<div class="row" style="align-items:center;gap:22px;justify-content:center"><div style="flex:1;min-width:280px;font-size:20px"><p>Welcome back to <b>Dragon Keep</b>! 🏰</p><p>Meet <b>Princess Aurora</b>. She uses science to protect herself and her castle from the dragons' radiation. Help her test shields, read a Geiger counter, and decide when radiation is helpful or harmful. About 20 minutes!</p></div><div class="row" style="gap:10px;align-items:center">${AURORA(130)}${DRAGON(160,{fire:true})}</div></div>`,
 stages:[
-{name:'Ionizing or Not?',goal:'Find out which radiation has enough energy to knock electrons off atoms.',steps:[
- {t:'explore',title:'Knock an electron off',mount:ionLab},
- {t:'cloze',intro:'Summarize what you saw.',text:`<b>Non-ionizing</b> radiation (radio waves, microwaves, visible light) does NOT have enough energy to ionize, or knock [[electrons|protons|neutrons]] off of atoms and create ions. <b>Ionizing</b> radiation (alpha, beta, gamma) [[DOES|does NOT]] have enough energy to ionize atoms. This can cause [[DNA|paper|metal]] damage to cells, which can lead to cell damage and/or [[cancer|stronger bones|better eyesight]].`},
- {t:'sort',title:'Ionizing or Non-ionizing?',scored:6,how:'Click a card, then a bin.',buckets:['💥 IONIZING','😌 NON-IONIZING'],
-  items:[['Gamma rays',0,'Gamma can knock electrons off.'],['Radio waves',1,'Not enough energy.'],['Alpha particles',0,'Alpha can knock electrons off.'],['Visible light',1,'Not enough energy.'],['Beta particles',0,'Beta can knock electrons off.'],['Microwaves',1,'Not enough energy.']]},
- {t:'info',title:'Helpful uses of ionizing radiation',html:`<div class="row" style="gap:20px;align-items:flex-start"><div style="flex:1;min-width:260px;font-size:18px"><p><b style="color:#15803d">🌾 Causing mutations in crops.</b> Seeds are exposed to radiation. It collides with <b>DNA</b> molecules in the seeds and can cause <b>mutations</b>. Some might be <b>advantageous</b> (more resistant to pests, better in harsh conditions). Those plants are <b>selected</b>, bred, and pass the new DNA to their offspring.</p></div><div style="flex:1;min-width:260px;font-size:18px"><p><b style="color:#15803d">🍓 Food irradiation.</b> Gamma energy is used to kill <b>bacteria</b> and other pests, delay ripening, and extend <b>shelf life</b>.</p></div></div>`},
- {t:'cloze',intro:'Fill in the helpful uses.',text:`To improve crops, seeds are exposed to radiation that collides with [[DNA|water|sugar]] molecules and causes mutations. Plants with an [[advantageous|harmful]] trait are selected and bred. In food irradiation, gamma energy kills [[bacteria|vitamins|flavor]] and extends [[shelf life|cooking time|weight]].`}
+{name:'Ionizing or Not?',goal:'Find out which radiation has enough energy to knock electrons out of atoms.',steps:[
+ {t:'explore',title:'Waves and particles vs. an atom',mount:ionLab},
+ {t:'cloze',intro:'Summarize what you saw.',text:`<b>Non-ionizing</b> radiation (radio waves, microwaves, visible light) does NOT have enough energy to knock [[electrons|protons|neutrons]] out of atoms. <br><br><b>Ionizing</b> radiation (alpha, beta, gamma) [[DOES|does NOT]] have enough energy to knock electrons out of atoms. <br><br>An atom that loses an electron is no longer neutral. It becomes an [[ION|isotope|molecule]]. <br><br>Ionizing radiation can damage [[DNA|paper|metal]] in cells, which can lead to cell damage and/or [[cancer|stronger bones|better eyesight]].`},
+ {t:'info',title:'Atom → ION',html:`<div class="row" style="align-items:center;gap:24px;justify-content:center;font-size:19px"><div style="text-align:center"><b>Neutral Lithium atom</b><br>3 p⁺ and 3 e⁻<br>(+3) + (−3) = <b>0</b></div><div style="font-size:40px">➜</div><div style="text-align:center;color:#b91c1c"><b>Lithium ION</b><br>3 p⁺ and 2 e⁻<br>(+3) + (−2) = <b>+1</b></div></div><p style="font-size:19px;text-align:center;margin-top:12px">Ionizing radiation knocks electrons out of atoms. <b>Atoms that lose electrons become positive IONS.</b><br>That is where the name <b>ION-izing</b> comes from!</p>`},
+ {t:'mc',title:'Name it',q:'A beta particle knocks 1 electron out of a neutral Sodium atom (11 p⁺, 11 e⁻). What is it now?',opts:['A Sodium ION with a +1 charge','A neutral Sodium atom','A Sodium ion with a −1 charge','A new element']},
+ {t:'sort',title:'Ionizing or Non-ionizing?',scored:6,how:'Click a card, then a bin. (Ionizing is on the RIGHT, just like on the EM spectrum!)',buckets:['😌 NON-IONIZING','💥 IONIZING'],
+  items:[['Gamma rays',1,'Gamma can knock electrons out.'],['Radio waves',0,'Not enough energy.'],['Alpha particles',1,'Alpha can knock electrons out.'],['Visible light',0,'Not enough energy.'],['Beta particles',1,'Beta can knock electrons out.'],['Microwaves',0,'Not enough energy.']]},
+ {t:'info',title:'Myth: “Don’t stand in front of the microwave!”',html:`<div class="row" style="gap:20px;align-items:center;justify-content:center"><div style="font-size:80px">🍿</div><div style="flex:1;min-width:280px;font-size:19px"><p>You just saw it: microwaves made the electrons <b>wiggle</b>, but they stayed in the cloud. Microwaves are <b>NON-IONIZING</b>.</p><ul><li>They do NOT have enough energy to knock electrons out or damage DNA.</li><li>The wiggling makes water molecules move faster. That is how they <b>heat</b> food.</li><li>The metal screen in the door keeps the microwaves inside the oven.</li><li>Food cooked in a microwave does <b>not</b> become radioactive.</li></ul><p><b>Standing in front of a working microwave oven is safe.</b> (Just don't run one that is broken or has a damaged door.)</p></div></div>`},
+ {t:'mc',title:'Myth buster',q:'Your friend says, “Get away from the microwave! Its radiation will damage your DNA.” What is the best scientific answer?',opts:['Microwaves are non-ionizing. They do not have enough energy to knock electrons out of atoms or damage DNA.','Microwaves are ionizing, so your friend is right.','Microwaves are alpha particles, so paper stops them.','Microwaves make your body radioactive.']},
+ {t:'info',title:'Helpful uses of ionizing radiation',html:`<div style="font-size:18px"><p><b style="color:#15803d">🌾 Causing mutations in crops.</b> Seeds are exposed to radiation. It collides with <b>DNA</b> molecules in the seeds and can cause <b>mutations</b>.<br>Some might be <b>advantageous</b> (more resistant to pests, better in harsh conditions). Those plants are <b>selected</b>, bred, and pass the new DNA to their offspring.</p><p><b style="color:#15803d">🍓 Food irradiation.</b> Gamma energy is used to kill <b>bacteria</b> and other pests, delay ripening, and extend <b>shelf life</b>. Does it really work? Test it yourself below!</p></div>`},
+ {t:'explore',title:'Test it: food irradiation',mount:foodLab},
+ {t:'mc',title:'What was measured?',q:'In the strawberry test, what did we MEASURE to see the effect (the dependent variable)?',opts:['The number of bacteria colonies','Whether the trays got gamma rays','The kind of fruit','The fridge temperature']},
+ {t:'mc',title:'Conclusion',q:'Control average: about 853 colonies. Irradiated average: about 15 colonies. Which conclusion do the data support?',opts:['Gamma radiation greatly reduced the bacteria on the strawberries.','Gamma radiation added bacteria to the strawberries.','Radiation had no effect, because both groups had some bacteria.','We cannot conclude anything because there was a control group.']},
+ {t:'mc',title:'A weird result',q:'Suppose one CONTROL tray had only 40 colonies, while the other two had over 800. What should a scientist do?',opts:['Repeat the test with more trays to see if that tray was a fluke','Throw out the whole experiment','Decide radiation does not work','Only report the tray with 40']},
+ {t:'cloze',intro:'Fill in the helpful uses.',text:`To improve crops, seeds are exposed to radiation that collides with [[DNA|water|sugar]] molecules and causes mutations. <br>Plants with an [[advantageous|harmful]] trait are selected and bred. <br><br>In food irradiation, gamma energy kills [[bacteria|vitamins|flavor]] and extends [[shelf life|cooking time|weight]].`}
 ]},
 {name:'Princess Aurora’s Shields',goal:'Find the thinnest shield for alpha, beta and gamma.',steps:[
  {t:'explore',title:'Shield the princess',mount:shieldLab},
- {t:'cloze',intro:'Summarize the three kinds of exposure.',text:`<b>Alpha</b> particles are heavy and travel the shortest distance (a few centimeters). They are stopped by skin, clothing, or [[paper|aluminum|lead]]. Because they are heavy, they do the most damage [[inside|outside]] the body. <b>Beta</b> particles are about 8,000× smaller, move faster, and can penetrate unprotected [[skin|lead|concrete]] and burn it. A thin sheet of [[aluminum|paper|air]] stops them. <b>Gamma</b> rays travel at the speed of [[light|sound]] and are more dangerous when the decay happens [[outside|inside]] the body. A few inches of lead or several feet of concrete stop them.`},
+ {t:'cloze',intro:'Summarize the three kinds of exposure.',text:`<b style="color:#b91c1c">Alpha</b> particles are heavy and travel the shortest distance (a few centimeters). <br>They are stopped by skin, clothing, or [[paper|aluminum|lead]]. Because they are heavy, they do the most damage [[inside|outside]] the body. <br><br><b style="color:#1e6fe0">Beta</b> particles are about 8,000× smaller and move faster. <br>They can penetrate unprotected [[skin|lead|concrete]] and burn it. A thin sheet of [[aluminum|paper|air]] stops them. <br><br><b style="color:#7c3aed">Gamma</b> rays travel at the speed of [[light|sound]]. <br>They are more dangerous when the decay happens [[outside|inside]] the body. A few inches of lead or several feet of concrete stop them.`},
+ {t:'mc',title:'Fair test',q:'Princess Aurora wants to know if aluminum stops beta better than paper. Which plan is a FAIR test?',opts:['Use the same beta source at the same distance, and change ONLY the shield','Use beta on the paper and gamma on the aluminum','Put the paper close to the source and the aluminum far away','Test the paper today and the aluminum next year with a different source']},
  {t:'mc',title:'Poisoned tea',q:'In a real case, Polonium-210 was slipped into a man’s tea. Inside his body it went through alpha decay. Why was this so deadly?',opts:['Alpha particles do the most damage INSIDE the body, where nothing blocks them from internal organs.','Alpha particles are stopped by tea.','Alpha particles only hurt the skin.','Polonium-210 releases only gamma, which is harmless.']},
  {t:'mc',title:'Gamma in medicine',q:'Why can doctors put a gamma source INSIDE a patient for a scan?',opts:['Gamma energy mostly passes right out of the body without doing much damage.','Gamma is stopped by skin.','Gamma does the most damage inside the body.','Gamma has no energy.']},
  {t:'game',id:'s5',name:'Shield the Princess',kind:'pick',theme:'shield',secs:45,goal:9,how:'Each right answer raises a shield in front of Princess Aurora!',bank:KQ}
 ]},
 {name:'Staying Safe',goal:'Learn what makes radiation more dangerous and how people track it.',steps:[
- {t:'cloze',intro:'How much DAMAGE can ionizing radiation cause? It depends on 4 things.',text:`1) The [[type|color|smell]] of radiation: alpha, beta, gamma, or a combination. 2) The route of exposure: external, or internal (swallowed, [[inhaled|frozen|painted]], absorbed, injected). 3) The [[dose|price|speed]] (amount). 4) The length of [[time|hair|rope]] the body has been exposed.`},
+ {t:'cloze',intro:'How much DAMAGE can ionizing radiation cause? It depends on 4 things.',text:`<ol class="cl4"><li>The [[type|color|smell]] of radiation: alpha, beta, gamma, or a combination. </li><li>The route of exposure: external, or internal (swallowed, [[inhaled|frozen|painted]], absorbed, injected). </li><li>The [[dose|price|speed]] (amount). </li><li>The length of [[time|hair|rope]] the body has been exposed. </li></ol>`},
  {t:'explore',title:'Geiger counter tour',mount:geiger},
- {t:'cloze',intro:'Summarize the tour.',text:`A Geiger counter measures nuclear radiation and [[clicks|glows|beeps once]] more when more radiation is present. A film badge is a personal device that contains [[photographic film|lead|radon]] to record exposure. Background radiation comes from more than 60 natural radioactive materials in soil, [[water|plastic|gold]], and air. [[Radon|Cosmic radiation|Microwaves]] is the largest contributor. The [[atmosphere|ocean|castle wall]] is our shield from cosmic radiation, so people who live at [[higher|lower]] altitudes or take many flights get more exposure.`},
+ {t:'mc',title:'Be sure',q:'Princess Aurora took ONE 3-second reading in the cellar and ONE in the courtyard. How can she be MORE sure the cellar really has more radiation?',opts:['Take several readings in each place, for the same length of time, and compare the averages','Take one more reading only in the cellar','Use a different counter in each place','Read the cellar for 1 minute and the courtyard for 3 seconds']},
+ {t:'cloze',intro:'Summarize the tour.',text:`A Geiger counter measures nuclear radiation and [[clicks|glows|beeps once]] more when more radiation is present. <br>A film badge is a personal device that contains [[photographic film|lead|radon]] to record exposure. <br><br>Background radiation comes from more than 60 natural radioactive materials in soil, [[water|plastic|gold]], and air. <br>[[Radon|Cosmic radiation|Microwaves]] is the largest contributor. <br><br>The [[atmosphere|ocean|castle wall]] is our shield from cosmic radiation. <br>So people who live at [[higher|lower]] altitudes or take many flights get more exposure.`},
  {t:'mc',title:'Jobs',q:'Which group of jobs exposes people to HIGHER levels of radiation?',opts:['Pilots, flight attendants, astronauts, medical and nuclear power workers','Bakers, teachers and librarians','Swimmers and lifeguards','Farmers who never fly']}
 ]},
 {name:'Review',goal:'Show what you know about radiation exposure.',steps:[
