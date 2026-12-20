@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>4-1 Modeling with Electrons 5</title>
 <script>/* results-sender v1: posts finished results to the teacher's Google Sheet */
-window.RESULTS_URL="https://script.google.com/macros/s/AKfycbxpndy7V8zXA-V63ZORzg8LwkQrPnxbodlUhlh8PiiqSDSQV-sVC1Vw0RTPbMUuTDUcCg/exec";window.RESULTS_ACTIVITY="4-1 Modeling 5 CP";
+window.RESULTS_URL="https://script.google.com/macros/s/AKfycbyvyOTgWfO91uQ8r-bourjI2yM43f0k4dr7nqTDfHRY4UsWgYm0-nm44l6TVJQNbOg2NA/exec";window.RESULTS_ACTIVITY="4-1 Modeling 5 CP";
 window.SendResults=function(d){var U=window.RESULTS_URL;if(!U||U.indexOf('https://')!==0||location.hash==='#test')return;
  var k='sent:'+d.activity+':'+d.code;try{if(localStorage.getItem(k))return;}catch(e){}
  var note=function(t){var n=document.createElement('div');n.textContent=t;n.style.cssText='position:fixed;left:16px;bottom:16px;z-index:99999;background:#14213d;color:#fff;font:700 16px system-ui,sans-serif;padding:10px 16px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.3)';document.body.appendChild(n);setTimeout(function(){n.remove();},6000);};
@@ -495,6 +495,81 @@ const ROWS=[
  {s:'S',g:[12],hint:'Find Sulfur on your periodic table. Period → energy levels. Group 16 → 6 valence e⁻.'},
  {s:'K',g:[10],hint:'19 electrons. After 2, 8, 8 the next one starts the 4th level.'}];
 
+/* ---------- Connections practice (her 12-19 ask): small chunks, boxes turn green ---------- */
+{const c=document.createElement('style');c.textContent=`
+.cx41{border-collapse:collapse;margin:8px auto}.cx41 th{background:#eef2fb;border:2px solid #14213d;padding:4px 8px;font:900 15px Nunito;line-height:1.15}
+.cx41 td{border:2px solid #14213d;padding:5px 8px;text-align:center;font:900 22px Nunito;min-width:64px;height:54px}
+.cx41 td.gv{background:#e9ecf3}.cx41 td.dk{background:#767676}.cx41 td.hl41{background:#fff1a8;box-shadow:inset 0 0 0 4px #f59e0b}
+.cx41 td.ck{cursor:pointer;background:#fff;transition:.15s}.cx41 td.ck:hover{background:#fff7d6}.cx41 td.ck.on{background:#fff1a8;box-shadow:inset 0 0 0 4px #f59e0b}
+.cx41 td.ck.right{box-shadow:inset 0 0 0 4px #2e9e44}.cx41 td.ck.wrong{box-shadow:inset 0 0 0 4px #e53935}
+.cx41 input,.cx41 select{font:900 22px Nunito;text-align:center;width:70px;height:44px;border:3px solid #14213d;border-radius:10px}.cx41 select{width:auto;font-size:18px;text-align:left}
+.cx41 input.right,.cx41 select.right{border-color:#2e9e44;background:#dff5e3}.cx41 input.wrong,.cx41 select.wrong{border-color:#e53935;background:#fdecea}
+.cx41 .sym{font-family:Georgia,serif}
+.cxq41{font:800 20px Nunito;margin:8px 0;text-align:center}
+.mpt41{border-collapse:separate;border-spacing:3px;margin:6px auto}.mpt41 td{width:58px;height:54px;border:2px solid #14213d;border-radius:6px;text-align:center;background:#fff;vertical-align:middle}
+.mpt41 td.e{border:none;background:none}.mpt41 .n{font:800 12px Nunito;color:#333}.mpt41 .s{font:700 24px Georgia,serif;line-height:1}.mpt41 th{font:900 13px Nunito}
+`;document.head.appendChild(c);}
+const ORDN=['1st','2nd','3rd','4th'];
+/* EL strip cells: mode per level 'gv' given, 'hl41' given+highlight, 'in' input, 'ck' click, 'dk' gray (unused) */
+const elHead=()=>ORDN.map(o=>`<th>e⁻ in ${o}<br>energy level</th>`).join('');
+function elCells(s,mode){const sh=D[s][3];return ORDN.map((o,i)=>{const v=sh[i],m=typeof mode==='function'?mode(i,v):mode;
+  if(m==='ck')return `<td class="ck" data-want="${v!==undefined?1:0}"${TEST&&v!==undefined?' data-ok="1"':''}></td>`;
+  if(v===undefined)return '<td class="dk"></td>';
+  if(m==='in')return `<td><input data-v="${v}" inputmode="numeric" maxlength="2"></td>`;
+  return `<td class="${m}">${v}</td>`;}).join('');}
+const cin=v=>`<td><input data-v="${v}" inputmode="numeric" maxlength="2"></td>`;
+const csel=(opts,v,cls)=>`<td><select data-v="${v}" class="${cls||''}"><option value="">?</option>${opts.map(o=>`<option>${o}</option>`).join('')}</select></td>`;
+const cgv=v=>`<td class="gv">${v}</td>`;
+function miniPT(){const rows=[1,2,3,4],cols=[1,2,13,14,15,16,17,18];
+  return `<table class="mpt41"><tr>${cols.map(g=>`<th>${P.gNum?P.gNum(g):g}</th>`).join('')}</tr>${rows.map(p=>`<tr>${cols.map(g=>{const s=ALL.find(x=>D[x][1]===p&&D[x][2]===g);
+    return s?`<td><div class="n">${D[s][0]}</div><div class="s" style="color:${KCOL[D[s][4]]}">${s}</div></td>`:'<td class="e"></td>';}).join('')}</tr>`).join('')}</table>
+    <div style="text-align:center;font:800 15px Nunito">Mini periodic table: the number on top is the <b>atomic #</b> (= # protons). <b style="color:#1e6fe0">Blue</b> = metal, <b style="color:#e53935">red</b> = nonmetal, <b style="color:#2e9e44">green</b> = semi-metal.</div>`;}
+function connMount(rounds,opt){opt=opt||{};return (w,api)=>{let ri=0,q=null,wait=false;
+  w.innerHTML=(opt.steps?`<ol class="steps41">${opt.steps.map(x=>`<li>${x}</li>`).join('')}</ol>`:'')+chipsHTML(rounds.map((r,i)=>['r'+i,r.chip||('Problem '+(i+1))]))+
+   (opt.pt?miniPT():'')+`<div class="hint41" id="cb41"></div><div id="cr41"></div><div style="margin-top:8px"><button class="pri" id="cc41">Check ✓</button></div><div class="fb"></div>`;
+  const fb=w.querySelector('.fb'),area=w.querySelector('#cr41'),ban=w.querySelector('#cb41');
+  const start=()=>{wait=false;const r=rounds[ri];q=api.Q();fb.className='fb';fb.innerHTML='';
+    ban.innerHTML=`${ri?'<span class="nt41">NEXT!</span> ':''}Problem ${ri+1} of ${rounds.length}: ${r.ask}`;
+    area.innerHTML=`<div style="overflow-x:auto"><table class="cx41"><tr>${r.head}</tr><tr>${r.row}</tr></table></div>`;
+    area.querySelectorAll('input,select').forEach(x=>{x.setAttribute('autocomplete','off');x.oninput=()=>x.classList.remove('right','wrong');});
+    area.querySelectorAll('td.ck').forEach(t=>t.onclick=()=>{if(wait)return;t.classList.toggle('on');t.classList.remove('right','wrong');});
+    const f=area.querySelector('input,select');if(f&&!TEST)f.focus({preventScroll:true});};
+  w.querySelector('#cc41').onclick=()=>{if(wait||ri>=rounds.length)return;const r=rounds[ri];
+    const ins=[...area.querySelectorAll('input,select')].filter(x=>!x.disabled),cks=[...area.querySelectorAll('td.ck')];
+    if(ins.some(x=>!String(x.value).trim())){fb.className='fb r';fb.textContent='Fill in every white box first.';return;}
+    if(cks.length&&!cks.some(t=>t.classList.contains('on'))){fb.className='fb r';fb.textContent='Click the energy level boxes that hold electrons first.';return;}
+    let bad=0;ins.forEach(x=>{const ok=String(x.value).trim().toLowerCase()===String(x.dataset.v).toLowerCase();x.classList.toggle('right',ok);x.classList.toggle('wrong',!ok);if(ok)x.disabled=true;else bad++;});
+    cks.forEach(t=>{const ok=t.classList.contains('on')===(t.dataset.want==='1');t.classList.toggle('right',ok&&t.dataset.want==='1');t.classList.toggle('wrong',!ok);if(!ok)bad++;});
+    const res=q.attempt(!bad);
+    if(bad){fb.className='fb r';fb.innerHTML=`${bad} box${bad>1?'es are':' is'} not right yet (red). 💡 ${r.hint}`;return;}
+    cks.forEach(t=>t.onclick=null);chipOn(w,'r'+ri);fb.className='fb g';fb.innerHTML=`${api.ptsTag(+res)} ✅ ${r.win||'Every box is right!'}`;ri++;
+    if(ri<rounds.length){wait=true;setTimeout(start,1800);}else{wait=true;ban.innerHTML='✅ All done! '+(opt.end||'Scroll down.');w.querySelector('#cc41').disabled=true;api.done();}};
+  start();};}
+const nm=s=>P.name(s);
+/* Section 1: energy levels <-> Period */
+const S1A=['Li','P','Ca'].map(s=>({chip:'Read the levels '+(['Li','P','Ca'].indexOf(s)+1),ask:'Look at the <b>highlighted</b> energy level boxes. How many energy levels have electrons? Fill in <b># Energy Levels</b> and <b>Period #</b>.',
+  head:'<th># Energy Levels</th><th>Period #</th>'+elHead(),row:cin(D[s][3].length)+cin(D[s][1])+elCells(s,'hl41'),hint:'Count the yellow boxes that have electrons. That number of energy levels = the Period #.',win:`${D[s][3].length} energy levels = Period ${D[s][1]}!`}));
+const S1B=['N','Br','Mg'].map((s,i)=>({chip:'Period → levels '+(i+1),ask:`This atom is in <b>Period ${D[s][1]}</b>. Fill in <b># Energy Levels</b>. Then <b>click</b> the energy level boxes that hold electrons. (Don't type the electrons, just click the boxes.)`,
+  head:'<th>Period #</th><th># Energy Levels</th>'+elHead(),row:cgv(D[s][1])+cin(D[s][3].length)+elCells(s,'ck'),hint:`Period ${D[s][1]} = ${D[s][3].length} energy levels. Click the 1st box and keep going until you have clicked ${D[s][3].length}.`,win:`Period ${D[s][1]} → ${D[s][3].length} energy levels hold electrons.`}));
+/* Section 2: Group <-> valence */
+const vOf=s=>D[s][3][D[s][3].length-1];
+const S2A=[['P','g'],['Ca','g'],['Cl','v']].map(([s,k],i)=>({chip:(k==='g'?'Group → valence ':'Valence → Group ')+(i+1),
+  ask:k==='g'?`This atom is in <b>Group ${D[s][2]}</b>. How many valence electrons does it have?`:`This atom has <b>${vOf(s)} valence electrons</b>. What is its Group #? (Remember the tens digit for Groups 13-18!)`,
+  head:'<th>Group #</th><th># Valence e⁻</th>',row:k==='g'?cgv(D[s][2])+cin(vOf(s)):cin(D[s][2])+cgv(vOf(s)),
+  hint:k==='g'?'Look at the ONES digit of the Group # (it is underlined on your periodic table).':`${vOf(s)} valence e⁻ = Group 1${vOf(s)}. Groups 13-18 have a 1 in the tens place.`,win:`Group ${D[s][2]} ↔ ${vOf(s)} valence electrons.`}));
+const S2B=['Si','O','K'].map((s,i)=>({chip:'Read the outermost '+(i+1),ask:'The <b>highlighted</b> box is the <b>outermost</b> energy level. Its electrons are the <b>valence electrons</b>. Fill in <b># Valence e⁻</b> and <b>Group #</b>.',
+  head:'<th># Valence e⁻</th><th>Group #</th>'+elHead(),row:cin(vOf(s))+cin(D[s][2])+elCells(s,(j,v)=>j===D[s][3].length-1?'hl41':'gv'),
+  hint:`The outermost box has ${vOf(s)}. Valence e⁻ = ${vOf(s)}. ${vOf(s)>2?`Group = 1${vOf(s)} (add the tens digit).`:`Groups 1 and 2 have no tens digit.`}`,win:`${vOf(s)} in the outermost level → Group ${D[s][2]}.`}));
+const S2C=['S','B','As'].map((s,i)=>({chip:'Fill the levels '+(i+1),ask:`This atom is in <b>Period ${D[s][1]}, Group ${D[s][2]}</b>. Put its <b>valence electrons</b> in the outermost energy level box. The levels below it are <b>FULL</b>, so fill those in too.`,
+  head:'<th>Period #</th><th>Group #</th><th># Valence e⁻</th>'+elHead(),row:cgv(D[s][1])+cgv(D[s][2])+cin(vOf(s))+elCells(s,'in'),
+  hint:D[s][1]===4&&D[s][2]>12?'Period 4, after the gray middle block: the 3rd level holds 18 (8 + 10). So 2, 8, 18, then the valence electrons.':`Valence = ones digit of the Group #. The full levels below are 2${D[s][1]>2?', 8':''}.`,win:`${D[s][3].join(', ')}: full levels underneath, valence electrons on the outside!`}));
+/* Section 3: total e- = protons, then the mini table */
+const NAMEOPTS=Object.values(P.NAME).slice().sort();
+const S3=['Cl','Ca','Ge'].map((s,i)=>({chip:'Atom '+(i+1),ask:'Add up the electrons for <b>TOTAL e⁻</b>. Atoms are neutral, so <b># Protons</b> = TOTAL e⁻. Then find that atomic # on the mini periodic table to fill in the rest.',
+  head:elHead()+'<th>TOTAL e⁻</th><th># Protons</th><th>Name</th><th>Symbol</th><th>Metal, Nonmetal, Semi-metal</th><th>Valence e⁻ color</th>',
+  row:elCells(s,'hl41')+cin(D[s][0])+cin(D[s][0])+csel(NAMEOPTS,P.NAME[s])+`<td><input data-v="${s}" class="sym" maxlength="2" style="font-family:Georgia,serif"></td>`+csel(['Metal','Nonmetal','Semi-metal'],KIND[D[s][4]])+csel(['Blue','Red','Green'],KCN[D[s][4]]),
+  hint:`${D[s][3].join(' + ')} = ${D[s][0]}. Find ${D[s][0]} on the mini table. Its symbol color tells metal (blue), nonmetal (red) or semi-metal (green).`,win:`${D[s][0]} protons = ${nm(s)}!`}));
+
 /* ---------- Review ---------- */
 const cardTile=s=>`<span class="pair41">${cardImg(s,.34)}</span>`;
 const GQ=[];
@@ -522,23 +597,31 @@ window.ACT={
   {t:'explore',title:'Label every card M, NM or SM',mount:mountKinds},
   {t:'cloze',intro:'<b>📝 Compare the colors to the zig-zag line</b>',text:'The metals (blue) are on the [[left|right]] side of the zig-zag line. The nonmetals (red) are on the [[right|left]] side. The element that seems to be on the wrong side is [[Hydrogen (H)|Helium (He)|Boron (B)]].'},
   {t:'explore',title:'⭐ Light up each kind (scored)',scored:2,mount:lightKind(['M','SM'])},
-  {t:'fields',title:'📝 Metals vs. nonmetals',q:'Compare a METAL atom with a NONMETAL atom in the same Period. Use what you learned about valence electrons, pull and size.',
-   img:`<div class="strip41" style="align-items:center">${cardImg('Na',.6)}<b style="font-size:22px">vs.</b>${cardImg('Cl',.6)}</div>`,
-   fields:[{label:'Metals typically have ___ valence electrons than nonmetals.',ans:'fewer',opts:['more','fewer']},{label:'Metal atoms have ___ protons than nonmetals in the same Period.',ans:'fewer',opts:['more','fewer']},
-    {label:'So metal atoms have a ___ nuclear pull.',ans:'weaker',opts:['stronger','weaker']},{label:'Metal atoms are ___ than nonmetal atoms.',ans:'larger',opts:['larger','smaller']},
-    {label:'A metal\'s electrons are ___ the nucleus.',ans:'further from',opts:['closer to','further from']}],hint:'Metals are on the LEFT of a Period. Remember: left = fewer protons = weaker pull = larger.'},
+  {t:'cloze',intro:`<b>📝 Metals vs. nonmetals</b>: compare a METAL atom with a NONMETAL atom in the same Period.<br><span style="display:inline-flex;gap:18px;align-items:center;margin-top:6px">${cardImg('Na',.6)}<b style="font-size:22px">vs.</b>${cardImg('Cl',.6)}</span>`,text:'Metals typically have [[fewer|more]] valence electrons than nonmetals. Metal atoms have [[fewer|more]] protons than nonmetals in the same Period, so metal atoms have a [[weaker|stronger]] nuclear pull. That is why metal atoms are [[larger|smaller]] than nonmetal atoms: a metal\'s electrons are [[further from|closer to]] the nucleus.'},
   {t:'boxes',title:'📝 The 4 semi-metals',q:'Semi-metals share at least one side with the zig-zag line. 📋 Use your periodic table to fill in every box.',
    html:`<table class="rowt41"><tr><th>Name</th><th>Symbol</th><th>Atomic #</th><th>Group #</th><th>Period #</th></tr>${['B','Si','Ge','As'].map(s=>`<tr><td>${P.NAME[s]}</td><td><input class="cell sym" style="width:52px" data-v="${s}"></td><td><input class="cell" data-v="${D[s][0]}"></td><td><input class="cell" data-v="${D[s][2]}"></td><td><input class="cell" data-v="${D[s][1]}"></td></tr>`).join('')}</table>`,hint:'Atomic # = number of protons, the whole number in each box of your periodic table.'},
   {t:'boxes',title:'📝 The one exception',q:'Which element\'s box touches the zig-zag line (on its top and right side) but is a METAL, not a semi-metal?',
-   html:`<div class="strip41">${cardImg('Al',.6)}</div><table class="rowt41"><tr><th>Name</th><th>Symbol</th><th>Atomic #</th><th>Group #</th><th>Period #</th></tr><tr><td>${sel(['Aluminum','Boron','Silicon','Gallium'],'Aluminum')}</td><td><input class="cell sym" style="width:52px" data-v="Al"></td><td><input class="cell" data-v="13"></td><td><input class="cell" data-v="13"></td><td><input class="cell" data-v="3"></td></tr></table>`}
- ]},
- {name:'Putting It All Together',goal:'Use an element\'s spot on the periodic table to figure out everything about its atom.',steps:[
-  {t:'cloze',intro:'<b>📝 The big connections</b>',text:'The Period # is equal to the number of [[energy levels|valence electrons]] in the atom. The ones digit of the Group # is equal to the number of [[valence electrons|energy levels]]. The levels between the nucleus and the outermost level are already filled with [[core|valence]] electrons.'},
+   html:`<div class="strip41">${cardImg('Al',.6)}</div><table class="rowt41"><tr><th>Name</th><th>Symbol</th><th>Atomic #</th><th>Group #</th><th>Period #</th></tr><tr><td>${sel(['Aluminum','Boron','Silicon','Gallium'],'Aluminum')}</td><td><input class="cell sym" style="width:52px" data-v="Al"></td><td><input class="cell" data-v="13"></td><td><input class="cell" data-v="13"></td><td><input class="cell" data-v="3"></td></tr></table>`},
   {t:'cloze',intro:'<b>📝 Where are they?</b>',text:'Elements on the LEFT of the periodic table are [[metals|nonmetals|semi-metals]]. Elements on the RIGHT are [[nonmetals|metals|semi-metals]]. Elements that touch the zig-zag line are [[semi-metals|metals|nonmetals]] (except Aluminum).'},
-  {t:'info',title:'How to fill a row',html:`<div style="font-size:18px"><p>Each row below is one atom. The gray boxes are given. Fill in the rest. <b>Each box turns green</b> when it is right.</p>
+ ]},
+ {name:'Levels & Periods',goal:'Connect the number of energy levels to the Period #.',steps:[
+  {t:'info',title:'🔗 Connection 1: Energy levels = Period #',html:`<div style="font-size:21px"><p>The big table on paper has a LOT of boxes. Let's practice the <b>connections</b> one at a time!</p><p style="font-size:26px;font-weight:900;text-align:center;background:#fff1a8;border:4px solid #f59e0b;border-radius:14px;padding:10px">Number of energy levels = Period #</p></div>`},
+  {t:'explore',title:'🔗 Connect: read the energy levels (scored)',scored:3,mount:connMount(S1A,{steps:['Look at the yellow energy level boxes.','Type the <b># Energy Levels</b> and the <b>Period #</b>. Click <b>Check</b>.']})},
+  {t:'explore',title:'🔗 Connect: Period → energy levels (scored)',scored:3,mount:connMount(S1B,{steps:['Type the <b># Energy Levels</b> for the Period.','<b>Click</b> each energy level box that holds electrons (it turns yellow). Click again to undo.','Click <b>Check</b>.']})}
+ ]},
+ {name:'Groups & Valence',goal:'Connect the Group # to the number of valence electrons.',steps:[
+  {t:'info',title:'🔗 Connection 2: Group # and valence electrons',html:`<div style="font-size:21px"><p style="font-size:26px;font-weight:900;text-align:center;background:#fff1a8;border:4px solid #f59e0b;border-radius:14px;padding:10px">ONES digit of the Group # = # valence e⁻</p><p>➕ Going the other way? Groups 13-18 have a <b>1 in the tens place</b>: 3 valence e⁻ = Group 1<u>3</u>. 7 valence e⁻ = Group 1<u>7</u>.</p><p>🧅 The valence electrons sit in the <b>outermost</b> energy level. They can be there only because every level <b>below</b> it is already <b>FULL</b> (2, then 8).</p></div>`},
+  {t:'explore',title:'🔗 Connect: Group ↔ valence (scored)',scored:3,mount:connMount(S2A)},
+  {t:'explore',title:'🔗 Connect: read the outermost level (scored)',scored:3,mount:connMount(S2B,{steps:['The yellow box is the <b>outermost</b> energy level.','Its number = <b># Valence e⁻</b>. Use it to find the <b>Group #</b>.']})},
+  {t:'explore',title:'🔗 Connect: fill the energy levels (scored)',scored:3,mount:connMount(S2C,{steps:['Period # = # energy levels, so you know which box is the <b>outermost</b>.','Group # → <b># valence e⁻</b> → put that number in the outermost box.','Fill the levels <b>below</b> it as FULL: <b>2</b>, then <b>8</b>.']})}
+ ]},
+ {name:'Protons & the Table',goal:'Use TOTAL electrons = # protons to identify the atom on the periodic table.',steps:[
+  {t:'info',title:'🔗 Connection 3: TOTAL e⁻ = # protons',html:`<div style="font-size:21px"><p style="font-size:26px;font-weight:900;text-align:center;background:#fff1a8;border:4px solid #f59e0b;border-radius:14px;padding:10px">TOTAL e⁻ = # protons = atomic #</p><p>⚖️ Atoms are <b>neutral</b>, so the electrons and protons match. The atomic # tells you the element: its <b>name</b>, <b>symbol</b>, and whether it is a <b style="color:#1e6fe0">metal</b>, <b style="color:#e53935">nonmetal</b> or <b style="color:#2e9e44">semi-metal</b>.</p></div>`},
+  {t:'explore',title:'🔗 Connect: protons → the element (scored)',scored:3,mount:connMount(S3,{pt:true,steps:['Add the yellow boxes for <b>TOTAL e⁻</b>. # Protons = TOTAL e⁻.','Find that atomic # on the mini periodic table.','Fill in the name, symbol, metal/nonmetal and color.']})},
+  {t:'cloze',intro:'<b>📝 The big connections</b>',text:'The Period # is equal to the number of [[energy levels|valence electrons]] in the atom. The ones digit of the Group # is equal to the number of [[valence electrons|energy levels]]. The levels between the nucleus and the outermost level are already filled with [[core|valence]] electrons.'},
+  {t:'info',title:'Ready for the big table',html:`<div style="font-size:18px"><p>🎉 You practiced every connection! On paper, your big table puts them all together, one row per atom. Here is a finished example:</p>
    <ol class="steps41"><li><b>Period #</b> = # energy levels.</li><li><b>Group #</b> ones digit = # valence e⁻.</li><li>Fill the levels: <b>2</b>, then <b>8</b>, then <b>8</b> (or <b>18</b> after the middle block), then the valence e⁻ last.</li><li><b>Total e⁻ = # protons</b> (atoms are neutral).</li><li>📋 Use your periodic table for the name and symbol.</li></ol>
-   ${rowHTML('Na',[0,1,2,3,4,5,6,7,8,9,10,11,12,13]).replace('<table','<table style="opacity:.9"')}<p style="text-align:center;font-weight:800">⬆ Example: Sodium, all filled in.</p></div>`},
-  ...ROWS.map((r,i)=>({t:'boxes',title:`🧩 Atom ${i+1}`,q:'Fill in every white box. Use the gray boxes as clues.',html:rowHTML(r.s,r.g),hint:r.hint}))
+   ${rowHTML('Na',[0,1,2,3,4,5,6,7,8,9,10,11,12,13]).replace('<table','<table style="opacity:.9"')}<p style="text-align:center;font-weight:800">⬆ Example: Sodium, all filled in.</p></div>`}
  ]},
  {name:'Review',goal:'Show what you know about the whole periodic table pattern.',steps:[
   {t:'sort',title:'Metal, nonmetal or semi-metal?',how:'Look at the valence electron colors. Click a card, then click a box.',buckets:['Metal','Nonmetal','Semi-metal'],scored:6,items:[
@@ -586,58 +669,9 @@ const newP=()=>({v:1,sig:SIG(),name:S.name,color:S.color,done:[],qs:{},t:Date.no
 const saveP=()=>{if(!P.name)return;P.t=Date.now();store.set(PK,P);};
 const clearP=()=>{try{localStorage.removeItem(PK);}catch(e){}};
 const loadP=()=>{const p=store.get(PK);if(!p||p.v!==1||p.sig!==SIG()||!p.name||!Array.isArray(p.done)||!p.qs)return null;if(Date.now()-(p.t||0)>PDAYS*864e5)return null;if(!p.done.length&&!Object.keys(p.qs).length)return null;return p;};
-/* answers-v1: every scored answer is logged (stage, step, question, correct answer, wrong answers tried, tries, points)
-   and sent to the teacher's sheet at finish. QMODE sets 2nd-try scoring (see below). */
-let QCTX={s:'',t:''};const QMODE='keep'; /* 2nd-try scoring: 'bin0' = 2-choice questions earn 0 on try 2, others 1; 'keep' = always 1; 'strict' = always 0 */
-/* for custom explores that call attempt(ok) with no answer: remember the last choice clicked or box typed in */
-const QLAST={};document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,[data-s],[data-c],[data-g],[data-b],.mc,.chip,.ch41');if(b&&!b.matches('.pri,.go,.next,#cp,#backBtn'))QLAST.k={v:b.textContent,t:Date.now()};},true);
-['input','change'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.matches&&e.target.matches('input,select'))QLAST.i={v:e.target.value,t:Date.now()};},true));
-const qGuess=()=>{const n=Date.now(),k=QLAST.k,i=QLAST.i;if(k&&n-k.t<1500)return k.v;if(i&&n-i.t<120000)return i.v;return null;};
-const qtxt=v=>String(v==null?'':v).replace(/<sub>(.*?)<\/sub>/g,'$1').replace(/<sup>(.*?)<\/sup>/g,'^$1').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/\s+/g,' ').trim().slice(0,160);
-const qlab=v=>{const t=qtxt(v);if(t)return t;const m=String(v||'').match(/data-s(?:ym)?="([^"]+)"/)||String(v||'').match(/(?:alt|title|aria-label)="([^"]+)"/);return m?m[1]:'(picture)';};
-function mkQ(prefix){let n=0;return function(label){const id=prefix+':'+(label!=null?label:n++);const rec=P.qs[id]||[0,null];let tries=rec[0],locked=false;const prev=rec[1];const ctx=QCTX;return{
-  attempt(ok,inf){if(locked)return 0;tries++;inf=inf||{};
-    const L=P.log||(P.log={}),g=L[id]||(L[id]={s:ctx.s,t:ctx.t,w:[]});if(inf.q)g.q=qtxt(inf.q);if(inf.c!=null)g.c=qtxt(inf.c).slice(0,80);if(inf.n)g.k=inf.n;
-    if(!ok&&g.w.length<6){const a=inf.a!=null?inf.a:qGuess();g.w.push(a!=null?(qtxt(a).slice(0,60)||'(blank)'):'✗');}g.n=tries;
-    if(ok){locked=true;const one=QMODE==='keep'||(QMODE==='bin0'&&inf.n!==2);const p=prev!=null?prev:(tries===1?2:(tries===2&&one)?1:0);if(prev==null)addScore(p);P.qs[id]=[tries,p];g.p=p;saveP();return p===0?'0':p;}
-    P.qs[id]=[tries,prev];saveP();return false;},
+function mkQ(prefix){let n=0;return function(label){const id=prefix+':'+(label!=null?label:n++);const rec=P.qs[id]||[0,null];let tries=rec[0],locked=false;const prev=rec[1];return{
+  attempt(ok){if(locked)return 0;tries++;if(ok){locked=true;const p=prev!=null?prev:(tries===1?2:tries===2?1:0);if(prev==null)addScore(p);P.qs[id]=[tries,p];saveP();return p===0?'0':p;}P.qs[id]=[tries,prev];saveP();return false;},
   get locked(){return locked;},get tries(){return tries;}};};}
-/* selfcheck-v1: unscored, required self-rating at the end of each stage (sent to the teacher's sheet) */
-const SC_LV=[[1,'😕','I\'m lost'],[2,'🤔','Kinda. I need more help'],[3,'🙂','I\'ve got it'],[4,'🤩','I could teach it']];
-function scStyle(){if(document.getElementById('scsty'))return;const s=document.createElement('style');s.id='scsty';s.textContent=`
-.selfck{background:linear-gradient(135deg,#fff7d6,#e8f4ff);border-color:#7b2ff7}
-.selfck .tag{background:#ead9ff!important;color:#5b21b6!important}
-.scr{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
-.scr button{flex:1 1 150px;min-height:78px;font-size:17px;font-weight:800;border:3px solid #14213d;border-radius:14px;background:#fff;cursor:pointer;line-height:1.2}
-.scr button .e{display:block;font-size:30px}
-.scr button.on{background:#7b2ff7;color:#fff;transform:translateY(-2px);box-shadow:0 4px 0 #14213d}
-.scp{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
-.scp button{border:2px solid #14213d;border-radius:999px;background:#fff;padding:6px 14px;font-weight:700;cursor:pointer}
-.scp button.on{background:#ffd23f}
-.selfck textarea{width:100%;min-height:64px;font:inherit;font-size:18px;border:3px solid #14213d;border-radius:12px;padding:8px}
-.selfck .scq{font-size:19px;font-weight:800;margin-top:10px}`;document.head.appendChild(s);}
-function selfCheck(si,el,cont){scStyle();const sg=A.stages[si],last=si+1>=A.stages.length;
-  const parts=[];sg.steps.forEach(st=>{if(!countQ(st)&&st.t!=='explore'&&st.t!=='game')return;const t=qtxt(st.title||st.name||({cloze:'Summarize it',sort:'Sort it',mc:st.q}[st.t])||'');if(t&&!parts.includes(t)&&parts.length<8)parts.push(t.slice(0,60));});
-  const c=h('div',{class:'card selfck'},`<span class="tag">🧠 CHECK YOURSELF · not scored</span><h3>${last?'How ready do you feel for a quiz on today\'s ideas?':`How well do you understand <u>${sg.name}</u>?`}</h3><p>Be honest. This is <b>not</b> part of your score. It helps your teacher know what to reteach.</p>`);
-  el.appendChild(c);const rr=h('div',{class:'scr'});c.appendChild(rr);
-  const pw=h('div',{style:'display:none'},`<div class="scq">Which part was hardest? (pick one)</div>`),pp=h('div',{class:'scp'});pw.appendChild(pp);c.appendChild(pw);
-  let tw=null,ta=null;if(last){tw=h('div',{},`<div class="scq">✍️ In your own words: what is the BIG idea you learned today? (one sentence)</div>`);ta=h('textarea',{maxlength:'300',placeholder:'Today I learned that…'});tw.appendChild(ta);c.appendChild(tw);}
-  const fb=h('div',{class:'fb'}),b=h('button',{class:'pri',disabled:'disabled'},'Done ✓');c.appendChild(h('div',{style:'margin-top:10px'})).appendChild(b);c.appendChild(fb);
-  let r=0,part='';
-  const ok=()=>{const words=ta?ta.value.trim().split(/\s+/).filter(Boolean).length:9;b.disabled=!(r&&(r>2||part)&&words>=4);
-    fb.className='fb';fb.textContent=!r?'':r<=2&&!part?'Pick the part that was hardest.':words<4?'Write at least one full sentence about the big idea.':'';};
-  SC_LV.forEach(([v,e,t])=>{const x=h('button',{},`<span class="e">${e}</span>${t}`);x.onclick=()=>{r=v;rr.querySelectorAll('button').forEach(y=>y.classList.toggle('on',y===x));pw.style.display=v<=2&&parts.length?'':'none';if(v>2)part='';ok();};rr.appendChild(x);});
-  parts.concat(['Something else']).forEach(t=>{const x=h('button',{},t);x.onclick=()=>{part=t;pp.querySelectorAll('button').forEach(y=>y.classList.toggle('on',y===x));ok();};pp.appendChild(x);});
-  if(!parts.length)part='-';if(ta)ta.addEventListener('input',ok);
-  const save=m=>{P.meta=P.meta||{};P.meta[si]=m;saveP();c.innerHTML=`<span class="tag">🧠 CHECK YOURSELF · done</span> <b>Thanks, ${S.name}!</b> ${(SC_LV[m.r-1]||[])[1]||''}`;cont();};
-  b.onclick=()=>{if(b.disabled)return;save({r,p:part==='-'?'':part,t:ta?ta.value.trim().slice(0,300):''});};
-  if(TEST){const tb=h('button',{'data-testdone':'1',style:'opacity:.35;font-size:12px'},'🧪 test: skip self-check');tb.onclick=()=>save({r:3,p:'',t:last?'test reflection about the big idea':''});c.appendChild(tb);}
-}
-function qMeta(){const M=P.meta||{};return A.stages.map((sg,i)=>M[i]?[sg.name,M[i].r,(SC_LV[M[i].r-1]||[])[2]||'',M[i].p||'',M[i].t||'',i+1>=A.stages.length?'last':'']:null).filter(Boolean);}
-function qRows(){const L=P.log||{},key=id=>id.split(':').slice(0,2).map(Number);
-  return Object.keys(P.qs).map((id,i)=>({id,i})).sort((a,b)=>{const x=key(a.id),y=key(b.id);return (x[0]-y[0])||(x[1]-y[1])||(a.i-b.i);}).slice(0,150)
-   .map(({id})=>{const r=P.qs[id],g=L[id]||{},st=(A.stages[+id.split(':')[0]]||{}).name||'';
-     return [g.s||st,g.t||'',g.q||'',g.c||'',(g.w||[]).join(' / '),r[0]||0,r[1]==null?'':r[1],g.k===2?'2-choice':''];});}
 let Q=mkQ('x');
 function addScore(p){S.score+=p;$('#score').textContent=`⭐ ${S.score} / ${S.max}`;}
 function ptsTag(p){return p===2?'<span class="pts">+2</span>':p===1?'<span class="pts">+1</span>':'<span class="pts">+0</span>';}
@@ -718,14 +752,14 @@ function runStep(si,k){
   const sk=si+':'+k,was=P.done.includes(sk);
   const done=()=>{progress(sk);
     if(k+1<sg.steps.length){if(!was){const cue=h('div',{class:'cue'},'⬇ Scroll down for the next step ⬇');el.appendChild(cue);}runStep(si,k+1);}
-    else{if(!(P.meta&&P.meta[si])&&!el.querySelector('.selfck')){selfCheck(si,el,()=>done());return;}S.reached=Math.max(S.reached,si+1);
+    else{S.reached=Math.max(S.reached,si+1);
       const last=si+1>=A.stages.length;
       const b=h('button',{class:'go next'},last?'🏁 Finish & get my Completion Code':`Next: Stage ${si+2} – ${A.stages[si+1].name} ▶`);
       b.onclick=()=>{if(last){b.disabled=true;finish();}else showStage(si+1);};el.appendChild(b);
       [...$('#pills').children].forEach((p,j)=>{if(j<S.reached)p.className='dn';});}
   };
   if(was){doneCard(card,st,sk);done();return;}
-  QCTX={s:sg.name,t:qtxt(st.title||st.q||st.name||({cloze:'Summarize it',sort:'Sort it'})[st.t]||st.t)};Q=mkQ(sk);(R[st.t]||R.info)(card,st,done);
+  Q=mkQ(sk);(R[st.t]||R.info)(card,st,done);
 }
 function doneCard(card,st,sk){card.style.cssText='background:#eafbe7;border-color:#2e9e44;padding:10px 16px';
   card.innerHTML=`<span class="tag" style="background:#2e9e44;color:#fff">✅ DONE</span> <b style="font-size:19px">${st.title||st.name||'Step finished'}</b> `;
@@ -739,11 +773,11 @@ R.explore=(c,st,done)=>{c.innerHTML=head(st,'EXPLORE','ex')+(st.html||'');const 
 R.cloze=(c,st,done)=>{
   c.innerHTML=head(st,'SUMMARIZE IT · choose the words','sc')+(st.intro?`<p>${st.intro}</p>`:'');
   const p=h('div',{class:'cloze'});const qs=[];
-  p.innerHTML=st.text.replace(/\[\[(.*?)\]\]/g,(m,g,off)=>{const o=g.split('|');const tx=st.text,b0=Math.max(tx.lastIndexOf('. ',off),tx.lastIndexOf('? ',off),tx.lastIndexOf('! ',off)),e1=tx.slice(off+m.length).search(/[.?!](\s|$)/),s0=b0<0?0:b0+2,sen=tx.slice(s0,e1<0?tx.length:off+m.length+e1+1).replace(/\[\[(.*?)\]\]/g,(mm,g2,o2)=>s0+o2===off?'___':g2.split('|')[0]);qs.push({ans:o[0],n:o.length,sen,q:Q()});return `<select data-i="${qs.length-1}" ${TEST?`data-ans="${o[0]}"`:''}><option value="">choose…</option>${shuffle(o).map(x=>`<option>${x}</option>`).join('')}</select>`;});
+  p.innerHTML=st.text.replace(/\[\[(.*?)\]\]/g,(m,g)=>{const o=g.split('|');qs.push({ans:o[0],q:Q()});return `<select data-i="${qs.length-1}" ${TEST?`data-ans="${o[0]}"`:''}><option value="">choose…</option>${shuffle(o).map(x=>`<option>${x}</option>`).join('')}</select>`;});
   c.appendChild(p);const fb=h('div',{class:'fb'});const b=h('button',{class:'pri'},'Check ✓');c.appendChild(h('div',{style:'margin-top:8px'})).appendChild(b);c.appendChild(fb);
   b.onclick=()=>{let got=0,miss=0,empty=0;
     p.querySelectorAll('select').forEach(s=>{const o=qs[+s.dataset.i];if(o.q.locked)return;if(!s.value){empty++;return;}
-      const r=o.q.attempt(s.value===o.ans,{a:s.value,c:o.ans,n:o.n,q:o.sen});if(r){s.className='right';s.disabled=true;got+= +r||0;}else{s.className='wrong';miss++;}});
+      const r=o.q.attempt(s.value===o.ans);if(r){s.className='right';s.disabled=true;got+= +r||0;}else{s.className='wrong';miss++;}});
     if(qs.every(o=>o.q.locked)){fb.className='fb g';fb.innerHTML=`${cheer()} Every word is correct.`;b.disabled=true;done();}
     else{fb.className='fb r';fb.innerHTML=miss?`${miss} word${miss>1?'s are':' is'} not right yet (red). Reread the sentence and try again.`:'Choose a word for every blank.';}
   };
@@ -751,7 +785,7 @@ R.cloze=(c,st,done)=>{
 R.mc=(c,st,done)=>{
   c.innerHTML=head(st,'QUESTION','sc')+`<div style="font-size:20px;font-weight:800">${st.q}</div>`+(st.img?`<div class="fig">${st.img}</div>`:'');
   const q=Q(),o=h('div',{class:'opts'}),fb=h('div',{class:'fb'});c.appendChild(o);c.appendChild(fb);
-  shuffle(st.opts.map((t,i)=>({t,i}))).forEach(({t,i})=>{const b=h('button',TEST&&i===0?{'data-ok':'1'}:{},t);b.onclick=()=>{const r=q.attempt(i===0,{a:t,c:st.opts[0],n:st.opts.length,q:st.q});
+  shuffle(st.opts.map((t,i)=>({t,i}))).forEach(({t,i})=>{const b=h('button',TEST&&i===0?{'data-ok':'1'}:{},t);b.onclick=()=>{const r=q.attempt(i===0);
     if(r){b.className='ok';o.querySelectorAll('button').forEach(x=>x.disabled=true);fb.className='fb g';fb.innerHTML=`${cheer()} ${ptsTag(+r||0)} ${st.why?'<br>'+st.why:''}`;done();}
     else{b.className='bad';b.disabled=true;fb.className='fb r';fb.innerHTML=st.hint?`Not quite. Hint: ${st.hint}`:'Not quite. Try again!';}};o.appendChild(b);});
 };
@@ -799,7 +833,7 @@ R.table=(c,st,done)=>{
     if(wrong.ms)tips.push('<b>Remaining Sample Size:</b> take the amount in the column before and divide it by 2.');
     tf.className='fb r';tf.innerHTML=tips.length?'Red boxes need another look.<br>'+tips.join('<br>'):'Fill in every white box.';};
   ab.onclick=()=>{let miss=0,empty=0;qs.forEach(o=>{if(o.q.locked)return;const v=o.e.value;if(!String(v).trim()){empty++;return;}
-      const ok=o.f.opts?[].concat(o.f.ans).some(a=>normal(a)===normal(v)):[].concat(o.f.ans).some(a=>numOK(v,+a));const r=o.q.attempt(ok,{a:v,c:[].concat(o.f.ans)[0],n:o.f.opts?o.f.opts.length:0,q:o.f.label});
+      const ok=o.f.opts?[].concat(o.f.ans).some(a=>normal(a)===normal(v)):[].concat(o.f.ans).some(a=>numOK(v,+a));const r=o.q.attempt(ok);
       if(r){o.e.className='right';o.e.disabled=true;}else{o.e.className='wrong';miss++;}});
     if(qs.every(o=>o.q.locked)){af.className='fb g';af.innerHTML=`${cheer()} ${st.why||''}`;ab.disabled=true;done();}
     else{af.className='fb r';af.innerHTML=empty&&!miss?'Answer every question.':`Not yet (red). ${st.hint||'Find the answer in your table.'}`;}};
@@ -814,7 +848,7 @@ R.boxes=(c,st,done)=>{
   const okv=(x)=>{const v=x.value;return x.dataset.v.split('|').some(a=>/^[-−]?[0-9.]+$/.test(a)?numOK(String(v).replace(/−/g,'-'),+a.replace(/−/g,'-')):normal(a)===normal(v));};
   b.onclick=()=>{if(cells.some(x=>!x.disabled&&!String(x.value).trim())){fb.className='fb r';fb.innerHTML='Replace every <b>?</b> box first.';return;}
     let miss=0;cells.forEach(x=>{if(x.disabled)return;if(okv(x)){x.classList.remove('wrong');x.classList.add('right');x.disabled=true;}else{x.classList.add('wrong');miss++;}});
-    const r=q.attempt(!miss,{a:miss?cells.map(x=>x.value||'?').join(' '):null,c:cells.map(x=>x.dataset.v.split('|')[0]).join(' '),q:st.q||st.title});
+    const r=q.attempt(!miss);
     if(!miss){fb.className='fb g';fb.innerHTML=`${r&&r!=='0'?ptsTag(+r)+' ':''}${cheer()} ${st.why||''}`;b.disabled=true;done();}
     else{fb.className='fb r';fb.innerHTML=`Green boxes are right. Fix the red ones.${st.hint?' Hint: '+st.hint:''}`;}};
   cells.forEach(x=>x.addEventListener('keydown',e=>{if(e.key==='Enter')b.click();}));
@@ -829,7 +863,7 @@ R.fields=(c,st,done)=>{
     if(TEST)inp.dataset.ans=[].concat(f.ans)[0];wrap.appendChild(inp);if(f.after)wrap.appendChild(h('span',{},' '+f.after));box.appendChild(wrap);qs.push({f,inp,q:Q()});});
   const b=h('button',{class:'pri'},'Check ✓'),fb=h('div',{class:'fb'});c.appendChild(h('div',{style:'margin-top:10px'})).appendChild(b);c.appendChild(fb);
   b.onclick=()=>{let miss=0,empty=0;qs.forEach(o=>{if(o.q.locked)return;const v=o.inp.value;if(!String(v).trim()){empty++;return;}
-      const ok=[].concat(o.f.ans).some(a=>normal(a)===normal(v));const r=o.q.attempt(ok,{a:v,c:[].concat(o.f.ans)[0],n:o.f.opts?o.f.opts.length:0,q:(st.q?qtxt(st.q).slice(0,90)+' | ':'')+o.f.label});
+      const ok=[].concat(o.f.ans).some(a=>normal(a)===normal(v));const r=o.q.attempt(ok);
       if(r){o.inp.className='right';o.inp.disabled=true;}else{o.inp.className='wrong';miss++;}});
     if(qs.every(o=>o.q.locked)){fb.className='fb g';fb.innerHTML=`${cheer()} ${st.why||''}`;b.disabled=true;done();}
     else{fb.className='fb r';fb.innerHTML=empty&&!miss?'Fill in every box.':`Something is not right yet (red).${st.hint?' Hint: '+st.hint:''}`;}};
@@ -839,8 +873,8 @@ R.sort=(c,st,done)=>{
   c.innerHTML=head(st,st.scored?'SORT IT · scored ⭐':'SORT IT · practice','ex')+`<p><b>${st.how||'Click a card, then click the box where it belongs. (You can also drag.)'}</b></p>`;
   const pool=h('div',{class:'chips'}),bk=h('div',{class:'buckets'}),fb=h('div',{class:'fb'});c.appendChild(pool);c.appendChild(bk);c.appendChild(fb);
   let sel=null,left=st.items.length;
-  const place=(chip,bi)=>{const it=chip._it;if(it[1]===bi){chip.classList.remove('sel');chip.draggable=false;chip.onclick=null;bk.children[bi].appendChild(chip);sel=null;left--;let pt='';if(chip._q){const p=chip._q.attempt(true,{c:qlab(st.buckets[it[1]]),n:st.buckets.length,q:'Sort: '+qlab(it[0])});pt=' '+(p===2?'+2':p===1?'+1':'+0')}fb.className='fb g';fb.textContent=(left?`${cheer()} ${left} to go.`:`${cheer()} All sorted!`)+pt;if(!left)done();}
-    else{if(chip._q)chip._q.attempt(false,{a:qlab(st.buckets[bi]),c:qlab(st.buckets[it[1]]),n:st.buckets.length,q:'Sort: '+qlab(it[0])});chip.classList.add('shake');setTimeout(()=>chip.classList.remove('shake'),300);fb.className='fb r';fb.innerHTML=it[2]?`Not there. ${it[2]}`:'Not that box. Think again!';}};
+  const place=(chip,bi)=>{const it=chip._it;if(it[1]===bi){chip.classList.remove('sel');chip.draggable=false;chip.onclick=null;bk.children[bi].appendChild(chip);sel=null;left--;let pt='';if(chip._q){const p=chip._q.attempt(true);pt=' '+(p===2?'+2':p===1?'+1':'+0')}fb.className='fb g';fb.textContent=(left?`${cheer()} ${left} to go.`:`${cheer()} All sorted!`)+pt;if(!left)done();}
+    else{if(chip._q)chip._q.attempt(false);chip.classList.add('shake');setTimeout(()=>chip.classList.remove('shake'),300);fb.className='fb r';fb.innerHTML=it[2]?`Not there. ${it[2]}`:'Not that box. Think again!';}};
   st.buckets.forEach((b,bi)=>{const d=h('div',{class:'bucket'},`<h4>${b}</h4>`);d.onclick=()=>{if(sel)place(sel,bi);};d.ondragover=e=>e.preventDefault();d.ondrop=e=>{e.preventDefault();if(sel)place(sel,bi);};bk.appendChild(d);});
   const mixed=(()=>{let left=shuffle(st.items),out=[];while(left.length){const prev=out.length?out[out.length-1][1]:null;let k=left.findIndex(x=>x[1]!==prev);if(k<0)k=0;out.push(left.splice(k,1)[0]);}return out;})();
   mixed.forEach(it=>{const ch=h('div',{class:'chip',draggable:'true'},it[0]);ch._it=it;if(st.scored)ch._q=Q('c:'+it[0]);if(TEST)ch.dataset.b=it[1];ch.onclick=e=>{e.stopPropagation();pool.querySelectorAll('.chip').forEach(x=>x.classList.remove('sel'));ch.classList.add('sel');sel=ch;};ch.ondragstart=()=>{sel=ch;};pool.appendChild(ch);});
@@ -958,7 +992,7 @@ function makeCode(name,color,score){
   const s1=letters.slice(0,3),s2=`${dig()}${dig()}${let1()}${let1()}`,s3=(score>99?`${dig()}${score}`:`${dig()}${dig()}${String(score).padStart(2,'0')}`),s4=`${let1()}${dig()}${dig()}${letters[0]}`;
   return `${s1}-${s2}-${s3}-${s4}`;}
 function finish(){clearP();
-  const code=makeCode(S.name,S.color,S.score);try{const sm=A.stages.map(sg=>sg.steps.reduce((a,st)=>a+2*countQ(st),0)),se=sm.map(()=>0);Object.keys(P.qs).forEach(id=>{const i=parseInt(id,10);if(se[i]!=null)se[i]+=(P.qs[id][1]||0);});const pr=[],sg1=[],md=[],wk=[];A.stages.forEach((sg,i)=>{if(!sm[i])return;pr.push(sg.name+' '+se[i]+'/'+sm[i]);const p=se[i]/sm[i];(p>=.85?sg1:p>=.65?md:wk).push(sg.name);});window.SendResults&&window.SendResults({v:2,answers:qRows(),meta:qMeta(),activity:window.RESULTS_ACTIVITY,name:S.name,color:S.color,score:S.score,max:S.max,code:code,parts:pr.join(' · '),strong:sg1.join('; '),mid:md.join('; '),weak:wk.join('; ')});}catch(e){}store.set(A.key,{name:S.name,score:S.score,code});
+  const code=makeCode(S.name,S.color,S.score);try{const sm=A.stages.map(sg=>sg.steps.reduce((a,st)=>a+2*countQ(st),0)),se=sm.map(()=>0);Object.keys(P.qs).forEach(id=>{const i=parseInt(id,10);if(se[i]!=null)se[i]+=(P.qs[id][1]||0);});const pr=[],sg1=[],md=[],wk=[];A.stages.forEach((sg,i)=>{if(!sm[i])return;pr.push(sg.name+' '+se[i]+'/'+sm[i]);const p=se[i]/sm[i];(p>=.85?sg1:p>=.65?md:wk).push(sg.name);});window.SendResults&&window.SendResults({activity:window.RESULTS_ACTIVITY,name:S.name,color:S.color,score:S.score,max:S.max,code:code,parts:pr.join(' · '),strong:sg1.join('; '),mid:md.join('; '),weak:wk.join('; ')});}catch(e){}store.set(A.key,{name:S.name,score:S.score,code});
   const pct=S.score/S.max;const msg=pct>=.9?`Outstanding, ${S.name}! You're a ${A.title} superstar! 🌟`:pct>=.75?`Great job, ${S.name}! You really know your stuff! 🎉`:pct>=.5?`Nice effort, ${S.name}! You finished every step! 💪`:`You did it, ${S.name}! Every step finished. Keep practicing! 👏`;
   main.innerHTML=`<div class="card hero"><h1>🏁 Activity Complete!</h1><p style="font-size:24px;font-weight:900">${msg}</p>
    <p style="font-size:22px">Your score: <b>${S.score} / ${S.max}</b></p>
