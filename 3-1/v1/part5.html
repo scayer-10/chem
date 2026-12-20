@@ -803,7 +803,7 @@ function interviewLab(w,api){
   ['How often do you fly?','“For work, about 20 round trips a year. Each flight is about 4 hours.”',['Lots of flights','Almost never fly'],0.8,'#7c3aed','Flights'],
   ['What is the ground like where you live?','“Our area has granite bedrock with uranium in it. We never tested our basement for radon.”',['Radon risk','No radon risk'],2.3,'#f97316','Radon in the basement'],
   ['Any medical tests with radioactive materials?','“Last year I had a nuclear medicine bone scan.”',['Yes, a nuclear scan','No medical tests'],6.3,'#ef4444','Nuclear medicine scan'],
-  ['What is your job?','“I teach 3rd grade.”',['Radiation worker','Not a radiation job'],0,'#000','(job adds nothing)'],
+  ['What is your job?','“I teach 3rd grade.”',['Not a radiation job','Radiation worker'],0,'#000','(job adds nothing)'],
   ['Any favorite snacks?','“I eat a banana every single day!”',['Daily banana','No bananas'],0.04,'#facc15','365 bananas']];
  w.innerHTML=`<div class="p35"><p style="font-size:18px">Interview <b>Jordan</b> about daily life. After each answer, click the choice that matches. Watch Jordan's yearly radiation dose meter rise (or not!).</p>
  <p style="font-size:15px">Unit: <b>mSv</b> (millisieverts). Fun fact: 1 banana gives you about 0.0001 mSv, because bananas contain a little natural radioactive potassium-40. So <b>1 mSv ≈ 10,000 bananas</b> 🍌.</p>
@@ -820,7 +820,7 @@ function interviewLab(w,api){
  meter();$('ivC').innerHTML=`<div class="bub j">🧑 Jordan: “Hi! Ask me anything.”</div>`;
  function ask(){if(qi>=Q.length){F.className='fb g';F.innerHTML='🎉 Interview done! Look at the meter: each color shows how much one part of Jordan\'s life added. Scroll down.';$('ivB').innerHTML='';api.done();return;}
   const q=Q[qi];$('ivC').insertAdjacentHTML('beforeend',`<div class="bub me">🎤 You: ${q[0]}</div><div class="bub j">🧑 Jordan: ${q[1]}</div>`);$('ivC').scrollTop=1e5;
-  $('ivB').innerHTML=q[2].map((o,i)=>`<button data-i="${i}">${o}</button>`).join('');
+  $('ivB').innerHTML=shf(q[2].map((o,i)=>[o,i])).map(([o,i])=>`<button data-i="${i}">${o}</button>`).join('');
   $('ivB').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(+b.dataset.i!==0){b.disabled=true;F.className='fb r';F.innerHTML='Reread Jordan\'s answer. Which choice matches?';return;}
    chipOn(w,'q'+qi);if(q[3]>0)seg.push([q[5],q[3],q[4]]);meter();F.className='fb';
    F.innerHTML=q[3]>=1?`📈 That adds <b>${q[3]} mSv</b> (about ${Math.round(q[3]*10000).toLocaleString()} bananas).`:q[3]>0?`📈 Only <b>${q[3]} mSv</b>. A tiny amount!`:'😌 No change: this job does not add radiation exposure.';
