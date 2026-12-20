@@ -454,7 +454,7 @@ function mountKinds(w,api){
    chipsHTML([['M','8 metals (0/8)'],['NM','14 nonmetals (0/14)'],['SM','4 semi-metals (0/4)']])+`<div class="mat41wrap">${matHTML({fill:'all',covers:false,cls:'pickable'})}</div><div class="fb"></div>`;
   const got=new Set(),fb=w.querySelector('.fb');const tot={M:8,NM:14,SM:4};
   w.querySelectorAll('.mc').forEach(c=>{const s=c.dataset.s,k=D[s][4];c.onclick=()=>{if(got.has(s))return;
-    const z=zoomBox(`${cardImg(s,1.7)}<div style="font:900 21px Nunito;margin:8px 0">What color are the VALENCE electrons? So this atom is a…</div><div>${['M','NM','SM'].map(x=>`<button class="nb" style="background:${KCOL[x]}" data-k="${x}"${TEST&&x===k?' data-ok="1"':''}>${KIND[x]}</button>`).join('')}</div><div class="zm" style="min-height:26px;font-weight:800;color:#c62828"></div><button class="x" style="margin-top:6px">Close ✕</button>`);
+    const z=zoomBox(`${cardImg(s,1.7)}<div style="font:900 21px Nunito;margin:8px 0">What color are the VALENCE electrons? So this atom is a…</div><div>${['M','SM','NM'].map(x=>`<button class="nb" style="background:${KCOL[x]}" data-k="${x}"${TEST&&x===k?' data-ok="1"':''}>${KIND[x]}</button>`).join('')}</div><div class="zm" style="min-height:26px;font-weight:800;color:#c62828"></div><button class="x" style="margin-top:6px">Close ✕</button>`);
     z.onclick=e=>{if(e.target===z||e.target.classList.contains('x'))z.remove();};
     z.querySelectorAll('.nb').forEach(b=>b.onclick=()=>{if(b.dataset.k!==k){z.querySelector('.zm').innerHTML='Look at the COLORED dots in the outermost energy level: <b style="color:#1e6fe0">blue</b> = metal, <b style="color:#e53935">red</b> = nonmetal, <b style="color:#2e9e44">green</b> = semi-metal.';return;}
       z.remove();got.add(s);c.insertAdjacentHTML('beforeend',`<span class="kb" style="background:${KCOL[k]}">${k}</span>`);
@@ -578,7 +578,7 @@ function e18Mount(w,api){const R=[['K','LEFT'],['Se','RIGHT'],['Ca','LEFT'],['Ga
   show();}
 
 /* ---------- Putting it all together: rows of her Part 9 table ---------- */
-const COLS=['Period #','# Energy Levels','Group #','# Valence e⁻','Metal, Nonmetal, Semi-metal','Valence e⁻ color','e⁻ in 1st','e⁻ in 2nd','e⁻ in 3rd','e⁻ in 4th','TOTAL e⁻','# Protons','Name','Symbol'];
+const COLS=['Period #','# Energy Levels','Group #','# Valence e⁻','Metal, Semi-metal, Nonmetal','Valence e⁻ color','e⁻ in 1st','e⁻ in 2nd','e⁻ in 3rd','e⁻ in 4th','TOTAL e⁻','# Protons','Name','Symbol'];
 const NAMES=P.NAME;
 function rowData(s){const d=D[s],sh=d[3],tot=sh.reduce((a,b)=>a+b,0);return [d[1],sh.length,d[2],val(s),KIND[d[4]],KCN[d[4]],sh[0],sh[1],sh[2],sh[3],tot,d[0],NAMES[s],s];}
 const sel=(opts,v)=>`<select class="cell" data-v="${v}"><option value="">?</option>${opts.map(o=>`<option>${o}</option>`).join('')}</select>`;
@@ -586,8 +586,8 @@ function rowHTML(s,given){const r=rowData(s);
   return `<div style="overflow-x:auto"><table class="rowt41"><tr>${COLS.map(c=>`<th>${c}</th>`).join('')}</tr><tr>${r.map((v,i)=>{
     if(v===undefined)return '<td class="dk"></td>';
     if(given.includes(i))return `<td class="${i===13?'sym':''}">${v}</td>`;
-    if(i===4)return `<td>${sel(['Metal','Nonmetal','Semi-metal'],v)}</td>`;
-    if(i===5)return `<td>${sel(['Blue','Red','Green'],v)}</td>`;
+    if(i===4)return `<td>${sel(['Metal','Semi-metal','Nonmetal'],v)}</td>`;
+    if(i===5)return `<td>${sel(['Blue','Green','Red'],v)}</td>`;
     if(i===12)return `<td>${sel(Object.values(NAMES).slice().sort(),v)}</td>`;
     return `<td><input class="cell${i===13?' sym':''}" style="width:${i===13?52:42}px" data-v="${v}" autocomplete="off"></td>`;}).join('')}</tr></table></div>`;}
 const ROWS=[
@@ -669,17 +669,17 @@ const S2C=['S','B','As'].map((s,i)=>({chip:'Fill the levels '+(i+1),ask:`This at
 /* Section 3: total e- = protons, then the mini table */
 const NAMEOPTS=Object.values(P.NAME).slice().sort();
 const S3=['Cl','Ca','Ge'].map((s,i)=>({chip:'Atom '+(i+1),ask:'Add up the electrons for <b>TOTAL e⁻</b>. Atoms are neutral, so <b># Protons</b> = TOTAL e⁻. Then find that atomic # on the mini periodic table to fill in the rest.',
-  head:elHead()+'<th>TOTAL e⁻</th><th># Protons</th><th>Name</th><th>Symbol</th><th>Metal, Nonmetal, Semi-metal</th><th>Valence e⁻ color</th>',
-  row:elCells(s,'hl41')+cin(D[s][0])+cin(D[s][0])+csel(NAMEOPTS,P.NAME[s])+`<td><input data-v="${s}" class="sym" maxlength="2" style="font-family:Georgia,serif"></td>`+csel(['Metal','Nonmetal','Semi-metal'],KIND[D[s][4]])+csel(['Blue','Red','Green'],KCN[D[s][4]]),
-  hint:`${D[s][3].join(' + ')} = ${D[s][0]}. Find ${D[s][0]} on the mini table. Its symbol color tells metal (blue), nonmetal (red) or semi-metal (green).`,win:`${D[s][0]} protons = ${nm(s)}!`}));
+  head:elHead()+'<th>TOTAL e⁻</th><th># Protons</th><th>Name</th><th>Symbol</th><th>Metal, Semi-metal, Nonmetal</th><th>Valence e⁻ color</th>',
+  row:elCells(s,'hl41')+cin(D[s][0])+cin(D[s][0])+csel(NAMEOPTS,P.NAME[s])+`<td><input data-v="${s}" class="sym" maxlength="2" style="font-family:Georgia,serif"></td>`+csel(['Metal','Semi-metal','Nonmetal'],KIND[D[s][4]])+csel(['Blue','Green','Red'],KCN[D[s][4]]),
+  hint:`${D[s][3].join(' + ')} = ${D[s][0]}. Find ${D[s][0]} on the mini table. Its symbol color tells metal (blue), semi-metal (green) or nonmetal (red).`,win:`${D[s][0]} protons = ${nm(s)}!`}));
 
 /* ---------- Review ---------- */
 const cardTile=s=>`<span class="pair41">${cardImg(s,.34)}</span>`;
 const GQ=[];
-ALL.forEach(s=>GQ.push(()=>({q:`<div style="display:flex;align-items:center;gap:14px;justify-content:center">${cardImg(s,1)}<span>Metal, nonmetal or semi-metal?</span></div>`,opts:['Metal','Nonmetal','Semi-metal'],a:KIND[D[s][4]]})));
-[2,3,4,5,6].forEach(p=>GQ.push(()=>({q:`Period ${p} → how many energy levels?`,opts:shf([p,p+1,p-1,8].map(String)).filter((x,i,a)=>a.indexOf(x)===i),a:String(p)})));
-[1,2,14,15,16,17].forEach(g=>GQ.push(()=>({q:`Group ${g} → how many valence e⁻?`,opts:shf([g%10,(g%10)+1,g,Math.max(1,(g%10)-1)].map(String)).filter((x,i,a)=>a.indexOf(x)===i),a:String(g%10)})));
-GQ.push(()=>({q:'Metals are on which side of the zig-zag line?',opts:['Left','Right'],a:'Left'}),()=>({q:'Nonmetal atoms are ___ than metal atoms in the same Period.',opts:['Smaller','Larger'],a:'Smaller'}),
+ALL.forEach(s=>GQ.push(()=>({q:`<div style="display:flex;align-items:center;gap:14px;justify-content:center">${cardImg(s,1)}<span>Metal, semi-metal or nonmetal?</span></div>`,opts:['Metal','Semi-metal','Nonmetal'],a:KIND[D[s][4]],fixed:true})));
+[2,3,4,5,6].forEach(p=>GQ.push(()=>({q:`Period ${p} → how many energy levels?`,opts:[p,p+1,p-1,8].filter((x,i,a)=>a.indexOf(x)===i).sort((x,y)=>x-y).map(String),a:String(p),fixed:true})));
+[1,2,14,15,16,17].forEach(g=>GQ.push(()=>({q:`Group ${g} → how many valence e⁻?`,opts:[g%10,(g%10)+1,g,Math.max(1,(g%10)-1)].filter((x,i,a)=>a.indexOf(x)===i).sort((x,y)=>x-y).map(String),a:String(g%10),fixed:true})));
+GQ.push(()=>({q:'Metals are on which side of the zig-zag line?',opts:['Left','Right'],a:'Left',fixed:true}),()=>({q:'Nonmetal atoms are ___ than metal atoms in the same Period.',opts:['Smaller','Larger'],a:'Smaller',fixed:true}),
  ()=>({q:'Which metal touches the zig-zag line?',opts:['Aluminum (Al)','Boron (B)','Silicon (Si)','Carbon (C)'],a:'Aluminum (Al)'}),()=>({q:'Which nonmetal is on the LEFT side?',opts:['Hydrogen (H)','Helium (He)','Lithium (Li)','Sodium (Na)'],a:'Hydrogen (H)'}));
 
 window.ACT={
@@ -699,12 +699,12 @@ window.ACT={
    <div style="text-align:center;margin-top:10px"><p style="font-size:18px;font-weight:800">The whole periodic table uses the same colors: <span style="color:#1e6fe0">blue boxes = metals</span>, <span style="color:#e53935">red = nonmetals</span>, <span style="color:#2e9e44">green = semi-metals</span>, with the zig-zag line between them.</p><img src="${HER41.pt118}" alt="periodic table outline colored by metal, nonmetal and semi-metal" style="width:min(720px,95%)"></div>`},
   {t:'explore',title:'Find the zig-zag line',mount:zigMount},
   {t:'explore',title:'Label the mat: M, NM and SM',mount:labelMount},
-  {t:'cloze',intro:'<b>📝 Compare the labels to the zig-zag line</b>',text:'The metals (blue M) are [[on the left of|touching|on the right of]] the zig-zag line.<br>The nonmetals (red NM) are [[on the right of|on the left of|touching]] the zig-zag line.<br>The semi-metals (green SM) are [[touching|on the left of|on the right of]] the zig-zag line.'},
+  {t:'cloze',intro:'<b>📝 Compare the labels to the zig-zag line</b>',text:'The metals (blue M) are [[on the left of|touching|on the right of]] the zig-zag line.<br>The nonmetals (red NM) are [[on the right of|on the left of|touching]] the zig-zag line.<br>The semi-metals (green SM) are [[touching|on the left of|on the right of]] the zig-zag line.',order:['on the left of','touching','on the right of']},
   {t:'explore',title:'⭐ Find the 2 exceptions (scored)',scored:2,mount:excMount},
   {t:'explore',title:'Click the semi-metals',mount:smMount},
   {t:'boxes',title:'📝 The semi-metals',q:'Fill in every box for the semi-metals you just clicked. 📋 Use your periodic table.<br><span style="font-size:17px;color:#555">ℹ️ There are <b>more</b> semi-metals further down the periodic table. This activity only uses the first 4 Periods.</span>',
    html:`<table class="rowt41"><tr><th>Name</th><th>Symbol</th><th>Atomic #</th><th>Group #</th><th>Period #</th></tr>${['B','Si','Ge','As'].map(s=>`<tr><td>${P.NAME[s]}</td><td><input class="cell sym" style="width:52px" data-v="${s}"></td><td><input class="cell" data-v="${D[s][0]}"></td><td><input class="cell" data-v="${D[s][2]}"></td><td><input class="cell" data-v="${D[s][1]}"></td></tr>`).join('')}</table>`,hint:'Atomic # = number of protons, the whole number in each box of your periodic table.'},
-  {t:'cloze',intro:`<b>📝 Metals vs. nonmetals</b>: compare a METAL atom with a NONMETAL atom in the same Period.<br><span style="display:inline-flex;gap:18px;align-items:center;margin-top:6px">${cardImg('Na',.6)}<b style="font-size:22px">vs.</b>${cardImg('Cl',.6)}</span>`,text:'Compared with nonmetals in the same Period:<br>• Metal atoms have [[fewer|more]] valence electrons.<br>• Metal atoms have [[fewer|more]] protons.<br>• So metal atoms have a [[weaker|stronger]] nuclear pull on their electrons.<br>• A metal\'s valence electrons are [[farther from|closer to]] the nucleus.<br>• So metal atoms are [[larger|smaller]] than nonmetal atoms.'},
+  {t:'cloze',intro:`<b>📝 Metals vs. nonmetals</b>: compare a METAL atom with a NONMETAL atom in the same Period.<br><span style="display:inline-flex;gap:18px;align-items:center;margin-top:6px">${cardImg('Na',.6)}<b style="font-size:22px">vs.</b>${cardImg('Cl',.6)}</span>`,text:'Compared with nonmetals in the same Period:<br>• Metal atoms have [[fewer|more]] valence electrons.<br>• Metal atoms have [[fewer|more]] protons.<br>• So metal atoms have a [[weaker|stronger]] nuclear pull on their electrons.<br>• A metal\'s valence electrons are [[farther from|closer to]] the nucleus.<br>• So metal atoms are [[larger|smaller]] than nonmetal atoms.',order:['fewer','more','weaker','stronger','closer to','farther from','smaller','larger']},
   {t:'info',title:'📓 Notes to Self: Boxes 18 and 19',btn:'✏️ I recorded notes in Boxes 18 & 19 on my Notes to Self sheet',html:NTS([[18,'METALS, SEMI-METALS/METALLOIDS, NONMETALS'],[19,'METALS vs. NONMETALS NUCLEAR PULL vs. SIZE']])}
  ]},
  {name:'Levels & Periods',goal:'Connect the number of energy levels to the Period #.',steps:[
@@ -737,9 +737,9 @@ window.ACT={
   {t:'info',title:'📓 Notes to Self: Box 22',btn:'✏️ I recorded notes in Box 22 on my Notes to Self sheet',html:NTS([[22,'CONNECTION #3 TOTAL ELECTRONS & PROTONS']])}
  ]},
  {name:'Review',goal:'Show what you know about the whole periodic table pattern.',steps:[
-  {t:'sort',title:'Metal, nonmetal or semi-metal?',how:'Look at the valence electron colors. Click a card, then click a box.',buckets:['Metal','Nonmetal','Semi-metal'],scored:6,items:[
-   [cardTile('Ca'),0,'Blue valence e⁻ = metal.'],[cardTile('Al'),0,'Blue = metal, even though it touches the line!'],[cardTile('O'),1,'Red = nonmetal.'],[cardTile('H'),1,'Red = nonmetal, even though it is on the left!'],
-   [cardTile('Ge'),2,'Green = semi-metal.'],[cardTile('B'),2,'Green = semi-metal.']]},
+  {t:'sort',title:'Metal, semi-metal or nonmetal?',how:'Look at the valence electron colors. Click a card, then click a box.',buckets:['Metal','Semi-metal','Nonmetal'],scored:6,items:[
+   [cardTile('Ca'),0,'Blue valence e⁻ = metal.'],[cardTile('Al'),0,'Blue = metal, even though it touches the line!'],[cardTile('O'),2,'Red = nonmetal.'],[cardTile('H'),2,'Red = nonmetal, even though it is on the left!'],
+   [cardTile('Ge'),1,'Green = semi-metal.'],[cardTile('B'),1,'Green = semi-metal.']]},
   {t:'game',id:'pt',name:'Element Detective',kind:'pick',theme:'tickets',secs:45,goal:40,how:'Answer fast to grab tickets! Colors → metal/nonmetal. Period → energy levels. Group → valence e⁻.',bank:GQ},
   {t:'mc',title:'Quick check 1',q:'An element is in <b>Period 3, Group 16</b>. Which describes its atom?',opts:['3 energy levels, 6 valence electrons, nonmetal','6 energy levels, 3 valence electrons, metal','3 energy levels, 16 valence electrons, nonmetal','16 energy levels, 3 valence electrons, semi-metal']},
   {t:'mc',title:'Quick check 2',q:'Why is a Sodium (Na) atom larger than a Chlorine (Cl) atom?',opts:['Sodium has fewer protons, so a weaker pull holds its electrons further from the nucleus','Sodium has more energy levels','Sodium is a nonmetal','Sodium has more valence electrons']},
@@ -935,7 +935,7 @@ R.explore=(c,st,done)=>{const sc=st.scored&&/\(scored\)/i.test(st.title||'');c.i
 R.cloze=(c,st,done)=>{
   c.innerHTML=head(st,'SUMMARIZE IT · choose the words','sc')+(st.intro?`<p>${st.intro}</p>`:'');
   const p=h('div',{class:'cloze'});const qs=[];
-  p.innerHTML=st.text.replace(/\[\[(.*?)\]\]/g,(m,g,off)=>{const o=g.split('|');const tx=st.text,b0=Math.max(tx.lastIndexOf('. ',off),tx.lastIndexOf('? ',off),tx.lastIndexOf('! ',off)),e1=tx.slice(off+m.length).search(/[.?!](\s|$)/),s0=b0<0?0:b0+2,sen=tx.slice(s0,e1<0?tx.length:off+m.length+e1+1).replace(/\[\[(.*?)\]\]/g,(mm,g2,o2)=>s0+o2===off?'___':g2.split('|')[0]);qs.push({ans:o[0],n:o.length,sen,q:Q()});return `<select data-i="${qs.length-1}" ${TEST?`data-ans="${o[0]}"`:''}><option value="">choose…</option>${shuffle(o).map(x=>`<option>${x}</option>`).join('')}</select>`;});
+  p.innerHTML=st.text.replace(/\[\[(.*?)\]\]/g,(m,g,off)=>{const o=g.split('|');const tx=st.text,b0=Math.max(tx.lastIndexOf('. ',off),tx.lastIndexOf('? ',off),tx.lastIndexOf('! ',off)),e1=tx.slice(off+m.length).search(/[.?!](\s|$)/),s0=b0<0?0:b0+2,sen=tx.slice(s0,e1<0?tx.length:off+m.length+e1+1).replace(/\[\[(.*?)\]\]/g,(mm,g2,o2)=>s0+o2===off?'___':g2.split('|')[0]);qs.push({ans:o[0],n:o.length,sen,q:Q()});return `<select data-i="${qs.length-1}" ${TEST?`data-ans="${o[0]}"`:''}><option value="">choose…</option>${(st.order?o.slice().sort((x,y)=>st.order.indexOf(x)-st.order.indexOf(y)):shuffle(o)).map(x=>`<option>${x}</option>`).join('')}</select>`;});
   c.appendChild(p);const fb=h('div',{class:'fb'});const b=h('button',{class:'pri'},'Check ✓');c.appendChild(h('div',{style:'margin-top:8px'})).appendChild(b);c.appendChild(fb);
   b.onclick=()=>{let got=0,miss=0,empty=0;
     p.querySelectorAll('select').forEach(s=>{const o=qs[+s.dataset.i];if(o.q.locked)return;if(!s.value){empty++;return;}
@@ -1054,7 +1054,7 @@ function questionDeck(st){
   const draw=()=>{if(bank){if(!deck.length)deck=shuffle(bank.map((_,i)=>i));for(let t=0;t<deck.length;t++){const it=gen(bank[deck[t]]);if(!recent.includes(key(it))||t===deck.length-1){deck.splice(t,1);return it;}}}
     let it=gen(st.items);for(let t=0;t<12&&recent.includes(key(it));t++)it=gen(st.items);return it;};
   return {next(){redo.forEach(r=>r.wait--);let i=redo.findIndex(r=>r.wait<=0&&recent[recent.length-1]!==key(r.it)),it;
-      if(i>=0){it=redo.splice(i,1)[0].it;if(!st.fixed)it=Object.assign({},it,{opts:shuffle(it.opts)});}else it=draw();
+      if(i>=0){it=redo.splice(i,1)[0].it;if(!st.fixed&&!it.fixed)it=Object.assign({},it,{opts:shuffle(it.opts)});}else it=draw();
       recent.push(key(it));if(recent.length>Math.min(4,Math.max(1,(bank?bank.length:6)-2)))recent.shift();return it;},
     wrong(it){if(!redo.some(r=>key(r.it)===key(it)))redo.push({it,wait:3});}};
 }
@@ -1137,7 +1137,7 @@ R.game=(c,st,done)=>{
       const qd=questionDeck(st);
       const nextQ=()=>{if(!live)return;const it=qd.next();
         $('.prompt',ar).innerHTML=it.q;const o=$('.opts',ar);o.innerHTML='';
-        const opts=st.fixed?it.opts:shuffle(it.opts);
+        const opts=(st.fixed||it.fixed)?it.opts:shuffle(it.opts);
         opts.forEach(t=>{const b=h('button',TEST&&t===it.a?{'data-ok':'1'}:{},t);b.onclick=()=>{if(!live)return;const ok=t===it.a;if(!ok)qd.wrong(it);streak=ok?streak+1:0;const [p,m]=hit(ok);
           bump(p,ok?m:`${m} It was "${it.a}".`);$('.streak',ar).textContent=streak>=2?`🔥 Streak: ${streak}`:'';
           o.querySelectorAll('button').forEach(x=>x.disabled=true);setTimeout(nextQ,ok?450:900);};o.appendChild(b);});};
