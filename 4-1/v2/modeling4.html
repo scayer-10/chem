@@ -253,10 +253,12 @@ table.hlt input.cell{font-size:17px;text-align:center;padding:4px}
 
 .scorebox{background:#dff5e3;border:3px solid #2e9e44;border-radius:12px;padding:8px 14px;font-size:18px;font-weight:700;color:#1b5e20;margin:8px 0}
 </style><script>
+window.CODE_ACT='4-1/v2/modeling4';
 /* Completion Code v2 (Google Classroom era, 12-21-2026).
    Look: SHA-58KK0723961-4072  (name letters - 11 mostly-digit characters - 4-digit check)
    Teacher rule: in the long middle part, find the DOUBLE LETTER. The 3 digits right after it are the score.
-   The last 4 digits are a secret check, so changing any character makes the code fail in Grade Tracker. */
+   The last 4 digits are a secret check that also includes WHICH activity made the code (window.CODE_ACT,
+   e.g. '4-1/v2/modeling3'), so a code copied from another activity, or changed by hand, fails in Grade Tracker. */
 window.makeCodeV2=function(name,score,key){
   var SECRET='tc-chem-2026-k7Q2';
   var L='ABCDEFGHJKLMNPQRSTUVWXYZ',D='0123456789',i;
@@ -272,10 +274,10 @@ window.makeCodeV2=function(name,score,key){
   for(i=0;i<N;i++){if(mid[i]!==undefined)continue;var c;
     do{c=r()<0.85?pick(D):pick(L);}while(/[A-Z]/.test(c)&&((i>0&&mid[i-1]===c)||(i<N-1&&mid[i+1]===c)));mid[i]=c;}
   var body=s1+'-'+mid.join('');
-  return body+'-'+window.codeCheckV2(body);
+  return body+'-'+window.codeCheckV2(body,window.CODE_ACT||'');
 };
-window.codeCheckV2=function(body){
-  var s=body+'|tc-chem-2026-k7Q2',h=2166136261,i;
+window.codeCheckV2=function(body,act){
+  var s=body+'|'+(act||'')+'|tc-chem-2026-k7Q2',h=2166136261,i;
   for(i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}
   return ('000'+(h%10000)).slice(-4);
 };
