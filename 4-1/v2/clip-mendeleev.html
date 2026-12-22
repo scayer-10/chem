@@ -491,9 +491,8 @@ window.CLIPMOUNT=o=>(w,api)=>{
   let saved={};try{saved=(JSON.parse(localStorage.getItem(window.ACT.key+'-progress'))||{}).qs||{};}catch(e){}
   const had=(p,k)=>Object.keys(saved).some(id=>id.endsWith(':p'+p+'q'+k)&&saved[id][1]!=null);
   const vid='yt'+Math.random().toString(36).slice(2,8);
-  w.innerHTML=`<div class="clip"><div class="clipL"><div class="clipV"><div id="${vid}"></div></div>
-    <div class="clipB">${o.parts.map(()=>'<i><b></b></i>').join('')}</div>
-    <div class="clipC"><button class="go" data-x="play" disabled>⏳ Loading the video…</button><button data-x="back">⏪ Back 10 seconds</button><button data-x="again">↺ Replay this part</button></div>
+  w.innerHTML=`<div class="clip"><div class="clipL"><div class="clipC"><button class="go" data-x="play" disabled>⏳ Loading the video…</button><button data-x="back">⏪ Back 10 seconds</button><button data-x="again">↺ Replay this part</button></div>
+    <div class="clipB">${o.parts.map(()=>'<i><b></b></i>').join('')}</div><div class="clipV"><div id="${vid}"></div></div>
     <div class="clipF" hidden></div></div><div class="clipR"></div></div>`;
   const $=s=>w.querySelector(s),R=$('.clipR'),bars=[...w.querySelectorAll('.clipB b')],bPlay=$('[data-x=play]'),bBack=$('[data-x=back]'),bAgain=$('[data-x=again]'),F=$('.clipF');
   let cur=0,pl=null,ready=false,seen=0,watched=false,failed=false,finished=false,unlock=()=>{};
@@ -519,7 +518,7 @@ window.CLIPMOUNT=o=>(w,api)=>{
   const fallback=()=>{const p=part();F.hidden=false;F.innerHTML=`⚠️ The video did not load here. Watch it on YouTube instead:<br><a href="https://www.youtube.com/watch?v=${o.video}&t=${Math.floor(p.a)}s" target="_blank" rel="noopener">▶ Open the video at ${mmss(p.a)}</a> and <b>STOP at ${mmss(p.b)}</b>. Then come back to this tab.<br>${watched?'':`<button class="go" style="margin-top:8px" data-x="did">I watched ${mmss(p.a)} to ${mmss(p.b)} ✓</button>`}`;
     const d=F.querySelector('[data-x=did]');if(d)d.onclick=()=>{d.remove();doneWatching();};};
   const showPart=()=>{const p=part(),pi=cur;watched=false;seen=p.a;
-    const c=h('div',{class:'clipP'},`<h4>Part ${pi+1} of ${N}: ${p.name}</h4><div class="clipW">👀 Watch for: ${p.watch}</div><div class="lk" style="font-weight:800;color:#6b7280">🔒 Click <b>▶ Play Part ${pi+1}</b> under the video. The questions open when the video pauses.</div><div class="qs"></div>`);R.appendChild(c);
+    const c=h('div',{class:'clipP'},`<h4>Part ${pi+1} of ${N}: ${p.name}</h4><div class="clipW">👀 Watch for: ${p.watch}</div><div class="lk" style="font-weight:800;color:#6b7280">🔒 Click <b>▶ Play Part ${pi+1}</b> above the video. The questions open when the video pauses.</div><div class="qs"></div>`);R.appendChild(c);
     label();if(failed)fallback();
     unlock=()=>{c.querySelector('.lk').remove();const box=c.querySelector('.qs');let left=p.qs.length;
       const next=()=>{if(--left)return;
@@ -535,6 +534,7 @@ window.CLIPMOUNT=o=>(w,api)=>{
   };
   /* skip parts whose questions were all answered before a reload (points are already counted) */
   while(cur<N-1&&o.parts[cur].qs.every((_,k)=>had(cur,k))){R.appendChild(h('div',{class:'clipD'},`✅ Part ${cur+1}: ${o.parts[cur].name}`));bars[cur].style.width='100%';cur++;}
+  const stick=()=>{const t=document.querySelector('.top');if(t)$('.clipL').style.top=(t.offsetHeight+8)+'px';};stick();addEventListener('resize',stick);
   showPart();
   const to=setTimeout(fail,15000);
   loadYT().then(()=>{pl=new YT.Player(vid,{width:'100%',height:'100%',videoId:o.video,

@@ -491,9 +491,8 @@ window.CLIPMOUNT=o=>(w,api)=>{
   let saved={};try{saved=(JSON.parse(localStorage.getItem(window.ACT.key+'-progress'))||{}).qs||{};}catch(e){}
   const had=(p,k)=>Object.keys(saved).some(id=>id.endsWith(':p'+p+'q'+k)&&saved[id][1]!=null);
   const vid='yt'+Math.random().toString(36).slice(2,8);
-  w.innerHTML=`<div class="clip"><div class="clipL"><div class="clipV"><div id="${vid}"></div></div>
-    <div class="clipB">${o.parts.map(()=>'<i><b></b></i>').join('')}</div>
-    <div class="clipC"><button class="go" data-x="play" disabled>⏳ Loading the video…</button><button data-x="back">⏪ Back 10 seconds</button><button data-x="again">↺ Replay this part</button></div>
+  w.innerHTML=`<div class="clip"><div class="clipL"><div class="clipC"><button class="go" data-x="play" disabled>⏳ Loading the video…</button><button data-x="back">⏪ Back 10 seconds</button><button data-x="again">↺ Replay this part</button></div>
+    <div class="clipB">${o.parts.map(()=>'<i><b></b></i>').join('')}</div><div class="clipV"><div id="${vid}"></div></div>
     <div class="clipF" hidden></div></div><div class="clipR"></div></div>`;
   const $=s=>w.querySelector(s),R=$('.clipR'),bars=[...w.querySelectorAll('.clipB b')],bPlay=$('[data-x=play]'),bBack=$('[data-x=back]'),bAgain=$('[data-x=again]'),F=$('.clipF');
   let cur=0,pl=null,ready=false,seen=0,watched=false,failed=false,finished=false,unlock=()=>{};
@@ -519,7 +518,7 @@ window.CLIPMOUNT=o=>(w,api)=>{
   const fallback=()=>{const p=part();F.hidden=false;F.innerHTML=`⚠️ The video did not load here. Watch it on YouTube instead:<br><a href="https://www.youtube.com/watch?v=${o.video}&t=${Math.floor(p.a)}s" target="_blank" rel="noopener">▶ Open the video at ${mmss(p.a)}</a> and <b>STOP at ${mmss(p.b)}</b>. Then come back to this tab.<br>${watched?'':`<button class="go" style="margin-top:8px" data-x="did">I watched ${mmss(p.a)} to ${mmss(p.b)} ✓</button>`}`;
     const d=F.querySelector('[data-x=did]');if(d)d.onclick=()=>{d.remove();doneWatching();};};
   const showPart=()=>{const p=part(),pi=cur;watched=false;seen=p.a;
-    const c=h('div',{class:'clipP'},`<h4>Part ${pi+1} of ${N}: ${p.name}</h4><div class="clipW">👀 Watch for: ${p.watch}</div><div class="lk" style="font-weight:800;color:#6b7280">🔒 Click <b>▶ Play Part ${pi+1}</b> under the video. The questions open when the video pauses.</div><div class="qs"></div>`);R.appendChild(c);
+    const c=h('div',{class:'clipP'},`<h4>Part ${pi+1} of ${N}: ${p.name}</h4><div class="clipW">👀 Watch for: ${p.watch}</div><div class="lk" style="font-weight:800;color:#6b7280">🔒 Click <b>▶ Play Part ${pi+1}</b> above the video. The questions open when the video pauses.</div><div class="qs"></div>`);R.appendChild(c);
     label();if(failed)fallback();
     unlock=()=>{c.querySelector('.lk').remove();const box=c.querySelector('.qs');let left=p.qs.length;
       const next=()=>{if(--left)return;
@@ -535,6 +534,7 @@ window.CLIPMOUNT=o=>(w,api)=>{
   };
   /* skip parts whose questions were all answered before a reload (points are already counted) */
   while(cur<N-1&&o.parts[cur].qs.every((_,k)=>had(cur,k))){R.appendChild(h('div',{class:'clipD'},`✅ Part ${cur+1}: ${o.parts[cur].name}`));bars[cur].style.width='100%';cur++;}
+  const stick=()=>{const t=document.querySelector('.top');if(t)$('.clipL').style.top=(t.offsetHeight+8)+'px';};stick();addEventListener('resize',stick);
   showPart();
   const to=setTimeout(fail,15000);
   loadYT().then(()=>{pl=new YT.Player(vid,{width:'100%',height:'100%',videoId:o.video,
@@ -556,11 +556,11 @@ window.ACT={
  {name:'Watch & Answer',goal:'Find out why elements in the same Group act alike.',steps:[
   {t:'info',title:'The video uses different words',html:`<p style="font-size:19px">Same ideas, different names. Here is what the words mean:</p><table style="border-collapse:collapse;font-size:20px;font-weight:800"><tr style="background:#14213d;color:#fff"><th style="padding:8px 18px;text-align:left">🎬 The video says</th><th style="padding:8px 18px;text-align:left">📓 We say</th></tr>${words.map(([a,b],i)=>`<tr style="background:${i%2?'#f7f9ff':'#fff'}"><td style="padding:8px 18px;border:2px solid #14213d">${a}</td><td style="padding:8px 18px;border:2px solid #14213d;color:#1e6fe0">${b}</td></tr>`).join('')}</table>`},
   {t:'explore',title:'Watch and answer (scored)',scored:12,mount:window.CLIPMOUNT({video:'UeG4QM28l40',parts:[
-   {a:624.4,b:654.9,name:'The first column',watch:'What is the same in every element of the first column?',qs:[
+   {a:624.4,b:654.6,name:'The first column',watch:'What is the same in every element of the first column?',qs:[
     {q:'Going <b>DOWN</b> a column, each element has one more ___ than the one above it.',opts:['energy level (shell)','valence electron','nucleus'],hint:'The video calls it a "shell".'},
     {q:'How many electrons do lithium, sodium and potassium each have in their <b>outermost</b> energy level?',opts:['1','2','7','8'],order:['1','2','7','8'],hint:'The video calls it a "lonely single electron".'},
     {q:'Why does the first column react so fast?',opts:['Its one outer electron is easy to give away','Its outermost energy level is full','It has no electrons to share'],hint:'What happens to that lonely electron?'}]},
-   {a:654.9,b:681.3,name:'The right-hand side',watch:'Which elements want 1 more electron? Which want nothing?',qs:[
+   {a:654.6,b:681.3,name:'The right-hand side',watch:'Which elements want 1 more electron? Which want nothing?',qs:[
     {q:'How many electrons do fluorine, chlorine and bromine each have in their <b>outermost</b> energy level?',opts:['7','1','2','8'],order:['1','2','7','8'],hint:'They are one short of 8.'},
     {q:'Why do fluorine, chlorine and bromine pull so hard on nearby electrons?',opts:['They need just 1 more to have a full set of 8','They have too many electrons','Their outermost energy level is already full'],hint:'Think: 7 + ? = 8.'},
     {q:'Why do the noble gases barely react?',opts:['Their outermost energy level is already full','They have no electrons','They have only 1 valence electron'],hint:'Do they need to give or take anything?'}]},
