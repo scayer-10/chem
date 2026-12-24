@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Shift: Keep the Lights On</title>
+<meta name="claude:search" content="A nuclear power plant game for high school chemistry. Players load fuel pellets, start a reactor, then match a town's electricity demand for 24 hours with control rods and two water pumps, and handle a crisis. Animated cutaway plant with zoomed views of fission, the steam generator, turbine and condenser.">
+<script>/* results-sender v1: posts finished results to the teacher's Google Sheet */
+window.RESULTS_URL="https://script.google.com/macros/s/AKfycbxpndy7V8zXA-V63ZORzg8LwkQrPnxbodlUhlh8PiiqSDSQV-sVC1Vw0RTPbMUuTDUcCg/exec";window.RESULTS_ACTIVITY="3-2 Night Shift Game ACP";
+window.SendResults=function(d){var U=window.RESULTS_URL;if(!U||U.indexOf('https://')!==0||location.hash==='#test')return;
+ var k='sent:'+d.activity+':'+d.code;try{if(localStorage.getItem(k))return;}catch(e){}
+ var note=function(t){var n=document.createElement('div');n.textContent=t;n.style.cssText='position:fixed;left:16px;bottom:16px;z-index:99999;background:#14213d;color:#fff;font:700 16px system-ui,sans-serif;padding:10px 16px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.3)';document.body.appendChild(n);setTimeout(function(){n.remove();},6000);};
+ try{fetch(U,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)})
+  .then(function(){try{localStorage.setItem(k,'1');}catch(e){}note('Your results were sent to your teacher.');})
+  .catch(function(){note('Results could not be sent. Your Completion Code still counts!');});}catch(e){}};
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Seafoam panels and engraved plates: the real colour of 1950s-70s reactor control rooms. */
+:root{--foam:#a9cfbd;--foam2:#8dbba6;--foamL:#d5e9df;--ink:#12302a;--cream:#f7f2df;--red:#cf3127;--amber:#f0a31c;--hot:#ee5a3e;--cool:#2b86c9;--ok:#2c8a57;
+--disp:"Barlow Condensed","Arial Narrow",Arial,sans-serif;--body:"Barlow","Segoe UI",Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--ink);color:var(--ink);font:500 17px/1.42 var(--body);display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) auto;height:100vh;height:100dvh;overflow:hidden}
+h1,h2,h3{font-family:var(--disp);font-weight:700;line-height:1.05;margin:0;text-wrap:balance}p{margin:.5em 0}
+button{font:700 17px/1.15 var(--body);color:var(--ink);background:var(--cream);border:0;border-radius:8px;padding:11px 18px;min-height:44px;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+button:hover{filter:brightness(1.05)}button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.35)}button:disabled{opacity:.45;cursor:not-allowed}
+button.main{background:var(--amber)}:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 6px var(--ink)}
+/* top bar */
+#bar{grid-column:1/-1;background:var(--ink);color:var(--cream);display:flex;align-items:center;gap:20px;padding:6px 14px;min-height:50px}
+#bar b{font:700 25px/1 var(--disp)}#bar .t{margin-right:auto;font:700 22px/1 var(--disp)}
+.stat{display:flex;align-items:baseline;gap:7px;font-size:15px;white-space:nowrap}
+#mult{background:var(--amber);color:var(--ink);border-radius:5px;padding:2px 8px}#mult[data-m="1"]{background:#3d5a53;color:var(--cream)}
+#bar button{min-height:36px;padding:6px 12px;font-size:15px;background:#2a4b44;color:var(--cream);box-shadow:none}
+.grid{width:92px;height:12px;border-radius:3px;background:#37534c;overflow:hidden;align-self:center}.grid i{display:block;height:100%;background:#ffd56b;width:100%}.grid.low i{background:#ff6a55}
+/* scene */
+#scene{position:relative;overflow:hidden;background:#10204a}#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+#views{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#views button{min-height:38px;padding:7px 13px;font-size:15px;background:rgba(247,242,223,.93)}#views button[aria-pressed=true]{background:var(--ink);color:var(--cream)}
+#views button.new::after{content:"+200";margin-left:7px;color:#a34a00;font-size:13px}
+#coach{position:absolute;left:50%;top:10px;transform:translateX(-50%);max-width:min(760px,calc(100% - 20px));width:max-content;background:var(--cream);border-radius:8px;padding:9px 16px;font-weight:600;font-size:17px;box-shadow:0 3px 14px rgba(0,0,0,.35)}
+#coach:empty{display:none}#coach.bad{background:var(--red);color:#fff}#coach.good{background:var(--ok);color:#fff}
+#acts{position:absolute;left:0;right:0;bottom:14px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap;padding:0 10px}#acts button{font-size:20px;padding:13px 26px;min-height:54px}
+#pops{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pop{position:absolute;left:50%;top:27%;transform:translateX(-50%);font:700 38px/1.05 var(--disp);color:#fff;text-align:center;text-shadow:0 2px 0 var(--ink),0 0 16px var(--ink);animation:pop 2s ease-out forwards;width:92%}
+@keyframes pop{0%{opacity:0;scale:.7}12%{opacity:1;scale:1.06}20%{scale:1}75%{opacity:1}100%{opacity:0;translate:0 -36px}}
+/* forecast */
+#fore{background:var(--foam);padding:5px 12px 6px;height:112px;display:grid;grid-template-rows:auto 1fr}#fore div{font-size:14px;font-weight:600;display:flex;justify-content:space-between;gap:10px;white-space:nowrap;overflow:hidden}#fore canvas{width:100%;height:100%;min-height:0;display:block}
+/* console */
+#con{grid-row:2/4;grid-column:2;width:352px;background:var(--foam);padding:10px;display:flex;flex-direction:column;gap:9px;overflow:auto;border-left:4px solid var(--foam2)}
+.mod{background:var(--foamL);border-radius:10px;padding:8px 11px 9px;flex:1;display:flex;flex-direction:column;justify-content:space-between;min-height:158px}
+.mod h3{font-size:21px;display:flex;justify-content:space-between;align-items:baseline}.mod h3 span{font:700 16px var(--body)}
+.mod .g{display:flex;align-items:center;gap:10px}.mod svg{width:158px;flex:none;display:block}.rd{font-size:14px;line-height:1.25}.rd b{display:block;font:700 27px/1 var(--disp)}
+.mod.warn{background:#ffe0a6}.mod.bad{background:#ffb8ab}.mod.focus{box-shadow:0 0 0 4px var(--amber)}
+.sl{display:flex;gap:8px;align-items:center}.sl button{width:42px;min-height:38px;padding:0;font-size:24px;line-height:1;flex:none}
+input[type=range]{flex:1;appearance:none;-webkit-appearance:none;height:34px;background:none;margin:0;cursor:pointer;width:100%}
+input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:var(--ink)}input[type=range]::-moz-range-track{height:10px;border-radius:5px;background:var(--ink)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:32px;margin-top:-11px;border-radius:5px;border:3px solid var(--ink);background:linear-gradient(90deg,var(--cream) 42%,var(--red) 42% 58%,var(--cream) 58%)}
+input[type=range]::-moz-range-thumb{width:20px;height:28px;border-radius:5px;border:3px solid var(--ink);background:linear-gradient(90deg,var(--cream) 42%,var(--red) 42% 58%,var(--cream) 58%)}
+body:not([data-p=run]):not([data-p=start]):not([data-p=crisis]) :is(#con,#fore,#views){display:none}body[data-p=start] #fore,body[data-p=crisis] #fore{display:none}
+body:not([data-p=run]):not([data-p=crisis]) .run{display:none}
+#emg{display:none;flex-direction:column;gap:8px;flex:1}body[data-p=crisis] .mod{display:none}body[data-p=crisis] #emg{display:flex}
+#emg h2{font-size:28px;color:#8f1a12}#emg p{margin:0;font-size:16px;font-weight:600}#emg button{text-align:left;font-size:16px;padding:8px 13px;border-left:9px solid var(--red);min-height:46px}#emg button.done{background:#bfe5cd;border-color:var(--ok);opacity:1}#emg button.hint{box-shadow:0 0 0 4px var(--amber)}
+#emg .bar{height:26px;border-radius:5px;background:var(--ink);position:relative;overflow:hidden}#emg .bar i{position:absolute;inset:0 auto 0 0;background:var(--hot)}#emg .bar span{position:relative;color:#fff;font:700 15px/26px var(--body);padding-left:9px}
+/* dialogs */
+#dlg{position:fixed;inset:0;display:none;place-items:safe center;padding:14px;background:rgba(10,28,24,.62);z-index:20;overflow:auto}#dlg.on{display:grid}#dlg.clear .box{width:min(480px,100%)}#dlg.clear .box h1{font-size:clamp(44px,7vw,76px)}#dlg.clear .cols button{min-width:74px;padding:9px 8px}#dlg.clear{background:linear-gradient(90deg,rgba(9,22,40,.55),rgba(9,22,40,.05) 75%);place-items:safe center start;padding-left:max(14px,5vw)}
+.box{background:var(--cream);border-radius:14px;padding:22px 26px;width:min(690px,100%);box-shadow:0 14px 50px rgba(0,0,0,.45)}.box h1{font-size:clamp(38px,5vw,54px)}.box h2{font-size:34px}.box h3{font-size:22px}
+.box .row button:not(.main):not([data-c]){background:#fff;border:2px solid var(--ink)}.box .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}.box canvas{width:100%;height:170px;display:block;margin-top:8px}
+input[type=text]{font:600 19px var(--body);padding:9px 12px;border:2px solid var(--ink);border-radius:8px;width:230px;margin-top:6px;background:#fff;color:var(--ink)}
+.cols button{color:#fff;min-width:78px;padding:9px 12px}.cols button[aria-pressed=true]{outline:4px solid var(--ink);outline-offset:2px}
+.chain{list-style:none;margin:10px 0;padding:0}.chain li{padding:7px 0 7px 26px;position:relative;font-weight:600}.chain li::before{content:"";position:absolute;left:5px;top:14px;width:10px;height:10px;border-radius:50%;background:var(--red)}.chain li:not(:last-child)::after{content:"";position:absolute;left:9px;top:25px;bottom:-13px;width:2px;background:var(--red)}
+.how{display:grid;grid-template-columns:auto 1fr;gap:9px 16px;margin:12px 0;align-items:baseline}.how b{font:700 21px/1.1 var(--disp)}
+.big{font:700 72px/1 var(--disp);font-variant-numeric:tabular-nums}.stars{display:flex;gap:4px}.stars svg{width:50px}
+.bd{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}.bd span{background:var(--ink);color:var(--cream);border-radius:6px;padding:5px 11px;font-size:15px;font-weight:600}
+.opt{display:grid;gap:9px;margin-top:12px}.opt button{text-align:left;background:#fff;font-weight:600}.opt .right{background:#bfe5cd;opacity:1}.opt .wrong{background:#ffc6bc;opacity:1}
+.code{font:700 34px/1.1 ui-monospace,Consolas,monospace;background:#fff;border:3px dashed var(--ink);border-radius:8px;padding:12px;text-align:center;overflow-wrap:anywhere;margin:10px 0}
+.stop{border:12px solid var(--red)}.stop.ok{border-color:var(--ok)}.chk{display:flex;gap:12px;align-items:flex-start;font-weight:700;padding:10px;background:#fff;border-radius:8px}.chk input{width:28px;height:28px;flex:none}.chk.lk{opacity:.5}
+table{border-collapse:collapse;width:100%;font-size:16px}td,th{text-align:left;padding:5px 8px;border-bottom:1px solid #cfc9b1;vertical-align:top}
+.sm{font-size:15px;color:#3f5a53}
+@media(max-height:690px){.mod{min-height:0;padding:6px 10px}.mod svg{width:132px}.rd b{font-size:24px}#con{gap:7px;padding:7px}#fore{height:92px}.box{padding:16px 22px}.box h2{font-size:29px}.box canvas{height:130px}.opt{gap:7px}}
+@media(max-width:860px){body{grid-template:auto minmax(220px,1fr) auto auto/minmax(0,1fr)}#con{grid-row:auto;grid-column:1;width:auto;border:0;max-height:54vh}#fore{height:74px}#bar{gap:10px;padding:5px 8px;flex-wrap:wrap}#bar .t{display:none}#fore span:first-child{display:none}#views{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start}#views button{flex:none}.mod{min-height:0}.mod svg{width:104px}.sl button{min-height:34px}#emg button{min-height:42px}.grid{width:60px}.stat{font-size:13px}#bar b{font-size:20px}.mod{flex:none}#views button{padding:5px 8px;font-size:13px;min-height:34px}#coach{font-size:14px;padding:6px 10px}.box{padding:16px}.big{font-size:54px}}
+@media(prefers-reduced-motion:reduce){.pop{animation-timing-function:steps(1,end)}}
+</style>
+<script>
+window.CODE_ACT='3-2/v1/night-shift';
+/* Completion Code v2 (Google Classroom era, 12-21-2026).
+   Look: SHA-58KK0723961-4072  (name letters - 11 mostly-digit characters - 4-digit check)
+   Teacher rule: in the long middle part, find the DOUBLE LETTER. The 3 digits right after it are the score.
+   The last 4 digits are a secret check that also includes WHICH activity made the code (window.CODE_ACT,
+   e.g. '4-1/v2/modeling3'), so a code copied from another activity, or changed by hand, fails in Grade Tracker. */
+window.makeCodeV2=function(name,score,key){
+  var SECRET='tc-chem-2026-k7Q2';
+  var L='ABCDEFGHJKLMNPQRSTUVWXYZ',D='0123456789',i;
+  var seed=String(name).toLowerCase()+'|'+score+'|'+key,x=0;
+  for(i=0;i<seed.length;i++)x=(x*31+seed.charCodeAt(i))>>>0;
+  if(!x)x=1;
+  var r=function(){x^=x<<13;x>>>=0;x^=x>>17;x^=x<<5;x>>>=0;return x/4294967296;};
+  var pick=function(s){return s.charAt(Math.floor(r()*s.length));};
+  var s1=(String(name).toUpperCase().replace(/[^A-Z]/g,'')+'XXX').slice(0,3);
+  var sc=('00'+Math.max(0,Math.min(999,Math.round(score)))).slice(-3);
+  var N=11,p=Math.floor(r()*7),dbl=pick(L),mid=[];
+  mid[p]=dbl;mid[p+1]=dbl;for(i=0;i<3;i++)mid[p+2+i]=sc.charAt(i);
+  for(i=0;i<N;i++){if(mid[i]!==undefined)continue;var c;
+    do{c=r()<0.85?pick(D):pick(L);}while(/[A-Z]/.test(c)&&((i>0&&mid[i-1]===c)||(i<N-1&&mid[i+1]===c)));mid[i]=c;}
+  var body=s1+'-'+mid.join('');
+  return body+'-'+window.codeCheckV2(body,window.CODE_ACT||'');
+};
+window.codeCheckV2=function(body,act){
+  var s=body+'|'+(act||'')+'|tc-chem-2026-k7Q2',h=2166136261,i;
+  for(i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}
+  return ('000'+(h%10000)).slice(-4);
+};
+</script>
+</head><body data-p="intro">
+<header id="bar"><span class="t">Night Shift</span>
+ <span class="stat run"><b id="clk">12:00 AM</b></span>
+ <span class="stat run">Score <b id="sc">0</b></span><span class="stat run"><b id="mult" data-m="1">x1</b></span>
+ <span class="stat run">Town lights <span class="grid" id="gr"><i></i></span></span>
+ <button id="bSnd" aria-pressed="false">Sound off</button><button id="bHelp">Help</button><button id="bPause" class="run">Pause</button></header>
+<main id="scene"><canvas id="cv" aria-label="Animated cutaway of a nuclear power plant"></canvas><div id="pops"></div>
+ <div id="coach" role="status" aria-live="polite"></div><div id="views"></div><div id="acts"></div></main>
+<section id="fore"><div><span>Town demand for the day: keep your line inside the pale band</span><span id="fnow"></span></div><canvas id="fc" aria-label="Demand forecast and your output"></canvas></section>
+<aside id="con">
+ <div id="emg"></div></aside>
+<div id="dlg" role="dialog" aria-modal="true"></div>
+<script>
+'use strict';
+/* ================= helpers ================= */
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a),TAU=Math.PI*2;
+const pick=a=>a[Math.floor(Math.random()*a.length)],shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const hex=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));
+const mix=(a,b,t)=>{a=hex(a);b=hex(b);return'#'+a.map((v,i)=>Math.round(lerp(v,b[i],clamp(t))).toString(16).padStart(2,'0')).join('');};
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const store={get(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+const KEY='night-shift-v1';
+
+/* ================= sound (made in the browser, off until turned on) ================= */
+const Snd={on:false,ac:null,hum:null,
+ toggle(){this.on=!this.on;if(this.on&&!this.ac){this.ac=new(window.AudioContext||window.webkitAudioContext)();const o=this.ac.createOscillator(),f=this.ac.createBiquadFilter();this.hum=this.ac.createGain();o.type='sawtooth';o.frequency.value=60;f.type='lowpass';f.frequency.value=170;this.hum.gain.value=0;o.connect(f).connect(this.hum).connect(this.ac.destination);o.start();this.osc=o;}
+  if(this.ac)this.on?this.ac.resume():this.ac.suspend();$('#bSnd').textContent=this.on?'Sound on':'Sound off';$('#bSnd').setAttribute('aria-pressed',this.on);},
+ tone(f,d=.12,type='sine',v=.12,t=0){if(!this.on)return;const a=this.ac,o=a.createOscillator(),g=a.createGain(),s=a.currentTime+t;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g).connect(a.destination);o.start(s);o.stop(s+d);},
+ ok(){[523,659,784].forEach((f,i)=>this.tone(f,.18,'triangle',.12,i*.08));},no(){this.tone(170,.25,'square',.06);},click(){this.tone(900,.04,'square',.04);},alarm(){this.tone(740,.22,'square',.06);this.tone(560,.22,'square',.06,.25);},win(){[392,523,659,784,1047].forEach((f,i)=>this.tone(f,.32,'triangle',.13,i*.12));}};
+
+/* ================= plant model =================
+   Three controls, each with one gauge it mainly drives:
+   rods -> fission power -> electricity | Loop 1 pump -> Loop 1 temperature | Loop 2 pump -> steam generator water level */
+const TRIP=345,HOURS=9; /* 345 C is where water boils at 15.5 MPa. HOURS = real seconds per game hour */
+const M={rods:0,rodSet:0,p1:0,p2:0,P:.004,T:290,L:50,H:0,E:0,k:1,scram:false};
+function balance(D){const P=(D+46)/1000;M.P=P;M.T=318;M.rodSet=M.rods=clamp((P+.3*(318-315)/100)/1.25);M.p1=clamp((P*48/(318-270)-.12)/.88,0,1);M.p2=clamp(P/1.1);M.L=52;M.H=P;M.scram=false;syncSliders();}
+function model(dt){
+ M.rods+=clamp(M.rodSet-M.rods,-.3*dt,.3*dt);
+ const diff=M.rods*1.25-M.P-.3*(M.T-315)/100;
+ M.P=clamp(M.P+dt*(M.P*2.2*diff+.0006),.002,1.3);
+ M.k=1+.05*diff;
+ const wet=clamp(M.L/28,.2,1),h=(.12+.88*M.p1)*wet;
+ M.H=Math.max(0,h*(M.T-270)/48);
+ M.T=clamp(M.T+dt*30*(M.P-M.H),270,360);
+ M.L=clamp(M.L+dt*(18*(M.p2*1.1-M.H)-.15*(M.L-50)),0,100);
+ const eff=M.T<300?1-(300-M.T)*.012:1+(M.T-315)*.0008;
+ M.E=Math.max(0,1000*M.H*eff*(M.L<8?.5:1)-(M.H>.05?30*M.p1+20*M.p2:0));
+}
+const BASE=[520,480,460,450,460,500,600,740,800,780,760,770,790,820,860,890,910,940,960,930,880,780,660,570,520];
+let wob=[];const newDay=()=>{wob=BASE.map((_,i)=>i<2||i>23?0:Math.round(rnd(-28,28)));};newDay();
+const demandAt=h=>{h=clamp(h,0,24);const i=Math.min(23,Math.floor(h)),t=h-i,s=t*t*(3-2*t);return lerp(BASE[i]+wob[i],BASE[i+1]+wob[i+1],s);};
+const clock=h=>{h=((h%24)+24)%24;const H=Math.floor(h),m=Math.floor((h-H)*60/15)*15;return(H%12||12)+':'+String(m).padStart(2,'0')+(H<12?' AM':' PM');};
+
+/* ================= game state ================= */
+const BAND=50;
+const G={phase:'intro',paused:false,hour:21.5,demand:520,score:0,streak:0,mult:1,health:100,time:0,name:'',color:'',view:'plant',seen:new Set(),fails:0,buildMiss:0,crisisMiss:0,onT:0,allT:0,bestHold:0,alarms:0,hist:[],line:[],cp:null,cpFails:0,assist:false,crisisDone:false,crisisAt:15,crisis:null,districts:3,quiz:null,pts:{},shift:0,relief:false,hotT:0};
+/* ================= canvas + drawing kit ================= */
+const cv=$('#cv'),g=cv.getContext('2d');let W=0,H=0,DPR=1,VS=1,OX=0,OY=0,bx0=0,bx1=1600,by0=0,by1=720;
+const VW=1600,VH=720;
+function size(){const r=$('#scene').getBoundingClientRect();DPR=Math.min(devicePixelRatio||1,1.5);W=r.width;H=r.height;if(!W||!H)return;cv.width=W*DPR;cv.height=H*DPR;const tab=G.phase==='build'?74:G.phase==='intro'||G.phase==='end'?0:56,A=H-tab;VS=Math.min(W/VW,A/VH);OX=(W-VW*VS)/2;OY=(A-VH*VS)/2;bx0=-OX/VS;bx1=bx0+W/VS;by0=-OY/VS;by1=by0+H/VS;}
+new ResizeObserver(size).observe($('#scene'));
+const F=(px,w=700,f='"Barlow Condensed","Arial Narrow",Arial,sans-serif')=>`${w} ${px}px ${f}`;
+const rr=(x,y,w,h,r)=>{g.beginPath();g.roundRect(x,y,w,h,r);};
+const fillr=(x,y,w,h,r,c)=>{rr(x,y,w,h,r);g.fillStyle=c;g.fill();};
+const lin=(x0,y0,x1,y1,...s)=>{const l=g.createLinearGradient(x0,y0,x1,y1);s.forEach((c,i)=>l.addColorStop(i/(s.length-1),c));return l;};
+const circ=(x,y,r,c)=>{g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=c;g.fill();};
+const poly=(p,c,close=true)=>{g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));if(close)g.closePath();if(c){g.fillStyle=c;g.fill();}};
+function path(p,r=22){g.beginPath();g.moveTo(...p[0]);for(let i=1;i<p.length-1;i++)g.arcTo(...p[i],...p[i+1],r);g.lineTo(...p[p.length-1]);}
+/* sprites drawn once, reused every frame */
+const spr={};function sprite(k,s,f){const c=document.createElement('canvas');c.width=c.height=s;f(c.getContext('2d'),s);return spr[k]=c;}
+[['warm','255,190,90'],['hot','255,110,60'],['white','255,255,255'],['blue','90,190,255'],['lamp','255,222,140']].forEach(([k,c])=>sprite(k,128,(x,s)=>{const q=x.createRadialGradient(64,64,0,64,64,64);q.addColorStop(0,`rgba(${c},.95)`);q.addColorStop(.35,`rgba(${c},.4)`);q.addColorStop(1,`rgba(${c},0)`);x.fillStyle=q;x.fillRect(0,0,s,s);}));
+const glow=(k,x,y,r,a=1,add=true)=>{if(a<=0)return;g.save();g.globalAlpha*=clamp(a);if(add)g.globalCompositeOperation='lighter';g.drawImage(spr[k],x-r,y-r,r*2,r*2);g.restore();};
+function nucSprite(k,n,cA,cB){sprite(k,96,(x)=>{const p=[];for(let i=0;i<n;i++){const a=i*2.39996,r=Math.sqrt(i/n)*33*(n>30?1:.8);p.push([48+Math.cos(a)*r,48+Math.sin(a)*r,i]);}p.reverse().forEach(([a,b,i])=>{const q=x.createRadialGradient(a-3,b-3,1,a,b,9.5),c=i%5<2?cA:cB;q.addColorStop(0,mix(c,'#ffffff',.6));q.addColorStop(.5,c);q.addColorStop(1,mix(c,'#1a1020',.55));x.fillStyle=q;x.beginPath();x.arc(a,b,9,0,TAU);x.fill();});});}
+nucSprite('u235',40,'#e8472f','#f7b733');nucSprite('u238',44,'#6d7c80','#97a5a5');nucSprite('fragA',18,'#e8472f','#c98cf0');nucSprite('fragB',14,'#e8472f','#5cc8a8');
+const nuc=(k,x,y,r,rot=0,a=1)=>{g.save();g.globalAlpha*=a;g.translate(x,y);g.rotate(rot);g.drawImage(spr[k],-r*1.33,-r*1.33,r*2.66,r*2.66);g.restore();};
+function label(t,x,y,{s=24,al='center',bg='rgba(18,48,42,.9)',c='#f7f2df',to}={}){g.font=F(s);const w=g.measureText(t).width+s*.8,h=s*1.35,X=al==='center'?x-w/2:al==='right'?x-w:x;
+ if(to){g.strokeStyle=bg;g.lineWidth=2.5;g.beginPath();g.moveTo(clamp(to[0],X+6,X+w-6),y);g.lineTo(...to);g.stroke();circ(to[0],to[1],5,bg);}
+ fillr(X,y-h/2,w,h,5,bg);g.fillStyle=c;g.textAlign='left';g.textBaseline='middle';g.fillText(t,X+s*.4,y+s*.04);}
+const text=(t,x,y,s=24,c='#fff',al='center',w=700)=>{g.font=F(s,w);g.fillStyle=c;g.textAlign=al;g.textBaseline='middle';g.fillText(t,x,y);};
+const tcol=T=>mix(T<300?'#a35bd6':'#f08a3c',T<300?'#f08a3c':'#ff3b24',T<300?(T-270)/30:(T-300)/45);
+/* flowing pipe: steel shell, fluid, and moving streaks whose speed is the real pump speed */
+function pipe(p,w,fluid,phase,{r=22,steam=false,shell=true}={}){g.lineJoin='round';g.lineCap='butt';
+ if(shell){path(p,r);g.strokeStyle='#22363a';g.lineWidth=w+12;g.stroke();g.strokeStyle='#b9c8c6';g.lineWidth=w+8;g.stroke();g.strokeStyle='#7f9492';g.lineWidth=w+3;g.stroke();}
+ path(p,r);g.strokeStyle=fluid;g.lineWidth=w;g.stroke();
+ g.lineCap='round';g.setLineDash(steam?[2,17]:[13,21]);g.lineDashOffset=-phase;g.strokeStyle=steam?'rgba(255,255,255,.95)':'rgba(255,255,255,.6)';g.lineWidth=steam?w*.5:w*.24;g.stroke();
+ if(steam){g.setLineDash([1,24]);g.lineDashOffset=-phase*1.3-9;g.lineWidth=w*.75;g.strokeStyle='rgba(255,255,255,.55)';g.stroke();}
+ g.setLineDash([]);g.lineCap='butt';}
+function pump(x,y,r,a,c){circ(x,y,r+5,'#22363a');circ(x,y,r+2,'#cfdad6');circ(x,y,r-3,c);g.save();g.translate(x,y);g.rotate(a);g.fillStyle='#f7f2df';for(let i=0;i<4;i++){g.rotate(TAU/4);g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(r*.7,-r*.15,r*.62,r*.5);g.quadraticCurveTo(r*.3,r*.35,0,0);g.fill();}g.restore();circ(x,y,r*.18,'#22363a');}
+function wheel(x,y,R,th,n=16,lean=.3){/* bladed turbine disc seen at an angle */
+ const rx=R*lean;g.fillStyle='#4c5f66';g.beginPath();g.ellipse(x+6,y,rx,R,0,0,TAU);g.fill();g.fillStyle='#2b3b41';g.beginPath();g.ellipse(x,y,rx*.97,R*.97,0,0,TAU);g.fill();
+ for(let i=0;i<n;i++){const a=th+i*TAU/n,b=a+TAU/n*.52,l=.5+.5*Math.sin(a+.7),h=.3;g.fillStyle=mix('#6d8288','#f6fbf8',l);g.beginPath();g.moveTo(x+Math.cos(a)*rx*h,y+Math.sin(a)*R*h);g.lineTo(x+Math.cos(a)*rx,y+Math.sin(a)*R);g.lineTo(x+Math.cos(b)*rx,y+Math.sin(b)*R);g.lineTo(x+Math.cos(a+.1)*rx*h,y+Math.sin(a+.1)*R*h);g.fill();}
+ g.fillStyle='#b3c1c0';g.beginPath();g.ellipse(x,y,rx*.32,R*.32,0,0,TAU);g.fill();g.fillStyle='#77898b';g.beginPath();g.ellipse(x-1,y,rx*.18,R*.18,0,0,TAU);g.fill();}
+
+/* ================= sky and land ================= */
+const SKY=[[0,'#091233','#223463'],[5,'#162352','#5e5788'],[6.6,'#5077b8','#f7b489'],[8.5,'#4aa3dc','#cdeaf0'],[16,'#4aa3dc','#d6ecec'],[18.6,'#5466ad','#f79a62'],[20.2,'#202a5e','#8a5a86'],[21.6,'#091233','#223463'],[24.01,'#091233','#223463']];
+function skyCols(h){h=((h%24)+24)%24;let i=0;while(h>=SKY[i+1][0])i++;const t=(h-SKY[i][0])/(SKY[i+1][0]-SKY[i][0]);return[mix(SKY[i][1],SKY[i+1][1],t),mix(SKY[i][2],SKY[i+1][2],t)];}
+const day=h=>{h=((h%24)+24)%24;return clamp((h-5)/3)*clamp((21-h)/3);};
+const stars=Array.from({length:120},()=>[Math.random(),Math.random()*.62,rnd(.7,2.1),rnd(6)]),clouds=Array.from({length:6},(_,i)=>({x:i*340+rnd(90),y:rnd(60,190),s:rnd(.6,1.25)}));
+let now=0;const ph={l1:0,l2:0,l3:0,st:0,tb:0,p1:0,p2:0,w:0};
+function sky(h,ground=600){const[a,b]=skyCols(h),d=day(h),hh=((h%24)+24)%24;g.fillStyle=lin(0,by0,0,ground,a,b);g.fillRect(bx0,by0,bx1-bx0,by1-by0);
+ if(d<.75)for(const s of stars){g.globalAlpha=(1-d/.75)*(.55+.45*Math.sin(now*1.5+s[3]));circ(lerp(bx0,bx1,s[0]),lerp(by0,ground,s[1]),s[2],'#fff');}g.globalAlpha=1;
+ const sun=(hh-5.5)/14.5;if(sun>0&&sun<1){const x=lerp(80,1520,sun),y=430-Math.sin(sun*Math.PI)*360;glow('lamp',x,y,190,.7,false);circ(x,y,40,'#fff3c4');}
+ const mo=((hh+4.5)%24)/10.5;if(mo<1){const x=lerp(120,1500,mo),y=400-Math.sin(mo*Math.PI)*320;glow('white',x,y,110,.35);circ(x,y,31,'#f2efe0');circ(x+9,y-7,7,'#d8d4c2');circ(x-10,y+9,5,'#d8d4c2');}
+ for(const c of clouds){c.x+=.05*c.s;if(c.x>bx1+180)c.x=bx0-200;g.globalAlpha=lerp(.14,.75,d);g.fillStyle=mix('#8b8fb5','#ffffff',d);[[0,0,38],[42,-16,46],[88,-2,38],[44,9,42]].forEach(([x,y,r])=>{g.beginPath();g.ellipse(c.x+x*c.s,c.y+y*c.s,r*c.s,r*.55*c.s,0,0,TAU);g.fill();});}g.globalAlpha=1;
+ if(G.crisis&&G.crisis.id==='storm'&&!G.crisis.over){g.fillStyle='rgba(20,26,40,.55)';g.fillRect(bx0,by0,bx1-bx0,ground-by0);g.strokeStyle='rgba(190,215,255,.4)';g.lineWidth=2;g.beginPath();for(let i=0;i<70;i++){const x=lerp(bx0,bx1,(i*.6180339)%1),y=by0+((now*900+i*137)%(ground-by0));g.moveTo(x,y);g.lineTo(x-7,y+26);}g.stroke();if(!calm&&Math.sin(now*2.1)>.985){g.strokeStyle='#fff';g.lineWidth=4;g.beginPath();let x=1230,y=by0;g.moveTo(x,y);while(y<330){x+=rnd(-34,34);y+=34;g.lineTo(x,y);}g.stroke();}}
+}
+function hills(h,base){const d=day(h);[['#1a2a50','#8fb9b5',150,.004,70,0],['#16294a','#6ea189',95,.007,46,2]].forEach(([n,dd,up,f,am,o])=>{g.fillStyle=mix(n,dd,d);g.beginPath();g.moveTo(bx0,base);for(let x=bx0;x<=bx1+20;x+=20)g.lineTo(x,base-up-Math.sin(x*f+o)*am*.5-Math.sin(x*f*2.3+o)*am*.3);g.lineTo(bx1+20,base);g.fill();});}
+function bldg(x,y,w,h,kind,lit,h24,seed=1){const d=day(h24),wall={house:'#c86f52',shop:'#d8a657',tower:'#6f93a8',school:'#b85a45',hosp:'#e4e2d6',flat:'#8f86a8'}[kind],c=mix(mix(wall,'#0f1a35',.68),wall,d);
+ fillr(x,y-h,w,h,2,c);g.fillStyle='rgba(0,0,0,.16)';g.fillRect(x+w*.72,y-h,w*.28,h);
+ if(kind==='house')poly([[x-w*.1,y-h],[x+w/2,y-h-w*.5],[x+w*1.1,y-h]],mix('#1a1c30','#6b3f38',d));
+ if(kind==='hosp'){g.fillStyle='#d8372c';g.fillRect(x+w/2-w*.045,y-h+w*.05,w*.09,w*.27);g.fillRect(x+w/2-w*.135,y-h+w*.14,w*.27,w*.09);}
+ if(kind==='school'){poly([[x+w*.36,y-h],[x+w*.5,y-h-w*.18],[x+w*.64,y-h]],c);}
+ const cols=Math.max(2,Math.round(w/(kind==='house'?22:17))),rows=Math.max(1,Math.round(h/24)),ww=w/(cols*1.7),wh=Math.min(15,h/(rows*1.8)),top=kind==='hosp'?w*.36:0;
+ for(let r=0;r<rows;r++)for(let k=0;k<cols;k++){const yy=y-h+top+(r+.4)*(h-top)/rows;const q=((k*7+r*13+seed*5)%10)/10,on=lit>0&&q<lit*(d>.7?.72:.97);g.fillStyle=on?(q<.3?'#fff0b8':'#ffd36b'):mix('#0c1430','#5c7887',d);g.fillRect(x+(k+.5)*w/cols-ww/2,yy,ww,wh);}
+ if(lit>0&&d<.6)glow('lamp',x+w/2,y-h/2,Math.max(w,h)*.8,.22*lit*(1-d));}
+function pylon(x,y,h,d){const c=mix('#0d1730','#4b5d63',d);g.strokeStyle=c;g.lineWidth=4;g.beginPath();g.moveTo(x-22,y);g.lineTo(x-6,y-h);g.lineTo(x+6,y-h);g.lineTo(x+22,y);g.moveTo(x-34,y-h*.86);g.lineTo(x+34,y-h*.86);g.moveTo(x-26,y-h*.7);g.lineTo(x+26,y-h*.7);g.stroke();g.lineWidth=2;g.beginPath();for(let i=0;i<5;i++){const a=y-h*i/5,b=y-h*(i+1)/5,wa=lerp(22,6,i/5),wb=lerp(22,6,(i+1)/5);g.moveTo(x-wa,a);g.lineTo(x+wb,b);g.moveTo(x+wa,a);g.lineTo(x-wb,b);}g.stroke();}
+function wire(a,b,power,o=0){const mx=(a[0]+b[0])/2,my=Math.max(a[1],b[1])+30;g.strokeStyle='#1d2c36';g.lineWidth=2.5;g.beginPath();g.moveTo(...a);g.quadraticCurveTo(mx,my,...b);g.stroke();if(power>.03)for(let i=0;i<3;i++){const t=((ph.w*.55+i/3+o)%1),u=1-t;const X=u*u*a[0]+2*u*t*mx+t*t*b[0],Y=u*u*a[1]+2*u*t*my+t*t*b[1];glow('warm',X,Y,15+9*power,.9,false);circ(X,Y,4.5,'#fff3b8');}}
+const plume=Array.from({length:22},(_,i)=>({t:i/22,o:rnd(-1,1)}));
+function tower(x,y,w,h,out){const d=day(G.hour),top=y-h;for(const p of plume){const t=(p.t+now*.05)%1;g.globalAlpha=clamp(out)*(1-t)*.5;g.fillStyle=mix('#8d93b8','#ffffff',d);g.beginPath();g.arc(x+p.o*w*.22*(1+t*1.6)+t*t*110,top-6-t*190,w*(.13+t*.3),0,TAU);g.fill();}g.globalAlpha=1;
+ g.beginPath();g.moveTo(x-w/2,y);g.bezierCurveTo(x-w*.3,y-h*.45,x-w*.26,y-h*.7,x-w*.33,top);g.lineTo(x+w*.33,top);g.bezierCurveTo(x+w*.26,y-h*.7,x+w*.3,y-h*.45,x+w/2,y);g.closePath();const a=mix('#28345a','#e6e2d3',d),b=mix('#141d3c','#9da49c',d);g.fillStyle=lin(x-w/2,0,x+w/2,0,b,a,b);g.fill();g.fillStyle=b;g.beginPath();g.ellipse(x,top,w*.33,w*.05,0,0,TAU);g.fill();g.fillStyle='rgba(0,0,0,.35)';for(let i=-4;i<=4;i++)g.fillRect(x+i*w*.1-3,y-16,6,16);}
+
+/* ================= view: whole plant ================= */
+const TOWN=[['house',1322,34,30],['flat',1364,44,86],['house',1414,32,28],['school',1454,78,46],['tower',1540,36,128],['hosp',1584,66,74],['shop',1658,54,40],['tower',1720,40,104],['house',1770,36,32]];
+const HOT=[['core',62,130,276,510],['sg',340,210,170,430],['turbine',636,250,390,180],['condenser',668,440,172,140],['town',1290,430,310,180]];
+const litNow=()=>{if(G.phase==='build'||G.phase==='intro')return .8;if(G.crisis&&!G.crisis.over)return .35;return clamp(G.health/100*clamp(M.E/Math.max(1,G.demand)*1.1));};
+function coreGlow(x,y,w,h){glow('blue',x+w/2,y+h/2,w*1.1,clamp(M.P)*.75);}
+function plant(){const h=G.hour,d=day(h),gy=600,power=clamp(M.E/950),t=now;
+ sky(h);hills(h,gy);
+ g.fillStyle=mix('#13263a','#7fae6d',d);g.fillRect(bx0,gy-14,bx1-bx0,40);
+ wire([1000,212],[1070,206],power);wire([1070,206],[1300,250],power,.2);wire([1300,250],[1470,430],power,.4);
+ pylon(1070,gy,410,d);pylon(1300,gy,366,d);
+ const lit=litNow();TOWN.forEach((b,i)=>{const on=i<3+G.districts*1.2||i>6;for(let k=0;k<1;k++)if(b[1]<bx1)bldg(b[1],gy,b[2],b[3],b[0],on?lit:0,h,i);});
+ tower(1180,gy,168,285,clamp(M.H*1.2));
+ /* ground cutaway */
+ g.fillStyle=lin(0,gy,0,by1,'#4d3f33','#2f2823');g.fillRect(bx0,gy,bx1-bx0,by1-gy);g.fillStyle=mix('#1c3a35','#5f9354',d);g.fillRect(bx0,gy-5,bx1-bx0,11);
+ for(let i=0;i<46;i++){const x=lerp(bx0,bx1,(i*.61803)%1),y=gy+20+((i*47)%110);g.fillStyle=i%2?'rgba(0,0,0,.16)':'rgba(255,255,255,.06)';g.beginPath();g.ellipse(x,y,9+i%9,5,0,0,TAU);g.fill();}
+ /* containment building */
+ const con=mix('#414d68','#ded9c8',d),con2=mix('#2a3350','#aaa997',d);
+ g.beginPath();g.moveTo(58,656);g.lineTo(58,330);g.bezierCurveTo(58,60,522,60,522,330);g.lineTo(522,656);g.closePath();g.fillStyle=lin(58,0,522,0,con,con2);g.fill();
+ g.beginPath();g.moveTo(82,636);g.lineTo(82,334);g.bezierCurveTo(82,92,498,92,498,334);g.lineTo(498,636);g.closePath();g.fillStyle=lin(0,130,0,636,'#33505a','#6d8f8e');g.fill();
+ g.save();g.clip();g.fillStyle='rgba(255,255,255,.05)';for(let i=0;i<9;i++)g.fillRect(82+i*52,100,3,560);g.fillStyle='#2b3f45';g.fillRect(82,625,420,14);g.restore();
+ for(const x of[140,300,460])glow('lamp',x,215,90,.16);
+ /* turbine hall */
+ fillr(586,232,456,424,[8,8,0,0],lin(586,0,1042,0,con,con2));fillr(602,250,424,390,3,lin(0,250,0,640,'#3c5560','#7c9a94'));g.fillStyle='rgba(255,255,255,.06)';for(let i=0;i<8;i++)g.fillRect(622+i*54,250,4,390);g.fillStyle='#2b3f45';g.fillRect(602,570,424,10);
+ g.fillStyle='#d99a2b';g.fillRect(602,262,424,9);g.fillStyle='#22363a';g.fillRect(700+Math.sin(t*.12)*60,258,40,18);
+ /* loop 3 */
+ pipe([[820,486],[1058,486],[1058,560],[1130,560]],12,'#3fb59a',ph.l3);pipe([[1150,600],[1150,652],[862,652],[862,528],[820,528]],12,'#1f8f9b',ph.l3);pump(990,652,15,t*3,'#1f8f9b');
+ /* loop 2 water + steam */
+ const lv=clamp(M.L/100);pipe([[718,574],[718,668],[552,668],[552,360],[470,360]],14,'#2b86c9',ph.l2);pump(632,668,19,ph.p2,'#2b86c9');
+ pipe([[420,230],[420,186],[625,186],[625,340],[655,340]],16,mix('#7f9db0','#c5dbe6',clamp(M.H*1.5)),ph.st,{steam:true});
+ /* reactor + loop 1 */
+ pipe([[256,424],[322,424],[322,588],[396,588],[396,545]],17,tcol(M.T),ph.l1);pipe([[444,545],[444,614],[112,614],[112,452],[156,452]],17,tcol(M.T-32),ph.l1);pump(278,614,20,ph.p1,tcol(M.T-32));
+ fillr(148,320,124,262,54,'#22363a');fillr(153,325,114,252,50,'#9fb1ae');fillr(164,336,92,230,40,lin(0,336,0,566,'#1d4f7a','#2f8fd0'));coreGlow(164,410,92,130);
+ for(let i=0;i<5;i++){const x=175+i*17;fillr(x,428,8,116,3,mix('#5d6a58','#ffd76a',clamp(M.P*1.1)));}
+ for(let i=0;i<4;i++){const x=185+i*17,ty=lerp(540,424,M.rods);g.fillStyle='#1b2228';g.fillRect(x,262,6,ty-262);g.fillStyle='#c9d4cf';g.fillRect(x-1,240,8,30);}
+ fillr(166,232,88,18,4,'#526a6d');
+ /* steam generator */
+ g.beginPath();g.moveTo(366,548);g.lineTo(366,400);g.lineTo(350,360);g.lineTo(350,268);g.quadraticCurveTo(350,226,420,226);g.quadraticCurveTo(490,226,490,268);g.lineTo(490,360);g.lineTo(474,400);g.lineTo(474,548);g.closePath();g.fillStyle='#9fb1ae';g.fill();g.strokeStyle='#22363a';g.lineWidth=5;g.stroke();
+ g.save();g.beginPath();g.moveTo(376,536);g.lineTo(376,398);g.lineTo(361,358);g.lineTo(361,274);g.quadraticCurveTo(361,238,420,238);g.quadraticCurveTo(479,238,479,274);g.lineTo(479,358);g.lineTo(464,398);g.lineTo(464,536);g.closePath();g.fillStyle='#dfeaed';g.fill();g.clip();const wy=lerp(536,262,lv);g.fillStyle=lin(0,wy,0,536,'#6cc0ea','#2576b8');g.fillRect(350,wy,140,300);
+ for(let i=0;i<14;i++){const u=(t*(.35+M.H*.5)+i*.137)%1;if(i<M.H*15)circ(384+((i*29)%72),lerp(530,wy,u),2+2.5*u,'rgba(255,255,255,.75)');}g.restore();
+ for(let i=0;i<3;i++){const a=396-i*7+7,b=444+i*7-7,ty=372+(2-i)*18;path([[a,545],[a,ty],[b,ty],[b,545]],20);g.lineWidth=6;g.strokeStyle=lin(a,0,b,0,tcol(M.T),tcol(M.T-32));g.stroke();}
+ /* turbine, generator, condenser */
+ poly([[650,306],[836,262],[836,418],[650,374]],'#22363a');poly([[657,313],[829,272],[829,408],[657,367]],'#c4d3d2');g.fillStyle='#46565c';g.fillRect(640,334,250,12);
+ [[678,34],[712,42],[748,51],[786,61]].forEach(([x,R],i)=>wheel(x,340,R,ph.tb+i*.4,12));
+ fillr(738,410,62,44,0,'#c4d3d2');fillr(674,446,156,132,8,'#22363a');fillr(681,453,142,118,5,'#dfeaed');g.fillStyle='#2b86c9';g.fillRect(681,540,142,31);for(let i=0;i<10;i++){const x=700+(i%5)*26,y=480+Math.floor(i/5)*28;circ(x,y,9,'#22363a');circ(x,y,7,'#3fb59a');const u=(t*.9+i*.31)%1;if(M.H>.1)circ(x,lerp(y+9,540,u),2.4,'#2b86c9');}
+ for(let i=0;i<7;i++){const u=(t*.8+i/7)%1;if(M.H>.08){g.globalAlpha=.6*(1-u);circ(748+(i*17)%44,lerp(412,470,u),6,'#fff');g.globalAlpha=1;}}
+ fillr(886,278,122,126,16,'#22363a');fillr(892,284,110,114,12,'#d8582f');g.fillStyle='rgba(0,0,0,.2)';for(let i=0;i<6;i++)g.fillRect(904+i*16,290,5,102);circ(947,341,30,'#22363a');g.save();g.translate(947,341);g.rotate(ph.tb);g.fillStyle='#ee5a3e';g.fillRect(-8,-24,16,24);g.fillStyle='#4aa3dc';g.fillRect(-8,0,16,24);g.restore();if(power>.05)glow('warm',947,341,62,.35*power);
+ g.strokeStyle='#1d2c36';g.lineWidth=5;g.beginPath();g.moveTo(960,278);g.lineTo(960,232);g.lineTo(1000,212);g.stroke();fillr(990,206,20,28,3,'#b9c8c6');
+ /* labels + energy story */
+ label('Reactor core',206,300,{s:23});label('Steam generator',440,206,{s:23});label('Turbine',742,290,{s:23});label('Generator',947,262,{s:23});label('Condenser',752,597,{s:23});label('Cooling tower',1180,430,{s:22});
+ label('Loop 1',210,656,{s:23,bg:'#a62e1c'});label('Loop 2',632,634,{s:23,bg:'#1b5f94'});label('Loop 3',930,630,{s:21,bg:'#146f62'});
+ [['Nuclear energy',210],['Thermal energy',420],['Mechanical energy',742],['Electrical energy',960],['Light, heat, motion',1450]].forEach(([s,x],i,a)=>{text(s,x,702,24,'#f7e3b5');if(i<4&&i!==9){const n=a[i+1][1];g.fillStyle='#f0a31c';const m=i===3?1200:(x+n)/2;poly([[m-7,694],[m+8,702],[m-7,710]],'#f0a31c');}});
+ if(hover){g.strokeStyle='#ffd56b';g.lineWidth=5;rr(hover[1],hover[2],hover[3],hover[4],16);g.stroke();label('Zoom in',hover[1]+hover[3]/2,hover[2]+hover[4]/2,{s:26,bg:'#f0a31c',c:'#12302a'});}
+}
+let hover=null;
+
+/* ================= view: fission in the core ================= */
+const C={n:[],nuc:[],parts:[],fis:0,abs:0,slow:1,acc:0,cool:0};
+const FX=i=>330+i*188,CY0=96,CY1=690,FW=86;
+for(let i=0;i<6;i++)for(let j=0;j<8;j++)C.nuc.push({x:FX(i),y:140+j*71,u5:(i*3+j*2)%5<3,dead:0,wob:0,r:rnd(TAU)});
+function split(u,n=Math.random()<.5?2:3){u.dead=2.2;C.fis++;const a=rnd(TAU);C.parts.push({t:0,x:u.x,y:u.y,a});for(let i=0;i<n&&C.n.length<95;i++){const b=a+1.2+i*TAU/n+rnd(-.4,.4);C.n.push({x:u.x+Math.cos(b)*30,y:u.y+Math.sin(b)*30,a:b,v:430,w:0,g:.12});}if(G.view==='core')Snd.tone(rnd(300,520),.05,'triangle',.025);}
+function coreSim(dt){dt*=C.slow;const want=M.scram||M.P<.015?1:5+M.P*36,tip=lerp(660,CY0+16,M.rods);
+ for(const u of C.nuc){if(u.dead>0)u.dead-=dt;if(u.wob>0)u.wob-=dt;}
+ for(let i=C.n.length-1;i>=0;i--){const n=C.n[i];n.g-=dt;const fuel=(((n.x-FX(0)+FW/2)%188)+188)%188<FW&&n.x>FX(0)-FW/2&&n.x<FX(5)+FW/2;
+  if(!fuel){n.w+=dt;if(n.w>.22&&n.v>170)n.v=Math.max(170,n.v-900*dt);if(n.v<=170)n.a+=rnd(-3.4,3.4)*dt*3;}
+  n.x+=Math.cos(n.a)*n.v*dt;n.y+=Math.sin(n.a)*n.v*dt;
+  if(n.y<CY0||n.y>CY1){n.a=-n.a;n.y=clamp(n.y,CY0,CY1);}if(n.x<215||n.x>1385){n.a=Math.PI-n.a;n.x=clamp(n.x,215,1385);}
+  const c=Math.round((n.x-424)/188);if(c>=0&&c<5&&Math.abs(n.x-424-c*188)<25&&n.y<tip){C.n.splice(i,1);C.abs++;C.parts.push({t:0,x:n.x,y:n.y,puff:1});continue;}
+  if(n.g<0)for(const u of C.nuc){if(u.dead>0)continue;const dx=n.x-u.x,dy=n.y-u.y;if(dx*dx+dy*dy<900){if(u.u5&&n.v<260){if(C.n.length>want*1.35&&Math.random()<.75){n.g=.4;break;}C.n.splice(i,1);split(u);}else if(!u.u5&&n.v<260&&(C.n.length>want*1.15||Math.random()<.1)){C.n.splice(i,1);u.wob=.5;}else n.g=.25;break;}}}
+ C.acc+=dt;if(C.acc>.16){C.acc=0;if(C.n.length<want*.75&&want>1){const a=C.nuc.filter(u=>u.u5&&u.dead<=0);if(a.length)split(pick(a),2);}if(C.n.length>want*1.5)C.n.splice(Math.floor(rnd(C.n.length)),1);}
+ for(let i=C.parts.length-1;i>=0;i--){const p=C.parts[i];p.t+=dt*(p.puff?2.6:1.5);if(p.t>1)C.parts.splice(i,1);}}
+function coreView(){g.fillStyle=lin(0,by0,0,by1,'#123f66','#0d2c4e');g.fillRect(bx0,by0,bx1-bx0,by1-by0);
+ for(let i=0;i<46;i++){const y=by1-((ph.l1*1.6+i*97)%(by1-by0)),x=lerp(bx0,bx1,(i*.61803)%1);g.fillStyle='rgba(160,215,255,.2)';fillr(x,y,4,26,2,'rgba(160,215,255,.2)');}
+ glow('blue',800,390,720,.32*clamp(M.P));
+ const tip=lerp(660,CY0+16,M.rods);
+ for(let i=0;i<6;i++){const x=FX(i);fillr(x-FW/2-6,64,FW+12,by1,12,'#a9b9ba');fillr(x-FW/2,72,FW,by1,8,lin(x-FW/2,0,x+FW/2,0,'#3a4545','#59686a','#333d3f'));g.fillStyle='rgba(0,0,0,.38)';for(let j=0;j<9;j++)g.fillRect(x-FW/2,104+j*71,FW,4);if(M.P>.02){g.globalAlpha=.24*clamp(M.P);g.fillStyle='#ff9a3c';g.fillRect(x-FW/2,72,FW,by1);g.globalAlpha=1;}}
+ for(let i=0;i<5;i++){const x=424+i*188;g.fillStyle=lin(x-22,0,x+22,0,'#11161a','#454f55','#11161a');rr(x-22,by0-20,44,tip-by0+20,[0,0,8,8]);g.fill();g.strokeStyle='#ffd56b';g.lineWidth=2;g.stroke();}
+ for(const u of C.nuc){if(u.dead>0){if(u.dead<.7)nuc(u.u5?'u235':'u238',u.x,u.y,28,u.r,1-u.dead/.7);continue;}nuc(u.u5?'u235':'u238',u.x+(u.wob>0?Math.sin(now*60)*3:0),u.y,28,u.r+Math.sin(now+u.r)*.06);}
+ for(const p of C.parts){if(p.puff){g.strokeStyle=`rgba(255,213,107,${1-p.t})`;g.lineWidth=3;g.beginPath();g.arc(p.x,p.y,6+p.t*18,0,TAU);g.stroke();continue;}const e=1-(1-p.t)**2;glow('warm',p.x,p.y,45+70*e,1-p.t);const dx=Math.cos(p.a)*46*e,dy=Math.sin(p.a)*46*e;nuc('fragA',p.x+dx,p.y+dy,21,p.t*3,1-p.t**3);nuc('fragB',p.x-dx,p.y-dy,18,-p.t*3,1-p.t**3);}
+ if(M.scram)for(let i=0;i<24;i++){const u=(now*.5+i*.37)%1,q=C.nuc[(i*7)%48];g.strokeStyle=`rgba(255,140,70,${(1-u)*.8})`;g.lineWidth=3;g.beginPath();g.arc(q.x,q.y,14+u*30,0,TAU);g.stroke();}
+ for(const n of C.n){const f=n.v>260;if(f){g.strokeStyle='rgba(255,255,255,.45)';g.lineWidth=5;g.beginPath();g.moveTo(n.x,n.y);g.lineTo(n.x-Math.cos(n.a)*34,n.y-Math.sin(n.a)*34);g.stroke();}glow(f?'white':'blue',n.x,n.y,20,.75);circ(n.x,n.y,7,f?'#fff':'#bfe6ff');}
+ 
+ const L=Math.max(bx0+14,-160);fillr(L,394,238,298,10,'rgba(18,48,42,.93)');fillr(L+22,412,16,28,3,'#11161a');g.strokeStyle='#ffd56b';g.lineWidth=2;g.stroke();text('Control rod,',L+56,416,23,'#ffe2a3','left');text('absorbs neutrons',L+56,440,23,'#ffe2a3','left');nuc('u235',L+30,500,17);text('U-235, can split',L+56,502,24,'#fff','left');nuc('u238',L+30,542,17);text('U-238, won\u2019t',L+56,544,24,'#fff','left');circ(L+30,584,7,'#fff');text('Fast neutron',L+56,586,24,'#fff','left');circ(L+30,622,7,'#8fd0ff');text('Slowed by water',L+56,624,24,'#fff','left');nuc('fragA',L+22,664,11);nuc('fragB',L+42,664,10);text('New, smaller atoms',L+56,666,22,'#fff','left');
+ const R=Math.min(bx1-14,1760),s=M.scram?'stopped':M.k>1.004?'growing':M.k<.996?'shrinking':'steady',sc={growing:'#f0a31c',steady:'#2c8a57',shrinking:'#2b86c9',stopped:'#cf3127'}[s];
+ fillr(R-216,470,216,222,10,'rgba(18,48,42,.93)');text('Chain reaction',R-108,496,26);fillr(R-202,514,188,44,6,sc);text(s,R-108,537,33);text('Fissions: '+C.fis,R-108,586,24);text('Caught by rods: '+C.abs,R-108,618,24);text(M.scram?'Fragments still give off heat':s==='steady'?'1 fission causes 1 more':s==='growing'?'1 causes more than 1':'1 causes less than 1',R-108,658,M.scram?19:22,'#ffe2a3');}
+
+/* ================= view: steam generator ================= */
+const bub=Array.from({length:70},()=>({x:rnd(505,1095),u:Math.random(),s:rnd(.6,1.4),o:rnd(6)})),heat=Array.from({length:46},()=>({u:Math.random(),i:Math.floor(rnd(5)),q:Math.random(),d:Math.random()<.5?-1:1}));
+function sgView(){g.fillStyle=lin(0,by0,0,by1,'#33505a','#6d8f8e');g.fillRect(bx0,by0,bx1-bx0,by1-by0);g.fillStyle='rgba(255,255,255,.05)';for(let x=Math.floor(bx0/120)*120;x<bx1;x+=120)g.fillRect(x,by0,8,by1-by0);
+ pipe([[800,90],[800,20],[bx1+20,20]],44,'#c5dbe6',ph.st*2,{steam:true,r:40});
+ pipe([[bx1+20,330],[1130,330]],36,'#2b86c9',-(-ph.l2*2),{r:10});
+ pipe([[bx0-20,650],[560,650]],52,tcol(M.T),ph.l1*2);pipe([[1040,650],[bx1+20,650]],52,tcol(M.T-32),ph.l1*2);
+ rr(470,58,660,650,[150,150,60,60]);g.fillStyle='#22363a';g.fill();rr(480,68,640,630,[140,140,50,50]);g.fillStyle='#9fb1ae';g.fill();
+ g.save();rr(498,86,604,520,[122,122,0,0]);g.fillStyle=lin(0,86,0,300,'#f2f8f8','#d3e4ea');g.fill();g.clip();
+ const wy=lerp(606,130,clamp(M.L/100)),wv=x=>wy+Math.sin(x*.03+now*4)*5*(.3+M.H)+Math.sin(x*.07-now*6)*4*M.H;
+ g.beginPath();g.moveTo(498,606);for(let x=498;x<=1102;x+=12)g.lineTo(x,wv(x));g.lineTo(1102,606);g.closePath();g.fillStyle=lin(0,wy,0,606,'#79c9ee','#1f6fb0');g.fill();
+ const nb=clamp(M.H*1.1)*70;bub.forEach((b,i)=>{if(i>nb)return;b.u=(b.u+.0055*b.s*(.6+M.H))%1;const y=lerp(596,wy,b.u),r=(3+9*b.u)*b.s;g.strokeStyle='rgba(255,255,255,.95)';g.lineWidth=2;g.beginPath();g.arc(b.x+Math.sin(now*3+b.o)*7,y,r,0,TAU);g.fillStyle='rgba(255,255,255,.35)';g.fill();g.stroke();if(wy>140){const v=(b.u*1.7+b.o)%1;g.globalAlpha=.55*(1-v);circ(lerp(b.x,800,v*.6),lerp(wy-8,96,v),12+20*v,'#fff');g.globalAlpha=1;}});g.restore();
+ /* U-tubes */
+ for(let i=4;i>=0;i--){const a=800-60-i*46,b=800+60+i*46,ty=392-i*42;path([[a,612],[a,ty],[b,ty],[b,612]],60+i*20);g.strokeStyle='#22363a';g.lineWidth=26;g.stroke();g.strokeStyle='#dbe4e0';g.lineWidth=22;g.stroke();g.strokeStyle=lin(a,0,b,0,tcol(M.T),tcol(M.T-10),tcol(M.T-32));g.lineWidth=15;g.stroke();g.lineCap='round';g.setLineDash([12,26]);g.lineDashOffset=-ph.l1*1.5+i*9;g.strokeStyle='rgba(255,255,255,.65)';g.lineWidth=4;g.stroke();g.setLineDash([]);g.lineCap='butt';}
+ heat.forEach((q,i)=>{if(i>M.H*50)return;q.u+=.016;if(q.u>1){q.u=0;q.q=Math.random();q.i=Math.floor(rnd(5));q.d=Math.random()<.5?-1:1;}const left=q.q<.68,x0=left?800-60-q.i*46:800+60+q.i*46,y=lerp(596,Math.max(wy+16,400-q.i*42),(q.q*7.3)%1);if(y<596)glow('hot',x0+q.d*(8+22*q.u),y-6*q.u,15,1-q.u);});
+ g.fillStyle='#22363a';g.fillRect(490,604,620,13);fillr(500,617,290,72,[0,0,0,40],tcol(M.T));fillr(810,617,290,72,[0,0,40,0],tcol(M.T-32));g.fillStyle='#22363a';g.fillRect(788,610,24,84);
+ const a=Math.max(bx0+18,-190),z=Math.min(bx1-18,1790);
+ label('Loop 1 in: '+Math.round(M.T)+' °C',a,575,{s:30,al:'left',bg:'#a62e1c'});text('High pressure keeps it liquid',a,534,25,'#ffe7d8','left');label('Loop 1 out: '+Math.round(M.T-32)+' °C',z,575,{s:30,al:'right',bg:'#7a3a86'});text('Cooler water returns to the core',z,534,25,'#fff','right');
+ label('Loop 2 water in',z,268,{s:30,al:'right',bg:'#1b5f94'});label('Steam to the turbine',z,86,{s:30,al:'right',bg:'#4d6b78'});
+ label('Loop 2 boils',a,250,{s:30,al:'left',bg:'#1b5f94',to:[560,Math.max(wy+25,250)]});text('Lower pressure, so it can boil',a,292,25,'#fff','left');
+ label('Thermal energy crosses the tube walls',a,400,{s:26,al:'left',bg:'#b8611a',to:[556,440]});text('The water never mixes',a,440,25,'#fff','left');}
+
+/* ================= view: turbine + generator ================= */
+const jets=Array.from({length:70},()=>({u:Math.random(),y:rnd(-1,1),s:rnd(.7,1.3)}));
+function turbView(){const pw=clamp(M.E/950);g.fillStyle=lin(0,by0,0,by1,'#3c5560','#89a59d');g.fillRect(bx0,by0,bx1-bx0,by1-by0);g.fillStyle='rgba(255,255,255,.06)';for(let x=Math.floor(bx0/150)*150;x<bx1;x+=150)g.fillRect(x,by0,10,by1);g.fillStyle='#d99a2b';g.fillRect(bx0,58,bx1-bx0,16);g.fillStyle='#2b3f45';g.fillRect(bx0,642,bx1-bx0,by1-642);
+ pipe([[bx0-20,350],[190,350]],70,'#c5dbe6',ph.st*2,{steam:true});
+ poly([[170,268],[790,108],[830,108],[830,592],[790,592],[170,432]],'#22363a');poly([[182,280],[790,122],[816,122],[816,578],[790,578],[182,420]],lin(182,0,816,0,'#f4dcc8','#d8e8ec'));
+ pipe([[740,570],[740,by1+20]],100,'#d8e8ec',ph.st*2,{steam:true});
+ g.fillStyle=lin(0,334,0,366,'#e3ebe8','#5b6c70');g.fillRect(190,334,850,32);
+ for(let i=0;i<9;i++){g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=2;const y=334+((i*8+ph.tb*20)%32);g.beginPath();g.moveTo(840,y);g.lineTo(1000,y);g.stroke();}
+ const st=[[265,82],[372,112],[486,142],[606,172],[726,202]];
+ const steam=(front)=>jets.forEach((j,i)=>{if((i%2===0)!==front||i>M.H*75)return;j.u=(j.u+.0075*j.s*(.4+M.H))%1;const x=lerp(150,800,j.u),R=lerp(62,206,j.u);g.globalAlpha=.6*(1-j.u*.55);circ(x,350+j.y*R+Math.sin(ph.tb+x*.02)*12,8+j.u*12,'#fff');});
+ steam(false);g.globalAlpha=1;st.forEach(([x,R],i)=>wheel(x,350,R,ph.tb+i*.35,18,.26));steam(true);g.globalAlpha=1;
+ /* generator: magnet spinning inside copper coils */
+ fillr(1000,146,480,408,30,'#22363a');fillr(1012,158,456,384,22,lin(0,158,0,542,'#e26a3b','#a83e1d'));fillr(1040,190,400,320,14,'#263c42');
+ for(const y of[206,430])for(let i=0;i<8;i++){const x=1052+i*48;fillr(x,y,38,66,9,'#c9702b');g.strokeStyle='#f2b06b';g.lineWidth=3;for(let k=0;k<5;k++){g.beginPath();g.moveTo(x+3,y+10+k*12);g.lineTo(x+35,y+7+k*12);g.stroke();}if(pw>.03)glow('warm',x+19,y+33,46,pw*.55*(.5+.5*Math.sin(ph.tb*1+i*.5+(y>300?Math.PI:0))));}
+ const cs=Math.cos(ph.tb),hN=60*cs;g.fillStyle='#8da0a3';g.fillRect(1000,340,460,20);const top=cs>0;g.fillStyle=lin(0,350-60,0,350,top?'#ff7a5c':'#7cc4ef',top?'#d8372c':'#2b86c9');fillr(1070,350-Math.abs(hN),340,Math.abs(hN),8,g.fillStyle);g.fillStyle=lin(0,350,0,410,top?'#2b86c9':'#d8372c',top?'#7cc4ef':'#ff7a5c');fillr(1070,350,340,Math.abs(hN),8,g.fillStyle);if(Math.abs(cs)>.5){text(top?'N':'S',1240,350-Math.abs(hN)/2,38*Math.abs(cs));text(top?'S':'N',1240,350+Math.abs(hN)/2,38*Math.abs(cs));}
+ const zx=Math.max(1500,bx1);[1180,1260,1340].forEach((x,k)=>{g.strokeStyle='#1d2c36';g.lineWidth=9;const p=[[x,150],[x,110-k*26],[zx+20,110-k*26]];path(p,14);g.stroke();for(let i=0;i<5;i++){const u=((ph.w*.4+i/5+k*.1)%1);if(pw>.03)glow('warm',lerp(x,zx,u),110-k*26,24,pw);}});
+ const a=Math.max(bx0+18,-180);label('High-pressure steam',a,255,{s:29,al:'left',bg:'#4d6b78'});label('Steam pushes the blades',420,610,{s:29,to:[486,496]});label('Shaft',918,300,{s:27,to:[918,340]});label('Steam to the condenser',Math.max(790,790),690,{s:26,al:'left',bg:'#4d6b78',to:[760,660]});
+ label('Magnet spins inside copper coils',1240,590,{s:29});text('A moving magnet pushes electrons through the wire',1240,630,25);label(Math.round(M.E)+' MW to the power lines',Math.min(bx1-20,1580),by0+Math.max(158,150)-4>150?20:20,{s:27,al:'right',bg:'#f0a31c',c:'#12302a'});}
+
+/* ================= view: condenser + cooling tower ================= */
+const drops=Array.from({length:60},()=>({k:Math.floor(rnd(18)),u:Math.random(),o:rnd(-14,14)})),mist=Array.from({length:46},()=>({x:rnd(-1,1),u:Math.random()}));
+function condView(){sky(G.hour,560);hills(G.hour,592);tower(1370,600,330,430,clamp(M.H*1.3));g.fillStyle=lin(0,590,0,by1,'#5a4a3b','#2f2823');g.fillRect(bx0,590,bx1-bx0,by1);
+ pipe([[980,330],[1160,330],[1160,520],[1290,520]],38,'#3fb59a',ph.l3*1.5);pipe([[1370,590],[1370,672],[1080,672],[1080,430],[980,430]],38,'#1f8f9b',ph.l3*1.5);pump(1220,672,34,now*3,'#1f8f9b');
+ fillr(470,by0-20,260,190-by0,0,'#22363a');fillr(484,by0-20,232,220-by0,0,'#eef5f5');
+ fillr(216,150,776,470,22,'#22363a');fillr(230,164,748,442,14,lin(0,164,0,606,'#f3f8f8','#bcd6e0'));fillr(484,140,232,40,0,'#f3f8f8');
+ mist.forEach((m,i)=>{if(i>M.H*50)return;m.u=(m.u+.007)%1;const s=lerp(100,330,clamp(m.u*1.4));g.globalAlpha=.75*(1-m.u);circ(600+m.x*s,lerp(by0,430,m.u),16+22*m.u,'#fff');g.globalAlpha=1;});
+ g.fillStyle=lin(0,520,0,606,'#5fb5e6','#1f6fb0');g.beginPath();g.moveTo(230,606);for(let x=230;x<=978;x+=16)g.lineTo(x,526+Math.sin(x*.03+now*2.4)*4);g.lineTo(978,526);g.lineTo(978,606);g.fill();
+ const tp=k=>[290+(k%9)*78+(k>8?0:0),k<9?320:425];for(let k=0;k<18;k++){const[x,y]=tp(k);circ(x,y,30,'#22363a');circ(x,y,26,'#c9744a');circ(x,y,20,k<9?'#3fb59a':'#1f8f9b');g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=3;g.beginPath();g.arc(x,y,11,now*3+k,now*3+k+2.2);g.stroke();}
+ drops.forEach((d,i)=>{if(i>M.H*62)return;d.u+=.018;if(d.u>1){d.u=0;d.k=Math.floor(rnd(18));d.o=rnd(-14,14);}const[x,y]=tp(d.k),yy=lerp(y+28,528,d.u*d.u),r=5;g.fillStyle='#2b86c9';g.beginPath();g.arc(x+d.o,yy,r,0,TAU);g.moveTo(x+d.o-r,yy);g.lineTo(x+d.o,yy-13);g.lineTo(x+d.o+r,yy);g.fill();});
+ pipe([[300,612],[300,672],[bx0-20,672]],38,'#2b86c9',ph.l2*1.5);pump(110,672,36,-ph.p2,'#2b86c9');
+ const a=Math.max(bx0+18,-190);label('Steam from the turbine',a,60,{s:29,al:'left',bg:'#4d6b78',to:[500,60]});label('Cold tubes pull energy out of the steam',604,250,{s:29});label('Steam turns back into liquid water',604,570,{s:29,bg:'#1b5f94'});label('Loop 2 pump sends it back',Math.max(bx0+18,-120),618,{s:25,al:'left',bg:'#1b5f94'});label('Loop 3: separate cooling water',1180,284,{s:27,bg:'#146f62'});label('Cloud of water droplets, not smoke',1370,130,{s:27});}
+
+/* ================= view: town ================= */
+const DRIVE=[[0,'Streetlights, refrigerators, and the hospital'],[5,'Bakeries and early shifts start up'],[6.5,'Hot showers, coffee makers, and school buses charging'],[9,'Schools and offices are open'],[12,'Kitchens cook lunch'],[14,'Air conditioners work hard in the heat'],[17,'Everyone gets home: ovens, lights, TVs, chargers'],[20.5,'The town winds down for bed'],[23,'Most lights go out']];
+const BIG=[['house',-150,120,100],['flat',0,130,270],['house',160,110,92],['school',300,260,150],['tower',590,110,400],['shop',730,160,120],['hosp',920,220,240],['tower',1170,120,330],['house',1320,116,98],['flat',1460,130,230],['house',1620,118,96],['tower',1760,120,300]];
+function townView(){const h=G.hour,d=day(h),lit=litNow();sky(h,560);hills(h,560);g.fillStyle=mix('#13263a','#7fae6d',d);g.fillRect(bx0,540,bx1-bx0,60);pylon(1100,560,430,d);pylon(230,560,350,d);wire([1100,190],[230,259],clamp(M.E/950));wire([bx1+30,150],[1100,190],clamp(M.E/950));wire([230,259],[bx0-30,330],clamp(M.E/950));
+ BIG.forEach((b,i)=>bldg(b[1],590,b[2],b[3],b[0],i<4+G.districts*1.4||b[0]==='hosp'?lit:0,h,i+3));
+ g.fillStyle=mix('#1a2036','#5a5f63',d);g.fillRect(bx0,590,bx1-bx0,by1-590);g.fillStyle='#e8d9a0';for(let x=Math.floor(bx0/90)*90;x<bx1;x+=90)g.fillRect(x,655,46,5);
+ for(let x=Math.floor(bx0/260)*260;x<bx1;x+=260){g.fillStyle='#22303a';g.fillRect(x,500,7,95);g.fillRect(x,500,34,6);if(d<.5&&lit>.3)glow('lamp',x+34,512,90,.7);}
+ for(let i=0;i<6;i++){const dir=i%2?1:-1,sp=70+i*13,len=bx1-bx0+300,x=dir>0?bx0-150+(now*sp+i*340)%len:bx1+150-(now*sp+i*340)%len,y=dir>0?688:630,c=['#d8372c','#f0a31c','#4aa3dc','#f7f2df','#5cc8a8','#8f86a8'][i];fillr(x,y-20,70,20,7,c);fillr(x+14,y-35,40,20,[9,9,0,0],mix(c,'#1a2036',.35));circ(x+16,y,8,'#12171c');circ(x+54,y,8,'#12171c');if(d<.6)glow('lamp',dir>0?x+82:x-12,y-11,34,.8);}
+ const cx=800;label('Town needs '+Math.round(G.demand)+' MW, you send '+Math.round(M.E)+' MW',cx,by0+Math.max(112,88/VS),{s:34});let t=DRIVE[0][1];DRIVE.forEach(q=>{if(((h%24)+24)%24>=q[0])t=q[1];});label(t,cx,by0+Math.max(112,88/VS)+48,{s:26,bg:'#f0a31c',c:'#12302a'});}
+/* ================= build stage: pellets, bundle, crane ================= */
+const B={step:'',items:[],i:0,loaded:0,fly:null,fill:0,grid:[],placed:0,cur:[0,0],kb:false,cx:350,dir:1,sp:300,drop:null,done:[],lid:0,shake:0,miss:0};
+const GUIDE=(r,c)=>r%2&&c%2,ORDER=[2,0,4],SLOT=i=>500+i*150;
+function pelletOrder(){const o=[];let bad=0,good=0;while(good<5||o.length<14){const w=o.length<1?true:bad>=2?true:(o.length>1&&o.at(-1).ok&&o.at(-2).ok)?false:Math.random()<.55;o.push(w?{ok:true,pct:(3+Math.random()*2).toFixed(1)}:Math.random()<.5?{ok:false,pct:'0.7',low:1}:{ok:false,pct:(3.2+Math.random()*1.6).toFixed(1),crack:1});w?(good++,bad=0):bad++;}return o;}
+function drawPellet(x,y,s,p={},a=1){g.save();g.globalAlpha=a;const w=54*s,h=66*s;g.fillStyle=lin(x-w/2,0,x+w/2,0,'#2c3032','#747c7c','#25292b');g.beginPath();g.ellipse(x,y+h/2,w/2,w*.17,0,0,TAU);g.fill();g.fillRect(x-w/2,y-h/2,w,h);g.fillStyle='#8c9493';g.beginPath();g.ellipse(x,y-h/2,w/2,w*.17,0,0,TAU);g.fill();g.fillStyle='#5c6463';g.beginPath();g.ellipse(x,y-h/2,w*.3,w*.09,0,0,TAU);g.fill();
+ if(p.crack){g.strokeStyle='#0b0d0e';g.lineWidth=4*s;g.beginPath();g.moveTo(x-6*s,y-h/2+6*s);g.lineTo(x+9*s,y-10*s);g.lineTo(x-7*s,y+6*s);g.lineTo(x+7*s,y+h/2);g.moveTo(x+9*s,y-10*s);g.lineTo(x+22*s,y-3*s);g.stroke();}g.restore();}
+function shop(){g.fillStyle=lin(0,by0,0,by1,'#33505a','#86a59b');g.fillRect(bx0,by0,bx1-bx0,by1-by0);g.fillStyle='rgba(255,255,255,.055)';for(let x=Math.floor(bx0/160)*160;x<bx1;x+=160)g.fillRect(x,by0,10,by1);for(const x of[260,800,1340])glow('lamp',x,by0+10,330,.24);g.fillStyle='#24383d';g.fillRect(bx0,610,bx1-bx0,by1);}
+function pelletView(dt){shop();
+ /* the rod being filled */
+fillr(330,96,940,100,50,'#22363a');fillr(338,104,924,84,42,lin(0,104,0,188,'#eef4f3','#8fa09f'));fillr(384,116,832,60,8,'#263a40');
+ const full=B.loaded>=5;if(full)B.fill=Math.min(1,B.fill+dt/1.8);
+ const n=full?Math.floor(lerp(5,36,B.fill)):B.loaded,wd=full?lerp(160,23,Math.min(1,B.fill*3)):160;
+ for(let i=0;i<n;i++){const x=388+i*(wd+(wd>60?5:0)),w=Math.min(wd-(wd<60?3:0),1212-x);if(w>1){fillr(x,120,w,52,6,lin(0,120,0,172,'#8b9392','#33393b'));}}
+ if(full)label(Math.round(lerp(5,360,B.fill))+' pellets in one 4-meter rod',800,240,{s:32,bg:'#f0a31c',c:'#12302a'});else label('Fuel rod: '+B.loaded+' of 5 good pellets loaded',800,232,{s:27});
+ /* conveyor */
+ fillr(bx0-20,528,bx1-bx0+40,44,8,'#1d2c31');for(let x=Math.floor(bx0/70)*70;x<bx1+70;x+=70){circ(x-(B.i*200+B.slide)%70,550,15,'#6f8385');}
+ fillr(bx0-20,520,bx1-bx0+40,11,3,'#90a5a3');B.slide=lerp(B.slide||0,0,.13);
+ B.items.forEach((p,k)=>{if(k<B.i)return;const x=800-(k-B.i)*230-(B.slide||0)*0-(k===B.i&&B.fly?0:B.off||0);if(x<bx0-60)return;if(k===B.i&&B.fly)return;drawPellet(x,466,1.5,p);});B.off=lerp(B.off||0,0,.14);
+ if(B.fly){const f=B.fly;f.t+=dt*2.1;const t=clamp(f.t),e=t*t*(3-2*t);drawPellet(lerp(800,f.x,e),lerp(466,f.y,e)-Math.sin(t*Math.PI)*70,lerp(1.5,f.s,e),f.p,1-.4*(t>.9));if(f.t>=1){B.fly=null;f.end();}}
+ if(!full){/* scanner */const p=B.items[B.i];g.strokeStyle='#f0a31c';g.lineWidth=9;g.beginPath();g.arc(800,462,96,0,TAU);g.stroke();g.strokeStyle='#22363a';g.lineWidth=3;g.beginPath();g.arc(800,462,102,0,TAU);g.stroke();g.strokeStyle='rgba(110,230,190,.85)';g.lineWidth=3;const sy=462+Math.sin(now*3)*70;g.beginPath();g.moveTo(800-66,sy);g.lineTo(800+66,sy);g.stroke();
+  fillr(940,262,330,140,12,'#12302a');text('Scanner',960,288,24,'#a9cfbd','left');text(p.pct+'% U-235',960,328,42,'#fff','left');text(p.crack?'Surface: cracked':'Surface: smooth',960,374,26,'#fff','left');
+  fillr(330,262,330,140,12,'#f7f2df');text('Load only if',350,288,26,'#12302a','left');text('3% to 5% U-235',350,328,32,'#12302a','left');text('and no cracks',350,368,32,'#12302a','left');}
+}
+function judge(load){if(B.fly||B.loaded>=5)return;const p=B.items[B.i];
+ if(load&&!p.ok){B.miss++;Snd.no();say(p.low?'Only 0.7% U-235: this is natural uranium. Too few atoms can split, so a chain reaction would die out in this reactor. Reject it.':'A cracked pellet can leak radioactive atoms into the water. Reject it.','bad');return;}
+ if(!load&&p.ok){B.miss++;Snd.no();say('That one is good: smooth, with '+p.pct+'% U-235. Load it.','bad');return;}
+ Snd.click();const next=()=>{B.i++;B.off=230;};
+ B.fly=load?{t:0,p,x:470+B.loaded*165,y:146,s:.8,end(){B.loaded++;next();Snd.ok();if(B.loaded>=5){say('One pellet is the size of a pencil eraser, and holds about as much energy as a ton of coal.','good');acts([['Next: bundle the rods',()=>bundle(),'main']]);}}}:{t:0,p,x:120,y:760,s:1,end:next};say(load?'':'Good catch.',load?'':'good');}
+function bundle(){B.step='bundle';B.grid=Array.from({length:7},()=>Array(7).fill(0));B.placed=0;B.auto=0;acts([]);say('Tap 6 empty spots to place fuel rods. Leave the ringed holes open.');}
+const GX=250,GY=96,GS=78;
+function bundleView(dt){shop();
+ if(B.placed>=6&&B.auto<34){B.at=(B.at||0)+dt;if(B.at>.045){B.at=0;for(let r=0,ok=0;r<7&&!ok;r++)for(let c=0;c<7;c++)if(!GUIDE(r,c)&&!B.grid[r][c]){B.grid[r][c]=1;B.auto++;ok=1;Snd.tone(500+B.auto*14,.04,'triangle',.05);break;}if(B.auto>=34){Snd.ok();say('That is one fuel assembly. Real ones hold 264 rods. The open holes are for the control rods.','good');acts([['Next: load the core',()=>crane(),'main']]);}}}
+ text('Fuel assembly seen from above',GX+GS*3.5,698,28);fillr(GX-18,GY-18,GS*7+36,GS*7+36,16,'#22363a');fillr(GX-8,GY-8,GS*7+16,GS*7+16,8,'#a9b9ba');
+ for(let r=0;r<7;r++)for(let c=0;c<7;c++){const x=GX+(c+.5)*GS,y=GY+(r+.5)*GS;if(GUIDE(r,c)){circ(x,y,32,'#f0a31c');circ(x,y,25,'#12302a');}else{circ(x,y,31,'#7d8f90');circ(x,y,28,'#4d6063');if(B.grid[r][c]){circ(x,y,29,'#dfe8e6');circ(x,y,22,'#343b3d');circ(x-6,y-7,7,'#717b7b');}}
+  if(B.kb&&B.cur[0]===r&&B.cur[1]===c){g.strokeStyle='#fff';g.lineWidth=5;rr(x-36,y-36,72,72,8);g.stroke();}}
+ /* the assembly growing on the right */
+ const bx=1010,by=560;text('Side view',1150,640,28);fillr(bx-26,by,362,26,5,'#22363a');for(let r=6;r>=0;r--)for(let c=0;c<7;c++){const x=bx+c*32+r*13,y=by-r*9-2,H=390;if(GUIDE(r,c)){fillr(x+6,y-H,6,H,2,'#c98a1c');}else if(B.grid[r]?.[c])fillr(x,y-H,18,H,8,lin(x,0,x+18,0,'#6f8385','#eef4f3','#6f8385'));}
+ for(const k of[0,1,2,3])fillr(bx-14,by-70-k*100,344,13,3,'rgba(34,54,58,.85)');}
+function tapGrid(r,c){if(B.placed>=6||r<0||c<0||r>6||c>6)return;if(GUIDE(r,c)){B.miss++;Snd.no();say('Leave that hole open. Control rods slide through it to catch neutrons. Without them, you cannot steer the reactor.','bad');return;}if(B.grid[r][c])return;B.grid[r][c]=1;B.placed++;Snd.tone(620,.07,'triangle',.1);say(B.placed<6?(6-B.placed)+' to go.':'The machine finishes the pattern.');}
+function crane(){B.step='crane';B.done=[];B.drop=null;B.lid=0;B.cx=350;B.sp=310;B.cm=0;say('Lower three fuel assemblies into the glowing slots. Press when the crane is lined up.');acts([['Lower the assembly',lower,'main']]);}
+function lower(){if(B.drop||B.done.length>=3)return;const tx=SLOT(ORDER[B.done.length]),hit=Math.abs(B.cx-tx)<34;B.drop={t:0,hit,x:hit?tx:B.cx};if(!hit){B.miss++;B.cm++;}Snd.click();}
+function assembly(x,y,h=250){fillr(x-42,y,84,18,4,'#c9d4cf');for(let i=0;i<7;i++)fillr(x-38+i*11.2,y+16,8.5,h-32,3,i%2?'#dfe8e6':'#8fa09f');for(const k of[.28,.55,.8])fillr(x-42,y+h*k,84,9,2,'#44585c');fillr(x-42,y+h-18,84,18,4,'#c9d4cf');}
+function craneView(dt){shop();const wt=300;g.fillStyle='#22363a';g.fillRect(bx0,wt-22,bx1-bx0,by1);fillr(150,wt-22,1300,by1,0,lin(0,wt-22,0,720,'#3f9fdc','#0f3f70'));glow('blue',800,600,430,.3+.12*B.done.length);
+ const all=B.done.length>=3;for(let i=0;i<5;i++){const x=SLOT(i),k=B.done.includes(i)||all&&(B.lid+=dt*.12);fillr(x-52,430,104,272,6,'rgba(10,32,54,.75)');if(!all&&i===ORDER[B.done.length]&&!B.drop){g.strokeStyle=`rgba(255,213,107,${.65+.35*Math.sin(now*6)})`;g.lineWidth=7;rr(x-52,430,104,272,6);g.stroke();}if(k)assembly(x,440);}
+ if(!all||B.drop){if(!B.drop){B.cx+=B.dir*B.sp*dt;if(B.cx>1230)B.dir=-1;if(B.cx<370)B.dir=1;}
+  let y=120;if(B.drop){const d=B.drop;d.t+=dt*1.25;const max=d.hit?440:178;y=d.hit?lerp(120,max,clamp(d.t)**2*(3-2*clamp(d.t))):lerp(120,max,Math.sin(clamp(d.t)*Math.PI));if(d.t>=1){if(d.hit){B.done.push(ORDER[B.done.length]);B.sp=B.cm>1?230:310+B.done.length*50;Snd.ok();if(B.done.length>=3)coreDone();else say('Locked in. '+(3-B.done.length)+' to go.','good');}else{Snd.no();if(B.cm>1)B.sp=190;say('Not lined up, so the crane stopped and backed off. Press just before it reaches the glow.','bad');}B.drop=null;}}
+  if(B.done.length<3||B.drop){g.fillStyle='#d99a2b';g.fillRect(bx0,by0+30,bx1-bx0,24);const x=B.drop?B.drop.x:B.cx;fillr(x-60,by0+22,120,42,6,'#22363a');g.strokeStyle='#12181a';g.lineWidth=5;g.beginPath();g.moveTo(x-20,by0+60);g.lineTo(x-20,y);g.moveTo(x+20,by0+60);g.lineTo(x+20,y);g.stroke();assembly(x,y);}}
+ g.fillStyle='rgba(120,200,240,.28)';g.fillRect(150,wt-22,1300,by1);label('Water shields workers from radiation',800,wt+34,{s:26,bg:'#1b5f94'});}
+function coreDone(){say('A full core holds about 190 assemblies: more than 18 million pellets. Your crew loads the rest.','good');Snd.win();acts([['Start up the reactor',startUp,'main']]);G.pts.build=Math.max(5,10-B.miss);}
+
+/* ================= interface ================= */
+let coachT=0;function say(t,k=''){const c=$('#coach');c.textContent=t;c.className=k;coachT=now;}
+function acts(a){const d=$('#acts');d.innerHTML='';a.forEach(([t,f,c])=>{const b=document.createElement('button');b.textContent=t;b.className=c||'';b.onclick=f;d.append(b);});d.firstChild?.focus({preventScroll:true});}
+function pop(t){const d=document.createElement('div');d.className='pop';d.textContent=t;$$('.pop').forEach(p=>p.remove());$('#pops').append(d);setTimeout(()=>d.remove(),2000);}
+let dlgOpen=false;function dlg(html,btns=[],cls=''){const d=$('#dlg');d.className='on '+cls;d.innerHTML=`<div class="box">${html}<div class="row"></div></div>`;dlgOpen=true;btns.forEach(([t,f,c])=>{const b=document.createElement('button');b.textContent=t;b.className=c||'';b.onclick=()=>{close_();f&&f();};$('.row:last-child',d.firstChild).append(b);});d.scrollTop=0;$('.row:last-child button',d)?.focus({preventScroll:true});return d.firstChild;}
+function close_(){$('#dlg').className='';$('#dlg').innerHTML='';dlgOpen=false;}
+const VIEWS=[['plant','Whole plant'],['core','Reactor core'],['sg','Steam generator'],['turbine','Turbine and generator'],['condenser','Condenser'],['town','Town']];
+VIEWS.forEach(([k,t],i)=>{const b=document.createElement('button');b.textContent=t;b.dataset.v=k;b.title='Key '+(i+1);b.onclick=()=>setView(k,true);$('#views').append(b);});
+let tr={t:1,from:'plant',to:'plant'};
+function setView(v,byHand){if(v===G.view)return;tr={t:0,from:G.view,to:v};G.view=v;hover=null;$$('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));if(byHand&&v!=='plant'&&G.phase==='run'&&!G.seen.has(v)){G.seen.add(v);G.score+=200;pop('+200 explorer');Snd.tone(880,.12,'triangle');if(G.seen.size===5)pop('Every system inspected');}markViews();}
+const markViews=()=>$$('#views button').forEach(b=>{b.classList.toggle('new',G.phase==='run'&&b.dataset.v!=='plant'&&!G.seen.has(b.dataset.v));b.setAttribute('aria-pressed',b.dataset.v===G.view);});
+
+/* gauges */
+function arc(a,b,r){const f=t=>{const q=Math.PI*(1-t);return[100+Math.cos(q)*r,100-Math.sin(q)*r].map(v=>v.toFixed(1));};return`M${f(a)}A${r} ${r} 0 0 1 ${f(b)}`;}
+function dial(id,bands,lo,hi){return`<svg viewBox="0 0 200 114" aria-hidden="true"><path d="M6 108V100A94 94 0 0 1 194 100V108Z" fill="#f7f2df" stroke="#12302a" stroke-width="4"/>${bands.map(([a,b,c])=>`<path d="${arc(a,b,76)}" stroke="${c}" stroke-width="15" fill="none"/>`).join('')}<g id="${id}T"></g><text x="50" y="105" font-size="14" font-weight="700" fill="#12302a" text-anchor="middle">${lo}</text><text x="150" y="105" font-size="14" font-weight="700" fill="#12302a" text-anchor="middle">${hi}</text><g id="${id}" transform="rotate(-90 100 100)"><path d="M97 100L99 32H101L103 100Z" fill="#cf3127"/></g><circle cx="100" cy="100" r="9" fill="#12302a"/></svg>`;}
+const TM=[270,350],tf=t=>(t-TM[0])/(TM[1]-TM[0]);
+const MODS=[['rod','Control rods','rodSet',dial('nE',[[0,1,'#c9c3a8']],'0','1100'),'Electricity','MW sent'],
+ ['p1','Loop 1 pump','p1',dial('nT',[[0,tf(300),'#5fa8dc'],[tf(300),tf(332),'#3f9f6b'],[tf(332),tf(340),'#f0a31c'],[tf(340),1,'#cf3127']],'270','350'),'Loop 1 temperature','stay under 345 °C'],
+ ['p2','Loop 2 pump','p2',dial('nL',[[0,.12,'#cf3127'],[.12,.3,'#f0a31c'],[.3,.75,'#3f9f6b'],[.75,.88,'#f0a31c'],[.88,1,'#cf3127']],'low','full'),'Steam generator water','keep it in green']];
+$('#con').insertAdjacentHTML('afterbegin',MODS.map(([id,t,k,d,rl,u])=>`<section class="mod" id="m_${id}"><h3>${t}<span id="v_${id}"></span></h3><div class="g">${d}<div class="rd">${rl}<b id="r_${id}"></b><span id="u_${id}">${u}</span></div></div><div class="sl"><button data-d="-1" aria-label="${t} down">−</button><input type="range" min="0" max="100" value="0" id="s_${id}" aria-label="${t}"><button data-d="1" aria-label="${t} up">+</button></div></section>`).join(''));
+MODS.forEach(([id,,k])=>{const s=$('#s_'+id),set=v=>{M[k]=clamp(v,0,1);s.value=Math.round(M[k]*100);lastMove[k]=now;hud(true);};s.oninput=()=>set(s.value/100);$$('#m_'+id+' [data-d]').forEach(b=>{let iv;const go=()=>set(Math.round(M[k]*100+ +b.dataset.d*2)/100);b.onpointerdown=e=>{e.preventDefault();b.focus();go();clearInterval(iv);iv=setInterval(go,110);};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>clearInterval(iv);b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}};});});
+const lastMove={};
+function syncSliders(){MODS.forEach(([id,,k])=>{$('#s_'+id).value=Math.round(M[k]*100);});}
+let hudT=0;function hud(force){if(!force&&now-hudT<.09)return;hudT=now;const R=(i,v)=>$('#'+i).setAttribute('transform',`rotate(${clamp(v)*180-90} 100 100)`);
+ R('nE',M.E/1100);R('nT',tf(M.T));R('nL',M.L/100);const tgt=G.demand;$('#nET').innerHTML=`<path d="${arc(clamp((tgt-BAND)/1100),clamp((tgt+BAND)/1100),76)}" stroke="#3f9f6b" stroke-width="15" fill="none"/>`;
+ $('#v_rod').textContent=Math.round(M.rods*100)+'% raised';$('#v_p1').textContent=Math.round(M.p1*100)+'%';$('#v_p2').textContent=G.assist?'automatic':Math.round(M.p2*100)+'%';
+ $('#r_rod').textContent=Math.round(M.E)+' MW';$('#u_rod').textContent='needs '+Math.round(tgt)+' MW';$('#r_p1').textContent=Math.round(M.T)+' °C';$('#r_p2').textContent=Math.round(M.L)+'%';
+ const st=(i,b,w)=>{const m=$('#m_'+i);m.classList.toggle('bad',b);m.classList.toggle('warn',!b&&w);};const off=Math.abs(M.E-tgt);if(G.phase==='run'){st('rod',M.E<tgt-120,off>BAND);st('p1',M.T>340,M.T>332||M.T<300);st('p2',M.L<12||M.L>88,M.L<30||M.L>75);}else['rod','p1','p2'].forEach(i=>st(i,false,false));
+ $('#clk').textContent=clock(G.hour);$('#sc').textContent=Math.round(G.score).toLocaleString('en-US');const m=$('#mult');m.textContent='x'+G.mult;m.dataset.m=G.mult;$('#gr i').style.width=G.health+'%';$('#gr').classList.toggle('low',G.health<45);
+ if(G.phase==='run')drawFore();}
+function chartAxes(x,w,h){x.clearRect(0,0,w,h);}
+function fit(c){const r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){c.width=r.width*d;c.height=r.height*d;}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,r.width,r.height);return[x,r.width,r.height];}
+function dayChart(c,line,nowH){const[x,w,h]=fit(c);if(!w)return;const X=t=>34+t/24*(w-44),Y=v=>h-15-(v-380)/650*(h-20);x.fillStyle='#12302a';x.beginPath();x.roundRect(0,0,w,h,6);x.fill();
+ x.fillStyle='rgba(150,205,178,.75)';x.beginPath();for(let t=0;t<=24;t+=.25)x.lineTo(X(t),Y(demandAt(t)+BAND));for(let t=24;t>=0;t-=.25)x.lineTo(X(t),Y(demandAt(t)-BAND));x.fill();
+ x.font='600 11px Barlow,Arial';x.textAlign='center';x.fillStyle='#d5e9df';for(const[t,l]of[[0,'12 AM'],[6,'6 AM'],[12,'noon'],[18,'6 PM'],[23.4,'12 AM']])x.fillText(l,Math.min(X(t),w-18)+(t?0:4),h-3);x.textAlign='right';x.fillText('500',30,Y(500)+4);x.fillText('900',30,Y(900)+4);
+ x.strokeStyle='rgba(213,233,223,.3)';x.lineWidth=1;for(const t of[6,12,18]){x.beginPath();x.moveTo(X(t),3);x.lineTo(X(t),h-15);x.stroke();}
+ x.lineWidth=3;x.lineJoin='round';let p=null;for(const q of line){if(p&&q[0]>=p[0]&&q[0]-p[0]<.6){x.strokeStyle=Math.abs(q[1]-demandAt(q[0]))<=BAND+3?'#ffd56b':'#ff7a5c';x.beginPath();x.moveTo(X(p[0]),clamp(Y(p[1]),2,h-15));x.lineTo(X(q[0]),clamp(Y(q[1]),2,h-15));x.stroke();}p=q;}
+ if(nowH!=null){x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.moveTo(X(nowH),2);x.lineTo(X(nowH),h-15);x.stroke();}}
+function drawFore(){dayChart($('#fc'),G.line,G.hour);const f=demandAt(G.hour+2)-G.demand;$('#fnow').textContent=f>45?'Demand is about to rise':f<-45?'Demand is about to fall':'Demand is steady';}
+
+/* ================= flow ================= */
+const COL={Red:'#e53935',Orange:'#d86a00',Green:'#2e9e44',Blue:'#1e6fe0',Purple:'#7b4fd6'};
+function setPhase(p){say('');G.phase=p;document.body.dataset.p=p;acts([]);requestAnimationFrame(size);markViews();}
+function welcome(){setPhase('intro');G.view='plant';G.hour=20.6;balance(700);G.demand=700;const s=store.get(KEY);
+ const b=dlg(`<h1>Night Shift</h1><p style="font-size:21px;font-weight:600">Build a reactor core, start it up, and keep the town's lights on for 24 hours. It takes about 10 minutes.</p>
+ <p><label for="nm"><b>Your first name only</b></label><br><input type="text" id="nm" maxlength="20" autocomplete="off"></p><p style="margin-bottom:6px"><b>Your class color</b></p><div class="row cols" style="margin-top:0">${Object.keys(COL).map(c=>`<button data-c="${c}" style="background:${COL[c]}" aria-pressed="false">${c}</button>`).join('')}</div>
+ ${s?`<p class="sm">Welcome back, ${esc(s.name)}. Your best score is ${Number(s.best).toLocaleString('en-US')}.</p>`:''}`,[['Go to work',()=>{G.name=nm;G.color=col;build();},'main'],...(s?[['Show my Completion Code',()=>codeCard(s)]]:[])],'clear');
+ let nm='',col='';const go=$('button.main',b),chk=()=>{nm=$('#nm').value.trim().split(/\s+/)[0];go.disabled=!(nm&&col);};go.disabled=true;$('#nm').oninput=chk;$('#nm').focus();$$('.cols button',b).forEach(x=>x.onclick=()=>{col=x.dataset.c;$$('.cols button',b).forEach(y=>y.setAttribute('aria-pressed',y===x));chk();});}
+function build(){setPhase('build');G.time=0;Object.assign(B,{step:'pellet',items:pelletOrder(),i:0,loaded:0,fill:0,off:0,fly:null,miss:0});say('Fill a fuel rod with good uranium pellets. Check the scanner, then load or reject.');acts([['Load',()=>judge(true),'main'],['Reject',()=>judge(false)]]);}
+let SU=null;
+function startUp(){setPhase('start');Object.assign(M,{rods:0,rodSet:0,p1:0,p2:0,P:.004,T:290,L:55,H:0,E:0,scram:false});syncSliders();C.n=[];C.fis=C.abs=0;G.hour=23.4;G.demand=520;G.health=100;G.districts=0;SU={s:0,hold:0,t:0};setView('plant');focusMod('p1');say('Water first. Set the Loop 1 pump to about 60% so it can carry heat away from the core.');}
+function focusMod(i){$$('.mod').forEach(m=>m.classList.toggle('focus',m.id==='m_'+i));}
+function startStep(dt){model(dt);SU.t+=dt;M.L=Math.max(M.L,8);G.demand=520;
+ if(M.T>=TRIP){dlg('<h2>Automatic shutdown</h2><p>The control rods dropped in by themselves at 345 °C. The core made heat faster than the Loop 1 pump could carry it away.</p><p><b>Try again:</b> keep the pump near 60% and raise the rods more slowly.</p>',[['Restart the start-up',startUp,'main']]);Snd.alarm();return;}
+ if(SU.s===0&&M.p1>=.5){SU.s=1;setView('core');focusMod('rod');Snd.ok();say('Now raise the control rods to about 45%. With fewer neutrons absorbed, each fission can cause more fissions.');}
+ else if(SU.s===1&&M.P>.3){SU.s=2;setView('sg');focusMod('p2');Snd.ok();say('Heat is reaching Loop 2 and its water is boiling away. Turn up the Loop 2 pump, to about 50%, to replace it.');}
+ else if(SU.s===2&&M.p2>=.35){SU.s=3;focusMod('rod');say('Last step: use the control rods to send 470 to 570 MW, and hold it there for 3 seconds.');}
+ else if(SU.s===3){const ok=Math.abs(M.E-520)<=BAND&&M.L>20;SU.hold=ok?SU.hold+dt:0;if(ok)say('Holding steady... '+Math.max(1,Math.ceil(3-SU.hold)),'good');else if(now-coachT>3)say(M.E<470?'Raise the control rods a little for more fission.':M.E>570?'Lower the control rods a little to absorb more neutrons.':'Turn up the Loop 2 pump: the water level is low.');
+  if(SU.hold>=3){focusMod('');Snd.win();G.pts.start=5;setView('plant');shiftIntro();}}}
+function shiftIntro(){dlg(`<h2>The town is connected. Your shift starts now.</h2><div class="how"><b>Control rods</b><span>Up makes more electricity, down makes less. Match what the town needs.</span><b>Loop 1 pump</b><span>Faster water carries more heat out and cools the core. Stay below 345 °C.</span><b>Loop 2 pump</b><span>Replaces water that boils into steam. Keep the level in the green.</span></div>
+ <p>Stay inside the demand band to build a streak, up to <b>x4 points</b>. Running hot, from 325 to 340 °C, pays 25% extra but leaves you less room for error.</p><p>Demand changes all day, so watch the forecast at the bottom.</p>`,[['Start the shift',startShift,'main']]);}
+function startShift(){setPhase('run');newDay();Object.assign(G,{hour:0,score:0,streak:0,mult:1,health:100,onT:0,allT:0,fails:0,alarms:0,bestHold:0,hotT:0,crisisDone:false,crisis:null,crisisMiss:0,crisisAt:rnd(14.2,16.2),districts:0,cpFails:0,assist:false,line:[],hist:[],relief:false,seen:new Set()});if(G.shift++>0)G.time=165;G.demand=demandAt(0);balance(G.demand);checkpoint();markViews();say('Demand is low at night. Lower the control rods a little as it falls.');}
+function checkpoint(){G.cp={hour:G.hour,score:G.score,onT:G.onT,allT:G.allT,line:G.line.length};G.cpFails=0;}
+const last={};const every=(k,s)=>{if(now-(last[k]??-99)<s)return false;last[k]=now;return true;};
+function runStep(dt){G.hour+=dt/HOURS;G.demand=demandAt(G.hour);if(G.assist){M.p2=clamp(lerp(M.p2,M.H/1.1+(50-M.L)*.004,.1));$('#s_p2').value=M.p2*100;}
+ model(dt);const gap=G.demand-M.E,on=Math.abs(gap)<=BAND;G.allT+=dt;
+ if(on){G.onT+=dt;G.streak+=dt;G.bestHold=Math.max(G.bestHold,G.streak);const hot=M.T>=325&&M.T<340;if(hot)G.hotT+=dt;const m=G.streak>22?4:G.streak>13?3:G.streak>5?2:1;if(m>G.mult){pop('x'+m+' streak');Snd.tone(500+m*160,.16,'triangle');}G.mult=m;G.score+=100*m*(hot?1.25:1)*dt;G.health=Math.min(100,G.health+7*dt);G.miss=0;}
+ else{G.miss=(G.miss||0)+dt;if(G.miss>1.2){if(G.mult>1)Snd.tone(260,.2,'triangle',.08);G.streak=0;G.mult=1;}if(gap>BAND)G.health-=Math.min(9,.8+((gap-BAND)/G.demand)*24)*dt;}
+ const S=G.hist;if(!S.length||now-S.at(-1).n>.25){S.push({n:now,h:G.hour,E:M.E,D:G.demand,T:M.T,L:M.L,p1:M.p1,p2:M.p2,r:M.rods});if(S.length>70)S.shift();G.line.push([G.hour,M.E]);}
+ /* the supervisor speaks up only when something stays wrong for a while */
+ const bad=M.T>332?'hot':M.L<28?'dry':M.L>78?'wet':gap>BAND?'low':gap<-BAND?'high':M.T<299?'cool':'';if(bad!==G.bad){G.bad=bad;G.badT=0;if(!bad&&$('#coach').className==='bad')say('Back in control.','good');}else G.badT+=dt;
+ const wait={hot:1,dry:1,wet:1,low:3.2,high:3.2,cool:5}[bad];if(bad&&G.badT>wait&&every('say',4))say({hot:'Loop 1 is getting too hot. Speed up the Loop 1 pump, or lower the control rods.',dry:'The steam generator is running low. Speed up the Loop 2 pump.',wet:'The steam generator is too full, and droplets can damage the turbine. Slow the Loop 2 pump.',low:'The town needs more electricity. Raise the control rods.',high:'You are making more than the town can use. Lower the control rods.',cool:'Loop 1 is too cool, so the steam is weak. Slow the Loop 1 pump a little.'}[bad],'hot dry wet'.includes(bad)?'bad':'');
+ else if(!bad&&now-coachT>4)say('');
+ if((M.T>338||M.L<12||M.L>88||G.health<35)&&every('al',1.6)){Snd.alarm();G.alarms++;}
+ if(M.T>=TRIP)return fail('hot');if(M.L<=4)return fail('dry');if(M.L>=98)return fail('wet');if(G.health<=0)return fail('dark');
+ for(const c of[6,12,18])if(G.hour>=c&&G.cp.hour<c){G.districts++;checkpoint();pop(['Riverside','Hillcrest','Old Mill'][c/6-1]+' district connected');Snd.ok();say('Checkpoint saved at '+clock(c)+'.','good');}
+ if(!G.crisisDone&&(G.hour>=G.crisisAt||G.time>420))return startCrisis();
+ if(G.hour>=24||G.time>480&&G.crisisDone){G.relief=G.hour<24;return endShift();}}
+/* ================= failing, with a look at what caused it ================= */
+function fail(k){G.fails++;G.cpFails++;Snd.alarm();M.scram=true;const h=G.hist.slice(-56),a=h.at(-1),pc=v=>Math.round(v*100)+'%';
+ const Q={hot:['Automatic shutdown: Loop 1 too hot','T',[290,350],TRIP,'Loop 1 temperature (°C)',a.L<28?[`Loop 2 pump was at ${pc(a.p2)}, so the steam generator ran low on water`,'Loop 1 had nowhere to send its heat','Loop 1 reached 345 °C and the control rods dropped in']:a.p1<.55?[`Loop 1 pump was at only ${pc(a.p1)}`,'Slow water could not carry heat away fast enough','Loop 1 reached 345 °C and the control rods dropped in']:[`Control rods were ${pc(a.r)} raised`,'Fission made more heat than Loop 1 could carry away','Loop 1 reached 345 °C and the control rods dropped in'],a.L<28?'Raise the Loop 2 pump as power goes up.':a.p1<.55?'Speed up the Loop 1 pump whenever you raise the control rods.':'Lower the control rods as soon as the gauge turns yellow.'],
+ dry:['Automatic shutdown: steam generator ran dry','L',[0,100],2,'Steam generator water level (%)',[`Loop 2 pump was at ${pc(a.p2)}`,'Water boiled into steam faster than it was replaced','With no Loop 2 water, the core loses its cooling, so the plant shut down'],'More power boils more water. Raise the Loop 2 pump when you raise the rods.'],
+ wet:['Turbine stopped: steam generator overfilled','L',[0,100],98,'Steam generator water level (%)',[`Loop 2 pump was at ${pc(a.p2)}`,'More water came in than boiled away','Water droplets can break fast turbine blades, so the turbine shut off'],'Slow the Loop 2 pump when you lower the control rods.'],
+ dark:['Blackout','E',[300,1100],null,'Electricity sent, and the band the town needed (MW)',[`The town needed ${Math.round(a.D)} MW and you sent ${Math.round(a.E)} MW`,`Control rods were ${pc(a.r)} raised, so they absorbed too many neutrons`,'Too little fission, too little steam, and the lights went out'],'Start raising the control rods before demand climbs. The forecast shows it coming.']}[k];
+ const b=dlg(`<h2>${Q[0]}</h2><canvas id="fch"></canvas><p class="sm">${Q[4]}, last ${Math.round(h.length/4)} seconds</p><ul class="chain">${Q[5].map(s=>`<li>${s}</li>`).join('')}</ul><p><b>Next time:</b> ${Q[6]}</p>${G.cpFails>=2&&!G.assist?'<p><b>Help is on:</b> a crew member will run the Loop 2 pump for you.</p>':''}`,[['Try again from '+clock(G.cp.hour),retry,'main']]);
+ if(G.cpFails>=2)G.assist=true;let t0=performance.now();(function an(){const c=$('#fch');if(!c)return;const u=calm?1:clamp((performance.now()-t0)/1500),[x,w,H]=fit(c),X=i=>8+i/(h.length-1)*(w-16),Y=v=>H-8-clamp((v-Q[2][0])/(Q[2][1]-Q[2][0]))*(H-16);x.fillStyle='#12302a';x.beginPath();x.roundRect(0,0,w,H,8);x.fill();
+  if(Q[3]!=null){x.strokeStyle='#ff7a5c';x.setLineDash([8,6]);x.lineWidth=2;x.beginPath();x.moveTo(8,Y(Q[3]));x.lineTo(w-8,Y(Q[3]));x.stroke();x.setLineDash([]);x.fillStyle='#ffb3a2';x.font='700 14px Barlow,Arial';x.fillText('Shutdown limit',14,Y(Q[3])+(k==='dry'?-7:17));}
+  else{x.fillStyle='rgba(213,233,223,.4)';x.beginPath();h.forEach((q,i)=>x.lineTo(X(i),Y(q.D+BAND)));[...h].reverse().forEach((q,i)=>x.lineTo(X(h.length-1-i),Y(q.D-BAND)));x.fill();}
+  x.strokeStyle='#ffd56b';x.lineWidth=4;x.lineJoin='round';x.beginPath();const n=Math.max(1,Math.floor(u*(h.length-1)));for(let i=0;i<=n;i++)x.lineTo(X(i),Y(h[i][Q[1]]));x.stroke();x.fillStyle='#fff';x.beginPath();x.arc(X(n),Y(h[n][Q[1]]),6,0,TAU);x.fill();if(u<1)requestAnimationFrame(an);})();}
+function retry(){const c=G.cp;Object.assign(G,{hour:c.hour,score:c.score,onT:c.onT,allT:c.allT,streak:0,mult:1,health:100,hist:[],miss:0});G.line.length=c.line;G.demand=demandAt(G.hour);balance(G.demand);say('Fresh start from the checkpoint. You know what to watch for now.','good');}
+/* ================= crisis ================= */
+const ACT={scram:'Drop all control rods (SCRAM)',raise:'Raise the control rods',diesel:'Start the diesel generators',backup:'Start the backup Loop 1 pump',fans:'Run every cooling tower fan',feed:'Open emergency water to Loop 2',stop:'Stop pumping Loop 1'};
+const FEED='The emergency water valve is closed, so Loop 2 water is boiling away in the steam generator. Soon there will be nothing to take heat from Loop 1.';
+const CR={storm:{t:'Storm cuts the power lines',v:'town',s:[['scram','Lightning knocked out the lines. Electricity has nowhere to go, but the core is still at full power. Stop the chain reaction.'],['diesel','Fission has stopped, but new atoms from fission are still decaying and making heat. The Loop 1 pumps have no electricity.'],['feed',FEED]]},
+ pump:{t:'Loop 1 pump failure',v:'plant',s:[['scram','The Loop 1 pump seized up. Heat is building in the core. Stop the chain reaction first.'],['backup','Fission has stopped, but new atoms from fission are still decaying and making heat. Loop 1 water is barely moving.'],['feed',FEED]]},
+ heat:{t:'Heat wave: cooling water too warm',v:'condenser',s:[['scram','Loop 3 water is so warm that steam will not condense. The turbine shut off, but the core is still at full power. Stop the chain reaction.'],['fans','Fission has stopped, but decaying atoms still make heat. That heat has to leave through Loop 3, and Loop 3 is too warm.'],['feed',FEED]]}};
+function startCrisis(retryId){const id=retryId||pick(Object.keys(CR).filter(k=>k!==G.lastCrisis));G.lastCrisis=id;G.crisis={id,i:-1,T:317,miss:0,hint:!!retryId,over:0};G.savedDemand=G.demand;setPhase('crisis');say('');setView(CR[id].v);Snd.alarm();
+ dlg(`<h2>${CR[id].t}</h2><p style="font-size:20px">Read the problem, then press the right emergency control. Loop 1 keeps heating up while you decide. Keep it below 345 °C.</p>`,[['Take the controls',()=>{G.crisis.i=0;emg();Snd.alarm();},'main']]);}
+function emg(){const c=G.crisis,q=CR[c.id].s[c.i];c.order=c.order||shuffle(Object.keys(ACT));c.ok=c.ok||[];
+ $('#emg').innerHTML=`<h2>${CR[c.id].t}</h2><div class="bar"><i id="cb"></i><span id="ct"></span></div><p role="status">${c.over?'Loop 1 is cooling. The core is safe.':q[1]}</p>${c.order.map(k=>`<button data-k="${k}" class="${c.ok.includes(k)?'done':''} ${c.hint&&!c.over&&k===q[0]?'hint':''}" ${c.ok.includes(k)||c.over?'disabled':''}>${ACT[k]}</button>`).join('')}`;
+ $$('#emg button').forEach(b=>b.onclick=()=>emgPress(b.dataset.k));}
+const GOOD={scram:['core','Control rods are in. They absorb the neutrons, so fission stops.'],diesel:['core','Diesel generators are running. Loop 1 water is moving again.'],backup:['core','Backup pump is running. Loop 1 water is moving again.'],fans:['condenser','Fans at full speed. Loop 3 cools down and can take heat again.'],feed:['sg','Water is flowing into Loop 2. Heat has a way out of the core.']};
+function emgPress(k){const c=G.crisis,q=CR[c.id].s[c.i];if(!q||c.over)return;
+ if(k!==q[0]){c.miss++;c.T+=4;Snd.no();say(k==='raise'?'That would restart fission and add more heat.':k==='stop'?'Still water cannot carry heat away. The core needs moving water, even after shutdown.':c.i===0?'That may help later, but the chain reaction is still running. Stop it first.':'That does not fix this problem. Read the message again and look for what is missing.','bad');if(c.miss>=2){c.hint=true;emg();}return;}
+ Snd.ok();c.ok.push(k);c.i++;setView(GOOD[k][0]);say(GOOD[k][1],'good');if(k==='scram')M.scram=true;if(c.i>=CR[c.id].s.length)c.over=now;c.i=Math.min(c.i,2);emg();}
+function crisisStep(dt){const c=G.crisis;if(c.i<0)return;const n=c.ok?c.ok.length:0;c.T+=c.over?-6*dt:[.85,.62,.45][n]*dt;M.T=clamp(c.T,285,TRIP);
+ if(M.scram){M.rods=Math.max(0,M.rods-1.4*dt);M.P=Math.max(.002,M.P-1.1*dt);}M.rodSet=M.rods;M.H=lerp(M.H,M.scram?(n>2?.3:.1):.9,dt);M.E=c.id==='storm'||c.id==='heat'||M.scram?Math.max(0,M.E-900*dt):M.E*.995;
+ M.p1=lerp(M.p1,c.id==='heat'?.7:n>=2?.7:0,dt*2);M.p2=lerp(M.p2,n>=3?.75:0,dt*2);M.L=clamp(M.L+(n>=3?9:M.L>14?-2.4:0)*dt,5,58);G.demand=G.savedDemand;
+ const b=$('#cb');if(b){b.style.width=clamp((c.T-300)/45)*100+'%';$('#ct').textContent='Loop 1: '+Math.round(M.T)+' °C (limit 345)';}
+ if(c.T>338&&every('al',1.2))Snd.alarm();
+ if(c.T>=TRIP){G.crisisMiss+=1+c.miss;Snd.alarm();const id=c.id,q=CR[id].s[c.i];dlg(`<h2>The core overheated</h2><p>Loop 1 reached 345 °C before the problem was fixed. In a real plant, more automatic safety systems would step in here.</p><p><b>What was missing:</b> ${ACT[q[0]]}. ${GOOD[q[0]][1]}</p><p>Try it again. Hints are on this time.</p>`,[['Try the crisis again',()=>{G.crisis=null;M.scram=false;balance(G.savedDemand);startCrisis(id);},'main']]);c.i=-1;return;}
+ if(c.over&&now-c.over>4&&!dlgOpen){c.over=now+999;G.crisisMiss+=c.miss;G.pts.crisis=Math.max(G.pts.crisis||0,Math.max(2,5-G.crisisMiss));const bonus=Math.max(1000,5000-G.crisisMiss*1000);
+  dlg(`<h2>Core safe. +${bonus.toLocaleString('en-US')} points</h2><p>The control rods stopped fission in seconds, but the new atoms made by fission are radioactive. They keep decaying and releasing heat for days. That is <b>decay heat</b>, and it is why the water must keep moving after a shutdown.</p><p class="sm">A real restart takes hours or days. Yours takes one click.</p>`,[['Restart the plant',()=>{G.score+=bonus;G.crisisDone=true;G.crisis=null;M.scram=false;setPhase('run');setView('plant');G.streak=0;G.mult=1;G.health=100;G.hist=[];G.demand=demandAt(G.hour);balance(G.demand);G.line.push([G.hour-1,0]);checkpoint();say('Back online. Demand keeps climbing toward evening.','good');},'main']]);}}
+/* ================= debrief ================= */
+const RANK=[[0,'Trainee'],[18000,'Operator'],[36000,'Senior operator'],[54000,'Shift supervisor'],[70000,'Chief operator']];
+const star=f=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z" fill="${f?'#f0a31c':'#d8d2b8'}" stroke="#12302a" stroke-width="1.4"/></svg>`;
+function endShift(){setPhase('end');setView('town');G.health=100;Snd.win();const on=G.onT/Math.max(1,G.allT),st=on>=.75?3:on>=.5?2:1;G.pts.shift=Math.max(G.pts.shift||0,Math.round(20*Math.min(1,on/.75)));
+ const s=store.get(KEY)||{},prev=s.best||0;G.best=Math.max(prev,Math.round(G.score));G.rank=RANK.filter(r=>G.score>=r[0]).at(-1);const nx=RANK.find(r=>r[0]>G.score);
+ const bd=[];if(!G.fails)bd.push('No shutdowns');if(!G.crisisMiss)bd.push('Cool head: perfect crisis');if(G.bestHold>=60)bd.push('Steady hand: 1-minute streak');if(G.seen.size===5)bd.push('Explorer: inspected every system');if(G.hotT>=25)bd.push('Hot runner');
+ dlg(`<h2>${G.relief?'Your relief operator has arrived.':'24 hours done.'} ${G.name?esc(G.name)+', you':'You'} are ${/^[AO]/.test(G.rank[1])?'an':'a'} ${G.rank[1].toLowerCase()}.</h2><div class="row" style="justify-content:space-between"><span class="big">${Math.round(G.score).toLocaleString('en-US')}</span><span class="stars" aria-label="${st} of 3 stars">${[1,2,3].map(i=>star(i<=st)).join('')}</span></div>
+ <p>On target ${Math.round(on*100)}% of the shift.${st<3?` Reach ${st===2?75:50}% for ${st===2?'three':'two'} stars.`:''} ${nx?`${(nx[0]-Math.round(G.score)).toLocaleString('en-US')} more points makes you ${/^[AO]/.test(nx[1])?'an':'a'} ${nx[1].toLowerCase()}.`:'That is the top rank.'}</p>${bd.length?`<div class="bd">${bd.map(b=>`<span>${b}</span>`).join('')}</div>`:''}<canvas id="dch"></canvas><p class="sm">Pale band: what the town needed. Yellow: on target. Red: off target.${G.crisisDone?' The gap is your crisis.':''} Time was sped up. Real reactors usually change power much more slowly.</p>`,[G.quizDone?['See my results',finish,'main']:['Answer 5 quick questions',quiz,'main'],['Replay the shift',()=>startShift()]]);
+ requestAnimationFrame(()=>$('#dch')&&dayChart($('#dch'),G.line));}
+const QS=[
+ {k:'Control rods',q:'When you raised the control rods, the reactor made more power. Why?',a:['Fewer neutrons were absorbed, so more nuclei split','Control rods are fuel, and more fuel was exposed','The rods pushed neutrons into the uranium','Raising the rods cooled the water, which speeds up fission'],h:'Think of the zoomed-in core. What happened to a neutron that hit a control rod?'},
+ {k:'Loops',q:'In the steam generator, what moved from Loop 1 to Loop 2?',a:['Thermal energy only','Hot radioactive water','Neutrons that boiled the water','Steam from the core'],h:'The two loops are separated by tube walls. What can pass through a metal wall?'},
+ {k:'Decay heat',q:'After the emergency shutdown, fission had stopped. Why did the core still need moving water?',a:['The new atoms made by fission kept decaying and releasing heat','The control rods made heat as they absorbed the fuel','The chain reaction kept growing with no neutrons','Water had to wash the radiation away'],h:'Remember radioactive decay. Did the fission fragments stop being radioactive?'},
+ {k:'Chain reaction',q:'Your reactor held at a steady power. On average, how many new fissions did each fission cause?',a:['Exactly 1','2 or 3','0','As many as possible'],h:'If each one caused 2, power would keep growing. Steady means it does not grow or shrink.'},
+ {k:'Energy path',q:'Which order shows how energy changes form in the plant?',a:['Nuclear, thermal, mechanical, electrical','Thermal, nuclear, electrical, mechanical','Nuclear, electrical, thermal, mechanical','Mechanical, thermal, nuclear, electrical'],h:'Follow the path: core, then steam, then spinning turbine, then generator.'},
+ {k:'Pressure',q:'Loop 1 water is over 300 °C. Why does it stay liquid?',a:['It is under very high pressure','Radiation stops water from boiling','It moves too fast to boil','It is mixed with Loop 2 water'],h:'What was different about Loop 1 and Loop 2 in the steam generator view?'},
+ {k:'Condenser',q:'What does the condenser do?',a:['Cools steam back into liquid water so it can be used again','Turns water into steam for the turbine','Cools the fuel rods directly','Changes steam into electricity'],h:'Think of the droplets falling off the cold tubes.'},
+ {k:'Cooling tower',q:'What is the white cloud above a cooling tower?',a:['Tiny droplets of water','Smoke from burning uranium','Radioactive gas from Loop 1','Exhaust from the turbine'],h:'Nothing burns in a nuclear reactor. What was in Loop 3?'}];
+function quiz(){const set=shuffle([QS[0],QS[1],QS[2],...shuffle(QS.slice(3)).slice(0,2)]),rows=[];let pts=0;
+ const ask=i=>{if(i>=5){G.quizDone=true;G.pts.quiz=pts;G.rows=rows;return finish();}const q=set[i],wrong=[];const b=dlg(`<p class="sm" style="margin:0">Question ${i+1} of 5</p><h2>${q.q}</h2><div class="opt">${shuffle(q.a).map(o=>`<button data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div><p id="fb" role="status" style="min-height:3em;font-weight:600"></p>`);
+  $$('.opt button',b).forEach(x=>x.onclick=()=>{if(x.dataset.o===q.a[0]){x.classList.add('right');Snd.ok();$$('.opt button',b).forEach(y=>y.disabled=true);done(wrong.length?1:2,'Correct.');}
+   else{x.classList.add('wrong');x.disabled=true;wrong.push(x.dataset.o);Snd.no();if(wrong.length>=2){$$('.opt button',b).forEach(y=>{y.disabled=true;if(y.dataset.o===q.a[0])y.classList.add('right');});done(0,'The answer is highlighted. '+q.h);}else $('#fb').textContent='Not quite. '+q.h+' Try once more.';}});
+  const done=(p,m)=>{pts+=p;$('#fb').textContent=m;rows.push(['Debrief questions',q.k,q.q,q.a[0],wrong.join(' / '),wrong.length+(p?1:0),p,0]);const n=document.createElement('button');n.className='main';n.textContent=i<4?'Next question':'See my results';n.onclick=()=>ask(i+1);$('.row:last-child',b).append(n);n.focus();};};ask(0);}
+const PARTS=[['build','Build the core',10],['start','Start up',5],['shift','Run the shift',20],['crisis','Crisis',5],['quiz','Questions',10]];
+function finish(){const p=G.pts,score=PARTS.reduce((a,[k])=>a+(p[k]||0),0),old=store.get(KEY)||{},best=Math.max(G.best||0,old.best||0),code=window.makeCodeV2(G.name,score,KEY),rec={name:G.name,color:G.color,score,best,code,rank:RANK.filter(r=>best>=r[0]).at(-1)[1],parts:{...p}};
+ const same=old.name===G.name&&old.color===G.color&&old.score>score;const show=same?{...old,best}:rec;store.set(KEY,show);
+ if(!same){const g3=f=>PARTS.filter(([k,,m])=>f((p[k]||0)/m)).map(x=>x[1]).join('; ');window.SendResults({v:2,activity:window.RESULTS_ACTIVITY,name:G.name,color:G.color,score,max:50,code,parts:PARTS.map(([k,n,m])=>n+' '+(p[k]||0)+'/'+m).join(' · ')+' · Game score '+best,strong:g3(x=>x>=.85),mid:g3(x=>x>=.65&&x<.85),weak:g3(x=>x<.65),answers:G.rows||[],meta:[]});}codeCard(show);}
+function codeCard(s){setPhase('end');G.view='town';const p=s.parts||{};dlg(`<h2>${esc(s.name)}, ${esc(s.rank||'')}</h2><div class="row" style="justify-content:space-between;align-items:flex-end;margin-top:4px"><div><span class="big">${Number(s.best).toLocaleString('en-US')}</span><br>best game score, to compare with friends</div><div style="text-align:right"><span class="big" style="font-size:46px">${s.score} / 50</span><br>class score</div></div>
+ <table style="margin-top:8px"><tr>${PARTS.map(([k,n,m])=>`<td>${n}<br><b>${p[k]||0} / ${m}</b></td>`).join('')}</tr></table><p style="margin-bottom:0"><b>Copy your Completion Code, go back to Google Classroom, paste it in the answer box, and click Turn in.</b></p><div class="code">${s.code}</div>`,[['Copy code',()=>copyStop(s),'main'],['Replay the shift',()=>{G.name=s.name;G.color=s.color;if(!G.pts.build)G.pts={...p};if(p.quiz!=null)G.quizDone=true;startShift();}]]);}
+function copyStop(s){const cp=()=>{try{navigator.clipboard.writeText(s.code).catch(()=>{});}catch(e){}};cp();const b=dlg(`<h2>Stop! One more step</h2><p><b>Your Completion Code</b></p><div class="code">${s.code}</div><div class="row"><button id="ag" class="main">Copy again</button><span id="s1"><b>Press Copy again first.</b></span></div><p><label class="chk lk" id="cl"><input type="checkbox" id="ck" disabled><span>I copied my Completion Code, and I will paste it in the answer box in Google Classroom and click Turn in.</span></label></p>`,[['Close',()=>codeCard(s)]]);b.classList.add('stop');const x=$('.row:last-child button',b);x.disabled=true;$('#ag').focus();$('#ag').onclick=()=>{cp();$('#ag').textContent='Copied again';$('#ck').disabled=false;$('#cl').classList.remove('lk');$('#s1').innerHTML='<b>Now check the box.</b>';};$('#ck').onchange=e=>{b.classList.toggle('ok',e.target.checked);x.disabled=!e.target.checked;$('#s1').innerHTML=e.target.checked?'<b>All set. Go paste it in Google Classroom.</b>':'<b>Now check the box.</b>';};}
+/* ================= help, pause, keys, pointer ================= */
+const WORDS=[['fission','fisión','裂变'],['neutron','neutrón','中子'],['chain reaction','reacción en cadena','链式反应'],['control rod','barra de control','控制棒'],['fuel rod','barra de combustible','燃料棒'],['reactor core','núcleo del reactor','反应堆堆芯'],['pump','bomba','泵'],['steam','vapor','蒸汽'],['turbine','turbina','涡轮机'],['generator','generador','发电机'],['condenser','condensador','冷凝器'],['pressure','presión','压力'],['demand','demanda','需求'],['decay','desintegración','衰变']];
+let over=null;function overlay(html,t){if(over)return;const old=dlgOpen?[...$('#dlg').childNodes]:null,cls=$('#dlg').className;over={old,cls};G.paused=true;$('#dlg').replaceChildren();dlg(html,[[t,()=>{G.paused=false;const o=over;over=null;if(o.old){$('#dlg').className=o.cls;$('#dlg').replaceChildren(...o.old);dlgOpen=true;}},'main']]);}
+$('#bPause').onclick=()=>overlay('<h2>Paused</h2><p>The town is waiting for you.</p>','Keep going');
+$('#bHelp').onclick=()=>overlay(`<h2>How the plant works</h2><p>Fission in the core heats <b>Loop 1</b>. Loop 1 heats <b>Loop 2</b>, which boils. Steam spins the turbine, and the turbine spins the generator. <b>Loop 3</b> cools the steam back into water.</p><div class="how"><b>Too little electricity</b><span>Raise the control rods.</span><b>Loop 1 too hot</b><span>Speed up the Loop 1 pump, or lower the rods.</span><b>Steam generator low</b><span>Speed up the Loop 2 pump.</span><b>Keyboard</b><span>Q and A move the rods, W and S the Loop 1 pump, E and D the Loop 2 pump. Keys 1 to 6 change the view. P pauses.</span></div><h3>Word list</h3><table><tr><th>English</th><th>Español</th><th>中文</th></tr>${WORDS.map(w=>`<tr><td><b>${w[0]}</b></td><td>${w[1]}</td><td>${w[2]}</td></tr>`).join('')}</table>`,'Back to the game');
+$('#bSnd').onclick=()=>Snd.toggle();
+addEventListener('keydown',e=>{if(e.target.type==='text'||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+ if(dlgOpen){if(e.key==='Tab'){const f=$$('#dlg button:not(:disabled),#dlg input:not(:disabled)');if(!f.length)return;if(e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f.at(-1).focus();}else if(!e.shiftKey&&document.activeElement===f.at(-1)){e.preventDefault();f[0].focus();}}return;}
+ if(G.phase==='build'&&B.step==='bundle'&&/^arrow|enter| /.test(k)&&document.activeElement.tagName!=='BUTTON'){e.preventDefault();B.kb=true;const c=B.cur;if(k==='arrowup')c[0]=(c[0]+6)%7;if(k==='arrowdown')c[0]=(c[0]+1)%7;if(k==='arrowleft')c[1]=(c[1]+6)%7;if(k==='arrowright')c[1]=(c[1]+1)%7;if(k==='enter'||k===' ')tapGrid(...c);return;}
+ if(G.phase==='run'||G.phase==='start'){const m={q:['rod',1],a:['rod',-1],w:['p1',1],s:['p1',-1],e:['p2',1],d:['p2',-1]}[k];if(m){const s=$('#s_'+m[0]);s.value=+s.value+m[1]*2;s.oninput();}if(k==='p'&&G.phase==='run')$('#bPause').click();}
+ if(G.phase!=='build'&&VIEWS[+k-1])setView(VIEWS[+k-1][0],true);});
+const at=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left-OX)/VS,(e.clientY-r.top-OY)/VS];};
+const hot=(x,y)=>['run','start','crisis'].includes(G.phase)&&HOT.findLast(h=>x>h[1]&&y>h[2]&&x<h[1]+h[3]&&y<h[2]+h[4])||null;
+cv.onpointermove=e=>{const[x,y]=at(e);hover=G.view==='plant'&&e.pointerType!=='touch'?hot(x,y):null;cv.style.cursor=hover||(G.phase==='build'&&B.step==='bundle')?'pointer':'';};cv.onpointerleave=()=>hover=null;
+cv.onpointerdown=e=>{const[x,y]=at(e);if(G.phase==='build'){if(B.step==='bundle'){B.kb=false;tapGrid(Math.floor((y-GY)/GS),Math.floor((x-GX)/GS));}if(B.step==='crane')lower();return;}if(G.view==='plant'){const h=hot(x,y);if(h)setView(h[0],true);}};
+/* ================= main loop ================= */
+const DRAW={plant,core:coreView,sg:sgView,turbine:turbView,condenser:condView,town:townView,pellet:pelletView,bundle:bundleView,crane:craneView};
+function advance(dt){now+=dt;if(!dlgOpen&&!G.paused){if(G.phase==='run')runStep(dt);else if(G.phase==='crisis')crisisStep(dt);else if(G.phase==='start')startStep(dt);}if(G.phase==='intro'||G.phase==='end'){G.hour+=dt*.12;if(G.phase==='end'&&M.H<.3)balance(700);model(dt);}
+ ph.l1+=dt*330*M.p1;ph.l2+=dt*300*M.p2;ph.l3+=dt*110;ph.st+=dt*(40+330*M.H)*(M.H>.04);ph.tb+=dt*8.5*clamp(M.H*1.5)*(G.crisis?clamp(M.E/200):1);ph.p1+=dt*11*M.p1;ph.p2+=dt*11*M.p2;ph.w+=dt*1.1;}
+function render(dt){if(!W)return;g.setTransform(DPR*VS,0,0,DPR*VS,OX*DPR,OY*DPR);
+ if(G.phase==='build'){(DRAW[B.step]||pelletView)(dt);return;}
+ if(G.view==='core'||tr.t<1)coreSim(dt);
+ if(tr.t<1&&!calm){tr.t=Math.min(1,tr.t+dt/.65);const a=tr.t<.5,v=a?tr.from:tr.to,u=a?tr.t*2:(1-tr.t)*2,hs=HOT.find(h=>h[0]===(a?tr.to:tr.from));let s=1+u*u*.12,cx=800,cy=360;if(v==='plant'&&hs){s=1+u*u*1.8;cx=hs[1]+hs[3]/2;cy=hs[2]+hs[4]/2;}g.save();g.translate(cx,cy);g.scale(s,s);g.translate(-cx,-cy);DRAW[v]();g.restore();g.fillStyle=`rgba(16,38,46,${u*u})`;g.fillRect(bx0,by0,bx1-bx0,by1-by0);}
+ else{tr.t=1;DRAW[G.view]();}}
+let prev=performance.now();function frame(t){const real=(t-prev)/1000;prev=t;const dt=Math.min(.05,real);if(!over&&G.phase!=='intro'&&G.phase!=='end')G.time+=Math.min(1,real);if(!G.paused)advance(dt);render(G.paused?0:dt);if(document.body.dataset.p!=='build'&&!dlgOpen)hud();if(Snd.hum)Snd.hum.gain.value=['run','start','crisis'].includes(G.phase)&&!dlgOpen?.05*clamp(M.E/900):0;requestAnimationFrame(frame);}
+welcome();requestAnimationFrame(frame);
+if(location.hash==='#test')window.NS={G,M,B,C,advance,startShift,startUp,startCrisis,setView,demandAt,balance,emgPress,CR,endShift,close_,fail,judge,render,crane,bundle};
+</script></body></html>
