@@ -40,3 +40,20 @@ Act as a technician or nurse and read the doctor's notes. Inject a patient with 
 - Nuclear medicine: cameras detect gamma. Beta radiation does most of the damage to tumor cells. Some isotopes, such as I-131, give off both.
 - Design the shared parts (guide, shrink and grow transition, macro and particle views, E boxes) so later activities can reuse them.
 - Results sheet: `tools/results-sheet-Code.gs` in this repo rejects v2 Completion Codes. Check the deployed version before relying on results.
+
+## Added 2026-12-26: her decisions
+- **Map the whole power plant activity first**, then decide whether it stays one longer activity or gets split.
+- **It must not look or feel like Explore & Practice.** She wants variety across online activities, so students are excited about different types.
+
+## E boxes: a shared symbol for energy across the course (her idea)
+Students move E boxes from one thing to another.
+- **Exothermic:** reactants have more E than products. The extra boxes move out to the environment, a hand, a thermometer. Compare reactants and products, with graphs.
+- **Endothermic:** nothing changes until students move boxes from a hand, sprained ankle, thermometer or the air into the system (the chemicals). Then the reaction occurs.
+- **Temperature change or phase change (Unit 1-2):** boxes moving in or out change the temperature and move her red, white and blue bars, OR, at the melting/freezing or boiling/condensation point, cause a phase change. Students struggle with this.
+
+Claude's suggestions:
+- Boxes are never created or destroyed, only moved. Show a total that stays the same.
+- At a melting or boiling point, incoming boxes go to separating particles, not speeding them up, so the temperature holds still.
+- Endothermic: let the reaction advance a little with each box moved in, while the surroundings visibly cool.
+- Exothermic reactions often need a few boxes to get started (activation energy). Leave out or add by level.
+- Ask her for a picture of the red, white and blue bars before drawing them.
