@@ -1,0 +1,227 @@
+1
+00:00:02,000 --> 00:00:06,349
+You already know that some atoms fall apart on their own, one at a time,
+
+2
+00:00:06,349 --> 00:00:07,618
+on no one's schedule.
+
+3
+00:00:08,118 --> 00:00:11,652
+But in 1938, scientists discovered something new.
+
+4
+00:00:11,652 --> 00:00:14,032
+One kind of atom could be pushed.
+
+5
+00:00:18,632 --> 00:00:22,435
+This is the nucleus of a uranium 235 atom.
+
+6
+00:00:22,935 --> 00:00:25,289
+Ninety-two protons, shown in red.
+
+7
+00:00:25,739 --> 00:00:28,344
+And one hundred forty-three neutrons, in yellow.
+
+8
+00:00:28,944 --> 00:00:31,564
+The strong nuclear force holds them together.
+
+9
+00:00:31,564 --> 00:00:34,533
+But all those protons are pushing each other apart.
+
+10
+00:00:34,933 --> 00:00:37,715
+In a nucleus this big, the balance is fragile.
+
+11
+00:00:38,615 --> 00:00:40,633
+Now, send in a single neutron.
+
+12
+00:00:41,133 --> 00:00:44,587
+It has no charge, so the protons can't push it away.
+
+13
+00:00:44,587 --> 00:00:46,115
+The nucleus absorbs it.
+
+14
+00:00:46,815 --> 00:00:49,134
+It wobbles. It stretches. And then,
+
+15
+00:00:49,484 --> 00:00:50,373
+it splits.
+
+16
+00:00:52,673 --> 00:00:54,272
+This is nuclear fission:
+
+17
+00:00:54,272 --> 00:00:57,536
+one large nucleus breaking into two smaller ones.
+
+18
+00:00:58,136 --> 00:00:59,696
+Here, barium and krypton.
+
+19
+00:01:00,296 --> 00:01:04,309
+Fission also sets loose three new neutrons, and a burst of energy.
+
+20
+00:01:04,909 --> 00:01:08,448
+Add up the pieces, and a tiny bit of mass is missing.
+
+21
+00:01:08,448 --> 00:01:10,318
+That mass has become energy.
+
+22
+00:01:11,318 --> 00:01:13,846
+But those new neutrons are the real story.
+
+23
+00:01:14,346 --> 00:01:18,685
+Each one can strike another uranium nucleus, and split that one too.
+
+24
+00:01:19,385 --> 00:01:22,449
+One fission can lead to three. Three, to nine.
+
+25
+00:01:22,449 --> 00:01:23,914
+Nine, to twenty-seven.
+
+26
+00:01:24,514 --> 00:01:25,964
+This is a chain reaction.
+
+27
+00:01:27,564 --> 00:01:31,814
+So why doesn't every small piece of uranium 235 explode?
+
+28
+00:01:32,514 --> 00:01:34,028
+Because neutrons get away.
+
+29
+00:01:34,028 --> 00:01:38,860
+In a small piece, most of them escape through the surface before they hit anything.
+
+30
+00:01:39,360 --> 00:01:42,754
+The chain reaction dies out. This piece is subcritical.
+
+31
+00:01:43,754 --> 00:01:48,400
+But add more uranium, and each neutron has more atoms in its path.
+
+32
+00:01:48,400 --> 00:01:50,160
+More hits. Fewer escapes.
+
+33
+00:01:50,660 --> 00:01:55,316
+The smallest amount that can keep a chain reaction going is called the critical
+
+34
+00:01:55,316 --> 00:01:55,611
+mass.
+
+35
+00:01:57,011 --> 00:02:01,059
+Right at that point, each fission causes, on average, just one more.
+
+36
+00:02:01,559 --> 00:02:04,446
+The reaction doesn't fade, and it doesn't grow.
+
+37
+00:02:04,446 --> 00:02:05,613
+It sustains itself.
+
+38
+00:02:06,213 --> 00:02:09,637
+This is what happens inside a nuclear power plant.
+
+39
+00:02:09,637 --> 00:02:14,089
+Control rods absorb extra neutrons, and keep the reaction steady.
+
+40
+00:02:15,389 --> 00:02:17,109
+But what if nothing holds it back?
+
+41
+00:02:17,909 --> 00:02:21,539
+In 1945, that question became a weapon.
+
+42
+00:02:22,439 --> 00:02:25,775
+Inside this bomb are two separate pieces of uranium.
+
+43
+00:02:26,275 --> 00:02:29,006
+Each one is smaller than a critical mass.
+
+44
+00:02:29,006 --> 00:02:31,937
+Apart, neither can sustain a chain reaction.
+
+45
+00:02:32,637 --> 00:02:34,871
+Then, an ordinary explosive fires.
+
+46
+00:02:34,871 --> 00:02:38,880
+It drives one piece down the barrel, straight into the other.
+
+47
+00:02:41,080 --> 00:02:43,422
+Together, they are more than a critical mass.
+
+48
+00:02:43,922 --> 00:02:47,164
+Now each fission sets off more than one new fission.
+
+49
+00:02:47,164 --> 00:02:50,968
+The reaction is supercritical, and nothing is controlling it.
+
+50
+00:02:51,468 --> 00:02:55,637
+In about a millionth of a second, more than a trillion trillion atoms split.
+
+51
+00:02:59,837 --> 00:03:06,854
+On August 6th, 1945, a bomb like this one destroyed the city of Hiroshima, Japan.
+
+52
+00:03:07,454 --> 00:03:10,237
+Tens of thousands of people were killed that day.
+
+53
+00:03:10,237 --> 00:03:12,680
+Many more died in the months that followed.
+
+54
+00:03:14,880 --> 00:03:18,483
+One reaction can light a city. The other can destroy one.
+
+55
+00:03:19,083 --> 00:03:20,397
+The atoms are the same.
+
+56
+00:03:20,397 --> 00:03:23,082
+The difference is what happens to the neutrons.
+
+57
+00:03:23,682 --> 00:03:26,964
+Keep that idea with you. It's where our story goes next.

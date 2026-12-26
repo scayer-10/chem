@@ -1,0 +1,245 @@
+{
+ "dur": 211.46437499999993,
+ "lines": [
+  {
+   "id": "a1",
+   "text": "You already know that some atoms fall apart on their own, one at a time, on no one's schedule.",
+   "t0": 2.0,
+   "t1": 7.618
+  },
+  {
+   "id": "a2",
+   "text": "But in 1938, scientists discovered something new. One kind of atom could be pushed.",
+   "t0": 8.118,
+   "t1": 14.032
+  },
+  {
+   "id": "b1",
+   "text": "This is the nucleus of a uranium two thirty-five atom.",
+   "t0": 18.632,
+   "t1": 22.435
+  },
+  {
+   "id": "b2",
+   "text": "Ninety-two protons, shown in red.",
+   "t0": 22.935,
+   "t1": 25.289
+  },
+  {
+   "id": "b3",
+   "text": "And one hundred forty-three neutrons, in yellow.",
+   "t0": 25.739,
+   "t1": 28.344
+  },
+  {
+   "id": "b4",
+   "text": "The strong nuclear force holds them together. But all those protons are pushing each other apart.",
+   "t0": 28.944,
+   "t1": 34.533
+  },
+  {
+   "id": "b5",
+   "text": "In a nucleus this big, the balance is fragile.",
+   "t0": 34.933,
+   "t1": 37.715
+  },
+  {
+   "id": "c1",
+   "text": "Now, send in a single neutron.",
+   "t0": 38.615,
+   "t1": 40.633
+  },
+  {
+   "id": "c2",
+   "text": "It has no charge, so the protons can't push it away. The nucleus absorbs it.",
+   "t0": 41.133,
+   "t1": 46.115
+  },
+  {
+   "id": "c3",
+   "text": "It wobbles. It stretches. And then,",
+   "t0": 46.815,
+   "t1": 49.134
+  },
+  {
+   "id": "c4",
+   "text": "it splits.",
+   "t0": 49.484,
+   "t1": 50.373
+  },
+  {
+   "id": "c5",
+   "text": "This is nuclear fission: one large nucleus breaking into two smaller ones.",
+   "t0": 52.673,
+   "t1": 57.536
+  },
+  {
+   "id": "c6",
+   "text": "Here, barium and krypton.",
+   "t0": 58.136,
+   "t1": 59.696
+  },
+  {
+   "id": "c7",
+   "text": "Fission also sets loose three new neutrons, and a burst of energy.",
+   "t0": 60.296,
+   "t1": 64.309
+  },
+  {
+   "id": "c8",
+   "text": "Add up the pieces, and a tiny bit of mass is missing. That mass has become energy.",
+   "t0": 64.909,
+   "t1": 70.318
+  },
+  {
+   "id": "d1",
+   "text": "But those new neutrons are the real story.",
+   "t0": 71.318,
+   "t1": 73.846
+  },
+  {
+   "id": "d2",
+   "text": "Each one can strike another uranium nucleus, and split that one too.",
+   "t0": 74.346,
+   "t1": 78.685
+  },
+  {
+   "id": "d3",
+   "text": "One fission can lead to three. Three, to nine. Nine, to twenty-seven.",
+   "t0": 79.385,
+   "t1": 83.914
+  },
+  {
+   "id": "d4",
+   "text": "This is a chain reaction.",
+   "t0": 84.514,
+   "t1": 85.964
+  },
+  {
+   "id": "e1",
+   "text": "So why doesn't every small piece of uranium two thirty-five explode?",
+   "t0": 87.564,
+   "t1": 91.814
+  },
+  {
+   "id": "e2",
+   "text": "Because neutrons get away. In a small piece, most of them escape through the surface before they hit anything.",
+   "t0": 92.514,
+   "t1": 98.86
+  },
+  {
+   "id": "e3",
+   "text": "The chain reaction dies out. This piece is subcritical.",
+   "t0": 99.36,
+   "t1": 102.754
+  },
+  {
+   "id": "e4",
+   "text": "But add more uranium, and each neutron has more atoms in its path. More hits. Fewer escapes.",
+   "t0": 103.754,
+   "t1": 110.16
+  },
+  {
+   "id": "e5",
+   "text": "The smallest amount that can keep a chain reaction going is called the critical mass.",
+   "t0": 110.66,
+   "t1": 115.611
+  },
+  {
+   "id": "f1",
+   "text": "Right at that point, each fission causes, on average, just one more.",
+   "t0": 117.011,
+   "t1": 121.059
+  },
+  {
+   "id": "f2",
+   "text": "The reaction doesn't fade, and it doesn't grow. It sustains itself.",
+   "t0": 121.559,
+   "t1": 125.613
+  },
+  {
+   "id": "f3",
+   "text": "This is what happens inside a nuclear power plant. Control rods absorb extra neutrons, and keep the reaction steady.",
+   "t0": 126.213,
+   "t1": 134.089
+  },
+  {
+   "id": "g1",
+   "text": "But what if nothing holds it back?",
+   "t0": 135.389,
+   "t1": 137.109
+  },
+  {
+   "id": "g2",
+   "text": "In 1945, that question became a weapon.",
+   "t0": 137.909,
+   "t1": 141.539
+  },
+  {
+   "id": "g3",
+   "text": "Inside this bomb are two separate pieces of uranium.",
+   "t0": 142.439,
+   "t1": 145.775
+  },
+  {
+   "id": "g4",
+   "text": "Each one is smaller than a critical mass. Apart, neither can sustain a chain reaction.",
+   "t0": 146.275,
+   "t1": 151.937
+  },
+  {
+   "id": "g5",
+   "text": "Then, an ordinary explosive fires. It drives one piece down the barrel, straight into the other.",
+   "t0": 152.637,
+   "t1": 158.88
+  },
+  {
+   "id": "g6",
+   "text": "Together, they are more than a critical mass.",
+   "t0": 161.08,
+   "t1": 163.422
+  },
+  {
+   "id": "g7",
+   "text": "Now each fission sets off more than one new fission. The reaction is supercritical, and nothing is controlling it.",
+   "t0": 163.922,
+   "t1": 170.968
+  },
+  {
+   "id": "g8",
+   "text": "In about a millionth of a second, more than a trillion trillion atoms split.",
+   "t0": 171.468,
+   "t1": 175.637
+  },
+  {
+   "id": "h1",
+   "text": "On August 6th, 1945, a bomb like this one destroyed the city of Hiroshima, Japan.",
+   "t0": 179.837,
+   "t1": 186.854
+  },
+  {
+   "id": "h2",
+   "text": "Tens of thousands of people were killed that day. Many more died in the months that followed.",
+   "t0": 187.454,
+   "t1": 192.68
+  },
+  {
+   "id": "i1",
+   "text": "One reaction can light a city. The other can destroy one.",
+   "t0": 194.88,
+   "t1": 198.483
+  },
+  {
+   "id": "i2",
+   "text": "The atoms are the same. The difference is what happens to the neutrons.",
+   "t0": 199.083,
+   "t1": 203.082
+  },
+  {
+   "id": "i3",
+   "text": "Keep that idea with you. It's where our story goes next.",
+   "t0": 203.682,
+   "t1": 206.964
+  }
+ ]
+}

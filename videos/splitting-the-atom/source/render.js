@@ -1,0 +1,11 @@
+const http=require('http'),fs=require('fs'),path=require('path'),{spawn}=require('child_process'),{chromium}=require('playwright');
+const [,,mode,...a]=process.argv,FPS=24;const mt={'.html':'text/html','.js':'text/javascript','.json':'application/json','.woff2':'font/woff2'};
+(async()=>{const srv=http.createServer((q,r)=>{const f=path.join(__dirname,decodeURIComponent(q.url.split('?')[0]));fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':mt[path.extname(f)]||'application/octet-stream'});r.end(d)})}).listen(0,'127.0.0.1');await new Promise(r=>srv.on('listening',r));
+const url=s=>`http://127.0.0.1:${srv.address().port}/index.html?s=${s}`;
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const open=async s=>{const p=await b.newPage();p.on('console',m=>{if(m.type()=='error'||m.type()=='log')console.log('PAGE',m.text().slice(0,600))});p.on('pageerror',e=>console.log('ERR',e.message));await p.goto(url(s));await p.waitForFunction('window.ready',null,{timeout:120000});return p};
+const grab=async(p,t)=>Buffer.from((await p.evaluate(t=>window.frame(t),t)).split(',')[1],'base64');
+if(mode=='stills'){const s=+a[0],dir=a[1];fs.mkdirSync(dir,{recursive:true});const ts=a.slice(2).map(Number);let i=0;await Promise.all([0,1,2].map(async()=>{const p=await open(s);while(i<ts.length){const t=ts[i++],t0=Date.now();fs.writeFileSync(`${dir}/${t.toFixed(2).padStart(6,'0')}.jpg`,await grab(p,t));console.log(t,Date.now()-t0+'ms')}}))}
+else{const[s,f0,f1,out]=[+a[0],+a[1],+a[2],a[3]];const p=await open(s);const ff=spawn('ffmpeg',['-y','-v','error','-f','image2pipe','-c:v','mjpeg','-r',FPS,'-i','-','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-c:v','libx264','-preset','medium','-crf','15','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-threads','1',out+'.part.mp4'],{stdio:['pipe','inherit','inherit']});
+ for(let f=f0;f<f1;f++){if(!ff.stdin.write(await grab(p,f/FPS)))await new Promise(r=>ff.stdin.once('drain',r))}ff.stdin.end();await new Promise(r=>ff.on('close',r));fs.renameSync(out+'.part.mp4',out);console.log('done',out)}
+await b.close();srv.close()})().catch(e=>{console.error(e);process.exit(1)});
